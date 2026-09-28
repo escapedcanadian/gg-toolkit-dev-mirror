@@ -120,3 +120,15 @@ demo-config*-backup*
 # demo-config-*.yaml is ignored above, so a backup of one is the only copy that exists.
 config-backup-*/
 deployment-archive-*/
+
+# Red Hat / registry pull secrets, by what they are rather than by one filename.
+#
+# A pull secret is a credential: it carries registry auth tokens for the account it was issued to.
+# `redhatpull.json` arrived here untracked-but-offerable, which is the same accident the licence
+# rules above were widened to prevent — the file sat in `git status` waiting for a `git add -A`.
+# Matched on the word anywhere in the name, both spellings, because nobody agrees how to hyphenate
+# it and the next one will be called something else.
+**/*pull-secret*
+**/*pull_secret*
+**/*pullsecret*
+**/*pull*.json
