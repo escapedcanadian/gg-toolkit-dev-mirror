@@ -1,0 +1,132 @@
+# Concurrency sweep for the AWS estate, matched to the Power lab's generator workload.
+#
+# `power-max-write` below is Power's scenario verbatim — concurrency 64, which with the configured
+# 2 instances per host gives the 128 operations in flight that produced 173,094 ops/s on the Power
+# lab. The `sweep-*` scenarios vary only `concurrency`, so a point is named by the in-flight total:
+# concurrency x 2 instances.
+#
+# Dropped relative to ops.yaml, and why: the `metrics` and `control` broker blocks name a
+# `payments-bus` Kafka element this estate does not declare, and `otel` points at the Power lab's
+# monitor box. All three are optional in the generator's config model.
+#
+# ⚠️ Every scenario is time-bounded rather than `until_stop_condition`. Without a control topic
+# there is no external signal to stop a run, and these machines bill by the hour.
+#
+# ⚠️ The sweep harness destroys the generator's caches between every run. An ascending sweep against
+# a growing dataset makes "more in flight" and "bigger dataset" move together, and the result reads
+# as a concurrency curve: on the Power lab that artifact gave 110,874 for a point early in a sweep
+# and 71,709 for the SAME point re-run at the end. Resetting is what stops this file lying.
+schema_version: 9
+
+scenarios:
+- name: "power-max-write"
+  root_schemas:
+  - "customer"
+  # Power's own setting: 64 x 2 instances = 128 in flight, the 173,094 ops/s configuration.
+  concurrency: 64
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "power-max-write-10m"
+  root_schemas:
+  - "customer"
+  # The same point at Power's own run length, as a sustained-throughput confirmation.
+  concurrency: 64
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT10M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "sweep-016"
+  root_schemas:
+  - "customer"
+  # 16 operations in flight (8 per process x 2 instances).
+  concurrency: 8
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "sweep-032"
+  root_schemas:
+  - "customer"
+  # 32 operations in flight (16 per process x 2 instances).
+  concurrency: 16
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "sweep-064"
+  root_schemas:
+  - "customer"
+  # 64 operations in flight (32 per process x 2 instances).
+  concurrency: 32
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "sweep-128"
+  root_schemas:
+  - "customer"
+  # 128 operations in flight (64 per process x 2 instances).
+  concurrency: 64
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "sweep-256"
+  root_schemas:
+  - "customer"
+  # 256 operations in flight (128 per process x 2 instances).
+  concurrency: 128
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "sweep-096"
+  root_schemas:
+  - "customer"
+  # 96 in flight (48 per process x 2) — between the 64 that holds and the 128 that collapses.
+  concurrency: 48
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT3M"
+  provisioning: "apply"
+  read_ratio: 0.5

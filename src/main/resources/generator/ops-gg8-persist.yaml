@@ -1,0 +1,45 @@
+# GG8 persistence diagnostic — PT4M, 2 generator processes (192 each = 384 in flight).
+#
+# A 2x2: persistence {on, off} x mix {50/50, 90% writes}. The single comparison would only show
+# whether removing the WAL moves throughput; the 2x2 tests a DIFFERENTIAL prediction, which is much
+# harder to satisfy by accident: if the ~177k ceiling really is the single wal-write-worker thread,
+# then removing the WAL must help MORE at 90% writes than at 50/50, because that is where the write
+# path carries more of the load. If the two arms gain equally, the gain is not coming from the WAL.
+#
+# ⚠️ persistence-off is a DIAGNOSTIC, not a configuration to quote a number from — customers run
+# with persistence on. 90% writes IS representative: GridGain is typically a real-time system of
+# record, absorbing every change and answering with current values on demand.
+#
+# PT4M, not PT10M: with persistence off the data region is a hard ceiling (GG8 fails writes when it
+# fills, it does not spill), and the config records ~10-15 min of headroom at ~80k inserts/s.
+schema_version: 9
+
+
+scenarios:
+- name: "g8-0384"
+  # 50/50, the mix every GG8 number today was measured at
+  root_schemas:
+  - customer
+  concurrency: 192
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g8-0384-write90"
+  # 90% writes, the commercially representative shape
+  root_schemas:
+  - customer
+  concurrency: 192
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.1

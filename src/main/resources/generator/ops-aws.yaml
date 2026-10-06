@@ -1,0 +1,45 @@
+# Generator operations for the AWS Intel/ARM estate.
+#
+# Derived from `ops.yaml`, which is the Power lab's and cannot be used here. Three of its blocks are
+# specific to that estate:
+#
+#   metrics: broker payments-bus   — a Kafka element the AWS config does not declare
+#   control: broker payments-bus   — the same broker, and the only way to signal a run to stop
+#   otel:    129.40.56.113:4318    — the Power lab's monitor box, unreachable from EC2
+#
+# All three are optional in the generator's own config model (`metrics` and `control` are nullable,
+# `otel` defaults to NONE), so they are simply absent here rather than pointed somewhere harmless.
+#
+# ⚠️ Dropping `control` means a run cannot be stopped by external signal, so the duration must be
+# bounded in the file. `until_stop_condition` with `external_signal` — what the Power scenario uses —
+# would run forever on an estate with no control topic, on machines that bill by the hour.
+schema_version: 9
+
+scenarios:
+- name: "aws-mixed"
+  root_schemas:
+  - "customer"
+
+  # 16 per process x 2 instances = 32 operations in flight against 16 cluster vCPUs (2 nodes x 8).
+  #
+  # Deliberately NOT the Power scenario's 64 x 2 = 128. That number was measured against 64-vCPU
+  # nodes — 128 cluster vCPUs, eight times what this estate has — and the Power lab's own notes
+  # record that past the knee an over-subscribed client collapses rather than plateaus. Carrying a
+  # concurrency tuned for other hardware is the fastest way to measure the client instead of the
+  # cluster.
+  #
+  # This is a starting point for a sweep, not a tuned figure. Nothing here has been measured yet.
+  concurrency: 16
+
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+
+  # ISO-8601, parsed by java.time.Duration.parse. Bounded because there is no control topic to stop
+  # it, and because an unattended run on metered machines should end by itself.
+  duration:
+    kind: "time"
+    value: "PT2M"
+
+  provisioning: "apply"
+  read_ratio: 0.5

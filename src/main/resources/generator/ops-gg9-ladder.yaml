@@ -1,0 +1,180 @@
+# GG9 concurrency ladder — POINTER runs, not reporting runs.
+#
+# PT4M, one rep per point. Deliberately shorter than the GG8 reporting runs (PT10M), because the
+# question here is the SHAPE of the curve, not a defensible number: does GridGain 9 climb past the
+# ~177k ops/s ceiling GridGain 8 holds from 64 operations in flight all the way to 384?
+#
+# The GG8 run-length rule (PT10M to span ~3 of its 180s checkpoints) does NOT carry over. GridGain 9
+# has no write-ahead log and checkpoints inside the work tree, so the artefact PT10M was protecting
+# against does not exist here. Anything these runs show is a pointer to be re-measured properly, and
+# the p99 of a 4-minute run should not be quoted.
+#
+# `concurrency` is PER PROCESS and power-gen9-load runs 2 instances per host, so the in-flight total
+# is twice the number below — which is what the scenario name states.
+schema_version: 9
+
+
+scenarios:
+- name: "g9-0064"
+  root_schemas:
+  - customer
+  concurrency: 32
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-0128"
+  root_schemas:
+  - customer
+  concurrency: 64
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-0256"
+  root_schemas:
+  - customer
+  concurrency: 128
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-0384"
+  root_schemas:
+  - customer
+  concurrency: 192
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-0768"
+  root_schemas:
+  - customer
+  concurrency: 384
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-1536"
+  root_schemas:
+  - customer
+  concurrency: 768
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-0384-i8"
+  # Same 384 operations in flight as g9-0384, but spread over 8 generator processes instead of 2.
+  # Concurrency is PER PROCESS, so 8 x 48 = 384. The ONLY thing that changes is the number of
+  # client TCP connections, and therefore the number of Netty event loops engaged on the server:
+  # two of 128 vm01-network-worker threads were pinned at ~84% while the other 126 idled.
+  root_schemas:
+  - customer
+  concurrency: 48
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "g9-0384-i8-read90"
+  # DIAGNOSTIC ARM ONLY — 90% reads is not a shape this industry runs. GridGain is typically a
+  # real-time system of record: it absorbs every change and is asked for current values only when
+  # they are needed, so a representative mix is write-heavy. Do not quote this as a customer number.
+  #
+  # Same 384 in flight, same 8 processes — ONLY the operation mix changes: 90% reads instead of 50%.
+  # Writes drop 5x. GG9 is pinned at ~70k ops/s with every CPU under 15% and connection count ruled
+  # out, so this splits the remaining hypotheses in two: if throughput climbs well past 77k the cap
+  # is in the WRITE path (Raft log append, fsync, FSM apply); if it stays at ~77k the cap is shared
+  # by reads and writes and therefore sits in dispatch, not storage.
+  root_schemas:
+  - customer
+  concurrency: 48
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.9
+
+- name: "g9-0384-i8-write90"
+  # The write-heavy arm: 10% reads, 90% writes. This is both the OTHER half of the mix experiment
+  # and the commercially representative shape — a real-time system of record absorbing every change.
+  # Together with -read90 and the 50/50 points it gives throughput as a function of write fraction,
+  # which is what says whether the ~70k ops/s cap lives in the write path or in dispatch.
+  root_schemas:
+  - customer
+  concurrency: 48
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.1
+
+- name: "g9-0768-i8-write90"
+  # Pushing past 384 now that REPLICAS=2 moved the ceiling up AND raised node CPU from 14% to ~35%.
+  # 8 processes x 96 = 768 in flight. Write-heavy, the representative shape.
+  root_schemas:
+  - customer
+  concurrency: 96
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.1
+
+- name: "g9-1536-i8-write90"
+  # Pushing past 384 now that REPLICAS=2 moved the ceiling up AND raised node CPU from 14% to ~35%.
+  # 8 processes x 192 = 1536 in flight. Write-heavy, the representative shape.
+  root_schemas:
+  - customer
+  concurrency: 192
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    value: "PT4M"
+  provisioning: "apply"
+  read_ratio: 0.1

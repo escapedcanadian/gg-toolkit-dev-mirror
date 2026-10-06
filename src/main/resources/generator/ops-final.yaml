@@ -1,0 +1,87 @@
+# Generator operations for the Power-scale AWS estate.
+#
+# Scenario parameters are the Power lab's `power-max-write` verbatim: concurrency 64, which with
+# 2 instances per host gives the 128 operations in flight that produced 173,094 ops/s there, and
+# read_ratio 0.5. The `sweep-*` scenarios vary only concurrency; a point is named by the in-flight
+# total (concurrency x 2 instances).
+#
+# Unlike the small estate's ops file, this one HAS an otel block: there is a collector on the
+# monitor host, so the generator's own instruments — in-flight, operation-duration histogram,
+# errors, target and observed rate — reach Prometheus. That histogram is where latency comes from.
+# HTTP on 4318; the cluster uses GRPC on 4317 into the same collector.
+#
+# Still no `metrics`/`control` blocks: those need a Kafka broker this estate does not run. Without
+# a control topic there is no external stop signal, so every scenario is time-bounded — which is
+# also what stops an unattended run billing indefinitely.
+#
+# ⚠️ The sweep harness destroys the generator's cache between runs. An ascending sweep against a
+# growing dataset makes "more in flight" and "bigger dataset" move together and the result reads as
+# a concurrency curve: on the Power lab that artifact gave 110,874 early in a sweep and 71,709 for
+# the SAME point re-run at the end.
+schema_version: 9
+
+
+scenarios:
+- name: "final-032"
+  root_schemas:
+  - customer
+  concurrency: 16
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    # TEN minutes, not three. GG8 checkpoints every 180s, so a 3-minute run contains exactly one
+    # checkpoint and its p99 is a run-length artifact rather than a steady-state tail. At PT10M each
+    # run spans ~3 checkpoints, so they average out.
+    value: "PT10M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "final-064"
+  root_schemas:
+  - customer
+  concurrency: 32
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    # TEN minutes, not three. GG8 checkpoints every 180s, so a 3-minute run contains exactly one
+    # checkpoint and its p99 is a run-length artifact rather than a steady-state tail. At PT10M each
+    # run spans ~3 checkpoints, so they average out.
+    value: "PT10M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "final-128"
+  root_schemas:
+  - customer
+  concurrency: 64
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    # TEN minutes, not three. GG8 checkpoints every 180s, so a 3-minute run contains exactly one
+    # checkpoint and its p99 is a run-length artifact rather than a steady-state tail. At PT10M each
+    # run spans ~3 checkpoints, so they average out.
+    value: "PT10M"
+  provisioning: "apply"
+  read_ratio: 0.5
+
+- name: "final-384"
+  root_schemas:
+  - customer
+  concurrency: 192
+  rate:
+    kind: "constant"
+    ops_per_second: 1000000
+  duration:
+    kind: "time"
+    # TEN minutes, not three. GG8 checkpoints every 180s, so a 3-minute run contains exactly one
+    # checkpoint and its p99 is a run-length artifact rather than a steady-state tail. At PT10M each
+    # run spans ~3 checkpoints, so they average out.
+    value: "PT10M"
+  provisioning: "apply"
+  read_ratio: 0.5
