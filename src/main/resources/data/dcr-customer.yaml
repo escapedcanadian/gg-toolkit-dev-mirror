@@ -1,0 +1,29 @@
+# The one table the GridGain 9 replication test moves.
+#
+# ⚠️ It is deployed to BOTH clusters, and that is not optional. GridGain 9 replication copies rows
+# into a table that must already exist on the target with the same shape; it does not create one.
+# Deploying this model to the source only produces a replication that starts, reports healthy and
+# moves nothing.
+#
+# Deliberately small. The test asks whether rows cross a real network between two machines of
+# different architectures, not whether a schema is interesting.
+zones:
+  - name: DCR_ZONE
+    partitions: 8
+    # One node per cluster in this estate, so one copy. A higher number is silently reduced to the
+    # available node count, which would hide a mistake rather than report it.
+    replicas: 1
+
+schemas:
+  - name: PUBLIC
+    tables:
+      - name: CUSTOMER
+        zone: DCR_ZONE
+        columns:
+          - name: ID
+            type: INT
+            primary_key: true
+          - name: NAME
+            type: VARCHAR(100)
+          - name: CITY
+            type: VARCHAR(100)
