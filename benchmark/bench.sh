@@ -29,9 +29,15 @@ start_one() {
   # START" and lost three of four points in a sweep with nothing diagnosable.
   local el="$1" out rid
   for attempt in 1 2; do
+    # ⚠️ -PdemoOutputDirectory is NOT optional when LAB_OUTPUT is set. dataGenerate stages the
+    # cluster's client-endpoints.yaml from the output directory, and gradle.properties defaults
+    # that to whatever the LAST campaign used. Without this the generator resolves --targetCluster
+    # against another campaign's endpoints and dies with "No cluster named X was found", naming
+    # clusters that have nothing to do with the run.
     out=$(./gradlew dataGenerate --mode=hosts --dataGenerator="$el" \
             --targetCluster="$LAB_CLUSTER" --scenario="$LAB_SCENARIO" --ops="$OPS" \
-            -PdemoConfigFile="$LAB_CONFIG" --console=plain 2>&1)
+            -PdemoConfigFile="$LAB_CONFIG" ${LAB_OUTPUT:+-PdemoOutputDirectory="$LAB_OUTPUT"} \
+            --console=plain 2>&1)
     rid=$(printf '%s' "$out" | grep -oE "run:      [0-9TZ]+" | awk '{print $2}')
     [ -n "$rid" ] && { printf '%s' "$rid"; return 0; }
     printf '%s' "$out" | grep -iE 'what went wrong|error|refus|unreach|timed out' \
@@ -46,7 +52,7 @@ teardown_all() {
   # bash 3.2 when the array is empty, which is exactly the path a failed start takes, and it
   # killed the script before this very function could run.
   for rid in ${RIDS[@]+"${RIDS[@]}"}; do
-    ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" \
+    ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" ${LAB_OUTPUT:+-PdemoOutputDirectory="$LAB_OUTPUT"} \
       --console=plain -q >/dev/null 2>&1
   done
 }

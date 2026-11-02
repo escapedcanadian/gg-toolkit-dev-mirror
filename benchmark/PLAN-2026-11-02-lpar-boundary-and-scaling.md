@@ -192,3 +192,42 @@ Two additions specific to this plan:
   extrapolate to 27 JVMs from it; say what was measured.
 * **Whether 1 core per node is representative.** It is the arm the small LPARs permit, not
   necessarily the shape anyone would deploy. Stage 3 is the partial answer.
+
+---
+
+## Stage 0 — RESULTS (2026-11-02)
+
+**Both questions answered. Measured on vm05+vm06, 1 core each, `striped: 1`, 1 KB values, 50/50,
+`backups: 1`, bounded 2M key space, 24 ops in flight, 3 runs x (300 s warmup + 3 min window).**
+
+| run | ops/s | mean | put | get | repl | rows |
+|---|---|---|---|---|---|---|
+| 1 | 30,385 | 0.769 ms | 1.182 | 0.356 | 0 | 1.8M |
+| 2 | 27,943 | 0.837 ms | 1.288 | 0.376 | 0 | 2.0M |
+| 3 | 25,705 | 0.881 ms | 1.363 | 0.399 | 0 | 2.0M |
+| **median** | **27,943** | | | | | spread 17% |
+
+1. **`striped: 1` is viable.** A single stripe on a single core sustains ~28k ops/s at 0.84 ms.
+   The "stripes = physical cores" rule extends down to one core; stripe sizing is settled and the
+   `striped: 2` comparison was dropped on that basis.
+2. **The dataset fits.** `PagesReplaceRate` was 0 in every run with the full 2M key space resident
+   in 6 GiB regions, so the arm measures GridGain rather than the disk — and arm B can reproduce
+   the sizing exactly on vm01.
+
+### ⚠️ Drift: 15% monotonic decline across three identical runs
+
+30,385 -> 27,943 -> 25,705, each run preceded by a dataset reset. That is not scatter. WAL archive
+was 513 MB with 736 GB free, so it is not space pressure; the cause is not established.
+
+**Consequence for every later stage: arms must be interleaved or bracketed, never compared
+back-to-back.** A 15%-sized difference between two arms run in sequence is indistinguishable from
+drift. Every ladder therefore repeats its first point last, and a ladder whose repeat does not
+reproduce is void.
+
+### Instrumentation note
+
+Prometheus does **not** scrape node-exporter on the 1-core LPARs: the targets were added and the
+config reloaded, but the exporter accepts the connection and closes without serving, so `up` stays
+0. This costs the `srv` column only, which is `node_cpu_seconds_total` — the **thread-based**
+measure the plan already rejects for core-µs. PURR is readable on vm05 (`purr`, `idle_purr`,
+timebase 512 MHz, 8 CPUs), so physical-core consumption is unaffected.
