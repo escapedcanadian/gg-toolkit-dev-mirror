@@ -144,3 +144,8 @@ results/
 # The configs themselves are already ignored above; a dated copy of one is no different, and these
 # accumulate silently because the suffix dodges the demo-config*.yaml pattern.
 *.pre-*-[0-9]*-[0-9]*
+
+# Undated hand-backups of a config, e.g. demo-config-gke-gg8-probe.yaml.pre-monitor. The rule above
+# only catches the dated form, so an undated copy of a secret-bearing config was staged-eligible.
+# Anything appended to a demo-config yaml name is still that config, secrets and all.
+demo-config*.yaml.*
