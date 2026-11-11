@@ -1,136 +1,154 @@
-# Generator operations for the Power-scale AWS estate.
-#
-# Scenario parameters are the Power lab's `power-max-write` verbatim: concurrency 64, which with
-# 2 instances per host gives the 128 operations in flight that produced 173,094 ops/s there, and
-# read_ratio 0.5. The `sweep-*` scenarios vary only concurrency; a point is named by the in-flight
-# total (concurrency x 2 instances).
-#
-# Unlike the small estate's ops file, this one HAS an otel block: there is a collector on the
-# monitor host, so the generator's own instruments — in-flight, operation-duration histogram,
-# errors, target and observed rate — reach Prometheus. That histogram is where latency comes from.
-# HTTP on 4318; the cluster uses GRPC on 4317 into the same collector.
-#
-# Still no `metrics`/`control` blocks: those need a Kafka broker this estate does not run. Without
-# a control topic there is no external stop signal, so every scenario is time-bounded — which is
-# also what stops an unattended run billing indefinitely.
-#
-# ⚠️ The sweep harness destroys the generator's cache between runs. An ascending sweep against a
-# growing dataset makes "more in flight" and "bigger dataset" move together and the result reads as
-# a concurrency curve: on the Power lab that artifact gave 110,874 early in a sweep and 71,709 for
-# the SAME point re-run at the end.
-schema_version: 9
-
-
+schema_version: 10
 scenarios:
-- name: "power-max-write"
+- name: power-max-write
   root_schemas:
-  - "customer"
-  # Power's own setting: 64 x 2 = 128 in flight.
+  - customer
   concurrency: 64
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "power-max-write-10m"
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: power-max-write-10m
   root_schemas:
-  - "customer"
-  # The same point at Power's own 10-minute run length.
+  - customer
   concurrency: 64
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT10M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "sweep-016"
+    kind: time
+    value: PT10M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: sweep-016
   root_schemas:
-  - "customer"
-  # 16 in flight (8 per process x 2). Power's uncapped curve covered 64-384.
+  - customer
   concurrency: 8
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "sweep-032"
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: sweep-032
   root_schemas:
-  - "customer"
-  # 32 in flight (16 per process x 2). Power's uncapped curve covered 64-384.
+  - customer
   concurrency: 16
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "sweep-064"
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: sweep-064
   root_schemas:
-  - "customer"
-  # 64 in flight (32 per process x 2). Power's uncapped curve covered 64-384.
+  - customer
   concurrency: 32
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "sweep-128"
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: sweep-128
   root_schemas:
-  - "customer"
-  # 128 in flight (64 per process x 2). Power's uncapped curve covered 64-384.
+  - customer
   concurrency: 64
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "sweep-256"
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: sweep-256
   root_schemas:
-  - "customer"
-  # 256 in flight (128 per process x 2). Power's uncapped curve covered 64-384.
+  - customer
   concurrency: 128
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
-- name: "sweep-384"
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0
+- name: sweep-384
   root_schemas:
-  - "customer"
-  # 384 in flight (192 per process x 2). Power's uncapped curve covered 64-384.
+  - customer
   concurrency: 192
   rate:
-    kind: "constant"
+    kind: constant
     ops_per_second: 1000000
   duration:
-    kind: "time"
-    value: "PT3M"
-  provisioning: "apply"
-  read_ratio: 0.5
-
+    kind: time
+    value: PT3M
+  provisioning: apply
+  warmup:
+    kind: none
+  key_space:
+    kind: unbounded
+  operations:
+    put: 0.5
+    get: 0.5
+    put_get: 0.0

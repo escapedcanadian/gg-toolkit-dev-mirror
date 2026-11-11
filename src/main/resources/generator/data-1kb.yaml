@@ -1,0 +1,67 @@
+schema_version: 3
+schemas:
+  - name: customer
+    update_ratio: 0.50
+    # One replica of every row, and a put that does not return until that replica has it.
+    #
+    # backups: 1 on a two-node cluster means each node holds a copy of every partition — primary
+    # for about half of them, backup for the rest — so the load drives both servers and a read can
+    # be answered locally wherever it lands (readFromBackup is GridGain's default).
+    #
+    # full_sync is the half that makes the measurement honest: with primary_sync (the default) a
+    # put returns as soon as the primary has the row and the replication cost never appears in the
+    # latency anyone reads off the dashboard.
+    #
+    # ⚠️ Only applied when the cache is CREATED (this scenario is `provisioning: apply`). GG8
+    # rejects getOrCreateCache against an existing cache with a different config, so changing
+    # either value means destroying the cache first.
+    # ⚠️ 0 for the write-path arm 2026-10-26, NOT a durability recommendation. With backups: 1
+    # every logical write produces TWO WAL appends -- primary and backup -- so halving that is the
+    # single largest lever on the write path without adding nodes. A GG8 cache's backup count is
+    # fixed at creation, so switching this REQUIRES destroying and recreating the cache.
+    #
+    # Also changes the server-op arithmetic: server-ops = reads + writes x (1 + backups), so at
+    # 50/50 this is ops x 1.0, not ops x 1.5.
+    backups: 1
+    write_synchronization_mode: full_sync
+    columns:
+      - name: id
+        null_rate: 0.0
+        key: true
+        affinity: true
+        value_source: { kind: sequence, start: 1, step: 1 }
+      - name: name
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{name.fullName}" }
+      # Eight 128-character fields, so the value is ~1 KB -- the size the Power11 vs Intel capacity
+      # model assumes. The ladder measured an 8-byte key plus one ~15-byte name, about 25 bytes, so
+      # every core-us figure taken against it is a LOWER BOUND for a 1 KB workload.
+      #
+      # `lorem.characters` rather than `regexify`: both are DataFaker, but regexify builds a string
+      # character by character and this runs 8 times per row. Generation sits outside the latency
+      # window since 2026-10-29, so its cost cannot inflate a sample -- but it can still cap what
+      # the client is able to drive, which is the one thing this arm must not be limited by.
+      - name: pad1
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad2
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad3
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad4
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad5
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad6
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad7
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }
+      - name: pad8
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '128'}" }

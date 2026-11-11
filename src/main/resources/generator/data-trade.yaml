@@ -1,0 +1,102 @@
+# A trade record — the information a portfolio update actually carries.
+#
+# The 1 KB schema this sits beside is eight 128-character lorem pads: a size, not a record. This
+# one is shaped like what a financial application would really write when it logs a fill and
+# updates a position. Field names are meaningful and widths are realistic, which makes the
+# resulting row size an argument rather than an arbitrary constant.
+#
+# ~215 bytes of field content, against ~1,050 for data-1kb.yaml — a little under a fifth.
+#
+#   account_id      12   the owning account
+#   portfolio_id    10   which book the position lands in
+#   symbol         4-5   instrument
+#   side             4   BUY / SELL
+#   quantity       1-6   units
+#   price          3-6   in minor units, so it stays an integer
+#   currency         3   settlement currency
+#   venue            4   MIC code
+#   trade_ts        13   epoch millis of execution
+#   settle_date     10   ISO date
+#   counterparty  ~15   the other side
+#   order_id        36   parent order
+#   exec_id         36   this fill
+#   status         6-7   FILLED / PARTIAL / PENDING
+#   fees           1-4   commission, minor units
+#   trader        ~15   who booked it
+#   notes           24   free text, as every real schema has
+#
+# ⚠️ The schema is still named `customer`, and that is deliberate. The schema name becomes the
+# CACHE name, and the harness destroys that cache by name between every point
+# (`labguard.sh --cache destroy --caches $LAB_CACHE`). Renaming it means renaming LAB_CACHE in
+# lockstep or the reset silently stops working and the dataset grows across points — which is the
+# exact failure that once faked a whole concurrency curve. The cache name is incidental to the
+# measurement; the row size is the variable.
+#
+# ⚠️ Only four datafaker providers are used — options, number, name and lorem — all of them
+# already proven in the schemas beside this one. Richer providers (stock.nsdqSymbol,
+# currency.code, finance.iban) exist in datafaker 2.5.4 and would read better, but a provider that
+# turns out to be unavailable fails after the cluster is deployed and the run has started.
+# Realistic values from a known-good provider beat elegant ones that might not resolve.
+schema_version: 3
+schemas:
+  - name: customer
+    update_ratio: 0.50
+    backups: 1
+    write_synchronization_mode: full_sync
+    columns:
+      - name: id
+        null_rate: 0.0
+        key: true
+        affinity: true
+        value_source: { kind: sequence, start: 1, step: 1 }
+      - name: account_id
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '12'}" }
+      - name: portfolio_id
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '10'}" }
+      - name: symbol
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{options.option 'AAPL','MSFT','NVDA','AMZN','GOOGL','TSLA','JPM','BAC','XOM','WFC'}" }
+      - name: side
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{options.option 'BUY','SELL'}" }
+      - name: quantity
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{number.numberBetween '1','250000'}" }
+      - name: price_minor
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{number.numberBetween '100','9999999'}" }
+      - name: currency
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{options.option 'USD','EUR','GBP','JPY','CHF'}" }
+      - name: venue
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{options.option 'XNYS','XNAS','XLON','XETR','XTKS'}" }
+      - name: trade_ts
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{number.numberBetween '1700000000000','1799999999999'}" }
+      - name: settle_date
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '10'}" }
+      - name: counterparty
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{name.fullName}" }
+      - name: order_id
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '36'}" }
+      - name: exec_id
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '36'}" }
+      - name: status
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{options.option 'FILLED','PARTIAL','PENDING'}" }
+      - name: fees_minor
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{number.numberBetween '1','9999'}" }
+      - name: trader
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{name.fullName}" }
+      - name: notes
+        null_rate: 0.0
+        value_source: { kind: datafaker, expression: "#{lorem.characters '24'}" }
