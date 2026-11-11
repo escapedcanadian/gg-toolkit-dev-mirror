@@ -1,0 +1,68 @@
+### warm-up (discarded): one run to take the fresh-deploy edge off
+  [reset] cache destroyed; region holds 42% of pages (reused, not leaked)
+### LADDER-2LPAR-WARMUP-DISCARDED  (ops=c2.yaml, 1 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     13642 ops/s | flight     4 | mean   0.274 ms | put  0.386 | get  0.161 | rtt    nan | srv 1.33/1.32/0.00/0.00/ | little   7% | repl        0 |    3.3M rows ok     
+          -> COMBINED                   n=  2,443,425  mean= 0.273  p50= 0.280  p90= 0.446  p99= 0.595  p99.9=  6.359  p99.99= 53.791  max=  72.319
+  => MEDIAN 13,642 ops/s  from 1 valid run(s), spread 0%
+
+  [reset] cache destroyed; region holds 31% of pages (reused, not leaked)
+### LADDER-2LPAR-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     13727 ops/s | flight     4 | mean   0.272 ms | put  0.385 | get  0.159 | rtt    nan | srv 1.36/1.36/0.00/0.00/ | little   7% | repl        0 |    3.3M rows ok     
+          -> COMBINED                   n=  2,461,116  mean= 0.272  p50= 0.278  p90= 0.444  p99= 0.592  p99.9=  6.283  p99.99= 58.751  max=  77.567
+  run 2:     12996 ops/s | flight     3 | mean   0.288 ms | put  0.409 | get  0.168 | rtt    nan | srv 1.36/1.33/0.00/0.00/ | little  20% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  2,333,447  mean= 0.288  p50= 0.289  p90= 0.461  p99= 0.615  p99.9=  7.795  p99.99= 63.167  max= 100.095
+  run 3:     12720 ops/s | flight     4 | mean   0.295 ms | put  0.418 | get  0.173 | rtt    nan | srv 1.37/1.27/0.00/0.00/ | little   6% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  2,282,817  mean= 0.294  p50= 0.293  p90= 0.469  p99= 0.625  p99.9=  8.071  p99.99= 65.343  max= 100.863
+  => MEDIAN 12,996 ops/s  from 3 valid run(s), spread 8%
+
+  [reset] cache destroyed; region holds 43% of pages (reused, not leaked)
+### LADDER-2LPAR-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     21390 ops/s | flight     7 | mean   0.353 ms | put  0.500 | get  0.207 | rtt    nan | srv 2.17/2.14/0.00/0.00/ | little   7% | repl        0 |    3.6M rows ok     
+          -> COMBINED                   n=  3,849,010  mean= 0.352  p50= 0.325  p90= 0.511  p99= 0.736  p99.9= 12.015  p99.99= 84.799  max= 115.519
+  run 2:     19952 ops/s | flight     6 | mean   0.381 ms | put  0.536 | get  0.225 | rtt    nan | srv 2.20/2.16/0.00/0.00/ | little  21% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  3,580,983  mean= 0.380  p50= 0.343  p90= 0.539  p99= 0.787  p99.9= 13.935  p99.99= 99.007  max= 131.583
+  run 3:     19921 ops/s | flight     8 | mean   0.381 ms | put  0.534 | get  0.225 | rtt    nan | srv 2.20/2.05/0.00/0.00/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  3,577,002  mean= 0.380  p50= 0.341  p90= 0.537  p99= 0.786  p99.9= 14.119  p99.99=110.911  max= 136.319
+  => MEDIAN 19,952 ops/s  from 3 valid run(s), spread 7%
+
+  [reset] cache destroyed; region holds 44% of pages (reused, not leaked)
+### LADDER-2LPAR-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     28479 ops/s | flight    12 | mean   0.539 ms | put  0.837 | get  0.241 | rtt    nan | srv 2.62/2.70/0.00/0.00/ | little  22% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  5,123,059  mean= 0.538  p50= 0.389  p90= 0.669  p99= 5.031  p99.9= 22.303  p99.99=127.743  max= 177.663
+  run 2:     27459 ops/s | flight    15 | mean   0.560 ms | put  0.867 | get  0.252 | rtt    nan | srv 2.62/2.61/0.00/0.00/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,928,464  mean= 0.559  p50= 0.400  p90= 0.689  p99= 4.963  p99.9= 26.287  p99.99=143.743  max= 179.327
+  run 3:     27101 ops/s | flight    15 | mean   0.568 ms | put  0.880 | get  0.256 | rtt    nan | srv 2.59/2.55/0.00/0.00/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,845,280  mean= 0.570  p50= 0.402  p90= 0.691  p99= 5.103  p99.9= 26.799  p99.99=154.623  max= 204.799
+  => MEDIAN 27,459 ops/s  from 3 valid run(s), spread 5%
+
+  [reset] cache destroyed; region holds 44% of pages (reused, not leaked)
+### LADDER-2LPAR-c16  (ops=c16.yaml, 3 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     30087 ops/s | flight    32 | mean   1.038 ms | put  1.793 | get  0.283 | rtt    nan | srv 2.66/2.83/0.00/0.00/ | little   2% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  5,429,612  mean= 1.032  p50= 0.628  p90= 1.325  p99= 8.019  p99.9= 50.239  p99.99=182.399  max= 251.007
+  run 2:     33181 ops/s | flight    28 | mean   0.939 ms | put  1.626 | get  0.253 | rtt    nan | srv 2.86/3.22/0.00/0.00/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,993,154  mean= 0.938  p50= 0.651  p90= 1.356  p99= 8.023  p99.9= 29.711  p99.99= 46.079  max=  95.871
+  run 3:     32643 ops/s | flight    32 | mean   0.955 ms | put  1.652 | get  0.259 | rtt    nan | srv 2.84/3.20/0.00/0.00/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,860,189  mean= 0.954  p50= 0.650  p90= 1.363  p99= 8.035  p99.9= 36.703  p99.99= 57.023  max= 155.135
+  => MEDIAN 32,643 ops/s  from 3 valid run(s), spread 9%
+
+  [reset] cache destroyed; region holds 44% of pages (reused, not leaked)
+### LADDER-2LPAR-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     34375 ops/s | flight    63 | mean   1.835 ms | put  3.392 | get  0.278 | rtt    nan | srv 2.95/3.32/0.00/0.00/ | little   0% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  6,143,362  mean= 1.843  p50= 1.403  p90= 2.965  p99=14.167  p99.9= 58.943  p99.99= 75.199  max= 109.631
+  run 2:     32619 ops/s | flight    62 | mean   1.936 ms | put  3.584 | get  0.291 | rtt    nan | srv 2.90/3.32/0.00/0.00/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,856,816  mean= 1.936  p50= 1.458  p90= 3.135  p99=15.167  p99.9= 70.207  p99.99= 90.367  max= 126.207
+  run 3:     32687 ops/s | flight    62 | mean   1.932 ms | put  3.571 | get  0.293 | rtt    nan | srv 2.78/3.32/0.00/0.00/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,844,465  mean= 1.939  p50= 1.487  p90= 3.095  p99=14.383  p99.9= 81.279  p99.99=102.975  max= 127.551
+  => MEDIAN 32,687 ops/s  from 3 valid run(s), spread 5%
+
+### repeat of the first point, to measure drift
+  [reset] cache destroyed; region holds 44% of pages (reused, not leaked)
+### LADDER-2LPAR-c2-REPEAT  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load)
+  run 1:     13601 ops/s | flight     4 | mean   0.274 ms | put  0.389 | get  0.159 | rtt    nan | srv 1.35/1.32/0.00/0.00/ | little   7% | repl        0 |    3.2M rows ok     
+          -> COMBINED                   n=  2,448,782  mean= 0.273  p50= 0.279  p90= 0.445  p99= 0.593  p99.9=  6.335  p99.99= 28.751  max= 117.375
+  run 2:     12920 ops/s | flight     4 | mean   0.290 ms | put  0.410 | get  0.170 | rtt    nan | srv 1.35/1.32/0.00/0.00/ | little   7% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  2,312,114  mean= 0.290  p50= 0.291  p90= 0.465  p99= 0.620  p99.9=  7.275  p99.99= 38.751  max= 127.359
+  run 3:     12731 ops/s | flight     3 | mean   0.294 ms | put  0.415 | get  0.172 | rtt    nan | srv 1.29/1.32/0.00/0.00/ | little  20% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  2,282,283  mean= 0.295  p50= 0.294  p90= 0.471  p99= 0.626  p99.9=  7.963  p99.99= 35.391  max= 137.855
+  => MEDIAN 12,920 ops/s  from 3 valid run(s), spread 7%
+
