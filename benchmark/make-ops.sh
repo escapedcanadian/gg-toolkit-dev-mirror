@@ -19,6 +19,20 @@ source "$ENVFILE"
 [ -f "$BASE" ] || { echo "no base ops file: $BASE"; exit 1; }
 mkdir -p "$OUT"
 
+# â ï¸ Refuse a base INSIDE the output directory. The loop reads $BASE on every
+# iteration and writes "$OUT/c$c.yaml"; when those are the same file, the level whose name matches
+# the base truncates it mid-loop and every level after that is generated from an empty file. They
+# are written without error and their concurrency line is simply blank, so the corruption only
+# shows up as a run that behaves nothing like its label. It also silently damaged a tracked file.
+base_dir=$(cd "$(dirname "$BASE")" && pwd)
+out_dir=$(cd "$OUT" && pwd)
+if [ "$base_dir" = "$out_dir" ]; then
+    echo "refusing: base '$BASE' is inside the output directory '$OUT'." >&2
+    echo "  The generated file for the base's own level would overwrite it mid-loop." >&2
+    echo "  Copy the base somewhere else first and point this at that copy." >&2
+    exit 1
+fi
+
 line=$(grep -nE '^\s*concurrency:\s*[0-9]+' "$BASE" | head -1 | cut -d: -f1)
 [ -n "$line" ] || { echo "no 'concurrency:' line in $BASE"; exit 1; }
 indent=$(sed -n "${line}p" "$BASE" | sed 's/[^ ].*//')
