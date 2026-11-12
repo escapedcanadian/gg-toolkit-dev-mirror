@@ -1,0 +1,53 @@
+### warm-up (discarded): one run to take the fresh-deploy edge off
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-EXT-WARMUP-DISCARDED  (ops=c16.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     54518 ops/s | flight    93 | mean   1.674 ms | put  2.801 | get  0.548 | rtt  0.015 | srv 5.69/5.25/ | little   2% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,075,705  mean= 1.691  p50= 0.674  p90= 3.633  p99=14.791  p99.9= 35.167  p99.99= 79.551  max= 292.095
+  => MEDIAN 54,518 ops/s  from 1 valid run(s), spread 0%
+
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-EXT-c16  (ops=c16.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     53783 ops/s | flight    95 | mean   1.698 ms | put  2.841 | get  0.554 | rtt  0.015 | srv 5.69/5.21/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,067,549  mean= 1.686  p50= 0.675  p90= 3.601  p99=15.175  p99.9= 34.431  p99.99= 81.407  max= 267.263
+  run 2:     56028 ops/s | flight    93 | mean   1.676 ms | put  2.806 | get  0.547 | rtt  0.015 | srv 5.67/5.25/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,032,646  mean= 1.697  p50= 0.677  p90= 3.599  p99=15.007  p99.9= 36.703  p99.99= 87.167  max= 307.455
+  run 3:     56840 ops/s | flight    93 | mean   1.647 ms | put  2.755 | get  0.539 | rtt  0.015 | srv 5.59/5.10/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,081,696  mean= 1.687  p50= 0.678  p90= 3.577  p99=14.831  p99.9= 37.535  p99.99= 70.655  max= 316.927
+  => MEDIAN 56,028 ops/s  from 3 valid run(s), spread 5%
+
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-EXT-c24  (ops=c24.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     55697 ops/s | flight   142 | mean   2.455 ms | put  4.327 | get  0.582 | rtt  0.014 | srv 5.90/5.51/ | little   4% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,430,401  mean= 2.460  p50= 0.746  p90= 6.091  p99=19.599  p99.9= 49.407  p99.99=138.495  max= 397.823
+  run 2:     59087 ops/s | flight   144 | mean   2.392 ms | put  4.218 | get  0.564 | rtt  0.015 | srv 5.93/5.51/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,534,254  mean= 2.440  p50= 0.749  p90= 6.047  p99=19.631  p99.9= 47.487  p99.99=125.759  max= 231.039
+  run 3:     59932 ops/s | flight   138 | mean   2.375 ms | put  4.192 | get  0.559 | rtt  0.015 | srv 5.98/5.45/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,557,363  mean= 2.432  p50= 0.746  p90= 6.067  p99=19.519  p99.9= 47.039  p99.99= 90.239  max= 210.431
+  => MEDIAN 59,087 ops/s  from 3 valid run(s), spread 7%
+
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-EXT-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59633 ops/s | flight   192 | mean   3.170 ms | put  5.738 | get  0.600 | rtt  0.014 | srv 6.09/5.78/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,753,625  mean= 3.189  p50= 0.802  p90= 8.519  p99=24.191  p99.9= 53.439  p99.99=139.775  max= 342.527
+  run 2:     61179 ops/s | flight   191 | mean   3.092 ms | put  5.607 | get  0.575 | rtt  0.014 | srv 6.16/5.84/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,925,103  mean= 3.145  p50= 0.810  p90= 8.391  p99=23.887  p99.9= 49.951  p99.99=103.999  max= 406.527
+  run 3:     61329 ops/s | flight   191 | mean   3.066 ms | put  5.568 | get  0.570 | rtt  0.015 | srv 6.09/5.80/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,807,154  mean= 3.176  p50= 0.813  p90= 8.399  p99=24.735  p99.9= 53.055  p99.99=128.895  max= 208.383
+  => MEDIAN 61,179 ops/s  from 3 valid run(s), spread 3%
+
+### repeat of the first point, to measure drift
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-EXT-c16-REPEAT  (ops=c16.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     56127 ops/s | flight    96 | mean   1.683 ms | put  2.812 | get  0.554 | rtt  0.014 | srv 5.66/5.15/ | little   2% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,977,417  mean= 1.707  p50= 0.683  p90= 3.593  p99=15.231  p99.9= 41.759  p99.99= 65.663  max= 171.391
+  run 2:     55218 ops/s | flight    93 | mean   1.653 ms | put  2.763 | get  0.542 | rtt  0.015 | srv 5.73/5.26/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,130,956  mean= 1.679  p50= 0.691  p90= 3.513  p99=14.567  p99.9= 41.023  p99.99= 65.983  max= 174.847
+  run 3:     57739 ops/s | flight    94 | mean   1.636 ms | put  2.733 | get  0.538 | rtt  0.014 | srv 5.67/5.12/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,085,150  mean= 1.688  p50= 0.688  p90= 3.529  p99=14.895  p99.9= 41.183  p99.99= 67.583  max= 219.263
+  => MEDIAN 56,127 ops/s  from 3 valid run(s), spread 4%
+
