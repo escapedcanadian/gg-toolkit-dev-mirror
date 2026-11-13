@@ -1,0 +1,171 @@
+
+######## A-B-A-B at 192 operations in flight -- 4core/8core/4core/8core ########
+2026-11-13T16:13:19Z
+  each block: config flip -> teardown -> deploy -> mask check -> warm-up -> 3-run point
+
+######## ARM 4-core, visit 1: set config ########
+2026-11-13T16:13:19Z
+  line 767: '      striped: 2' -> '      striped: 1'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 8'
+  config is now the 4-core arm
+
+######## ARM 4-core, visit 1: teardown ########
+2026-11-13T16:13:19Z
+
+######## ARM 4-core, visit 1: deploy ########
+2026-11-13T16:13:31Z
+
+######## ARM 4-core, visit 1: verify the affinity that actually applied ########
+2026-11-13T16:14:24Z
+  129.40.56.124: 0-7 8-15 
+  129.40.56.120: 0-7 8-15 
+
+######## ARM 4-core, visit 1: warm-up (DISCARDED) ########
+2026-11-13T16:14:26Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-4core-v1-WARMUP-DISCARDED  (ops=c32.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58637 ops/s | flight   192 | mean   3.136 ms | put  5.690 | get  0.580 | rtt  0.014 | srv 6.31/5.83/ | little   4% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,772,217  mean= 3.191  p50= 0.810  p90= 8.479  p99=24.495  p99.9= 50.751  p99.99=190.079  max= 358.399
+  => MEDIAN 58,637 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM 4-core, visit 1: the point (3 runs, median) ########
+2026-11-13T16:20:54Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-4core-v1  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57518 ops/s | flight   192 | mean   3.174 ms | put  5.738 | get  0.606 | rtt  0.014 | srv 6.20/5.87/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,715,341  mean= 3.204  p50= 0.812  p90= 8.527  p99=25.471  p99.9= 49.951  p99.99=146.175  max= 575.487
+  run 2:     59367 ops/s | flight   191 | mean   3.206 ms | put  5.794 | get  0.617 | rtt  0.014 | srv 6.18/5.75/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,542,369  mean= 3.261  p50= 0.815  p90= 8.551  p99=27.455  p99.9= 54.431  p99.99=177.791  max= 340.223
+  run 3:     57131 ops/s | flight   191 | mean   3.190 ms | put  5.764 | get  0.616 | rtt  0.014 | srv 6.02/5.75/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,575,708  mean= 3.250  p50= 0.814  p90= 8.455  p99=28.623  p99.9= 54.911  p99.99=125.951  max= 303.359
+  => MEDIAN 57,518 ops/s  from 3 valid run(s), spread 4%
+
+
+######## ARM 8-core, visit 1: set config ########
+2026-11-13T16:39:53Z
+  line 767: '      striped: 1' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 8' -> '    host_cpus_per_node: 16'
+  config is now the 8-core arm
+
+######## ARM 8-core, visit 1: teardown ########
+2026-11-13T16:39:53Z
+
+######## ARM 8-core, visit 1: deploy ########
+2026-11-13T16:40:00Z
+
+######## ARM 8-core, visit 1: verify the affinity that actually applied ########
+2026-11-13T16:40:53Z
+  129.40.56.124: 0-15 16-31 
+  129.40.56.120: 0-15 16-31 
+
+######## ARM 8-core, visit 1: warm-up (DISCARDED) ########
+2026-11-13T16:40:55Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-8core-v1-WARMUP-DISCARDED  (ops=c32.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    113818 ops/s | flight   189 | mean   1.648 ms | put  2.789 | get  0.508 | rtt  0.014 | srv 10.2/10.3/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,212,412  mean= 1.677  p50= 0.568  p90= 3.347  p99=22.031  p99.9= 47.839  p99.99= 77.375  max= 162.431
+  => MEDIAN 113,818 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM 8-core, visit 1: the point (3 runs, median) ########
+2026-11-13T16:47:23Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-8core-v1  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    104627 ops/s | flight   183 | mean   1.723 ms | put  2.918 | get  0.527 | rtt  0.014 | srv 10.0/9.98/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,512,583  mean= 1.739  p50= 0.567  p90= 3.529  p99=23.503  p99.9= 47.615  p99.99= 77.439  max= 184.831
+  run 2:    114148 ops/s | flight   188 | mean   1.630 ms | put  2.744 | get  0.516 | rtt  0.014 | srv 10.2/10.3/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,266,052  mean= 1.671  p50= 0.572  p90= 3.189  p99=23.775  p99.9= 47.967  p99.99= 72.575  max= 126.847
+  run 3:    115431 ops/s | flight   183 | mean   1.625 ms | put  2.736 | get  0.514 | rtt  0.014 | srv 10.2/10.4/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,384,954  mean= 1.662  p50= 0.573  p90= 3.185  p99=24.095  p99.9= 47.583  p99.99= 70.975  max= 223.487
+  => MEDIAN 114,148 ops/s  from 3 valid run(s), spread 9%
+
+
+######## ARM 4-core, visit 2: set config ########
+2026-11-13T17:06:31Z
+  line 767: '      striped: 2' -> '      striped: 1'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 8'
+  config is now the 4-core arm
+
+######## ARM 4-core, visit 2: teardown ########
+2026-11-13T17:06:31Z
+
+######## ARM 4-core, visit 2: deploy ########
+2026-11-13T17:06:38Z
+
+######## ARM 4-core, visit 2: verify the affinity that actually applied ########
+2026-11-13T17:07:34Z
+  129.40.56.124: 0-7 8-15 
+  129.40.56.120: 0-7 8-15 
+
+######## ARM 4-core, visit 2: warm-up (DISCARDED) ########
+2026-11-13T17:07:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-4core-v2-WARMUP-DISCARDED  (ops=c32.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59215 ops/s | flight   192 | mean   3.105 ms | put  5.646 | get  0.567 | rtt  0.015 | srv 6.29/5.88/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,779,071  mean= 3.188  p50= 0.810  p90= 8.631  p99=23.887  p99.9= 46.911  p99.99=134.271  max= 264.959
+  => MEDIAN 59,215 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM 4-core, visit 2: the point (3 runs, median) ########
+2026-11-13T17:14:03Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-4core-v2  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57935 ops/s | flight   191 | mean   3.158 ms | put  5.728 | get  0.591 | rtt  0.015 | srv 6.28/5.92/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,820,880  mean= 3.170  p50= 0.821  p90= 8.535  p99=23.663  p99.9= 46.495  p99.99=129.087  max= 296.959
+  run 2:     61284 ops/s | flight   192 | mean   3.104 ms | put  5.638 | get  0.570 | rtt  0.014 | srv 6.29/5.91/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,823,265  mean= 3.169  p50= 0.818  p90= 8.487  p99=23.887  p99.9= 48.767  p99.99=160.127  max= 401.919
+  run 3:     60980 ops/s | flight   191 | mean   3.087 ms | put  5.613 | get  0.564 | rtt  0.015 | srv 6.14/5.82/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,851,006  mean= 3.167  p50= 0.804  p90= 8.439  p99=24.079  p99.9= 50.495  p99.99=170.495  max= 351.743
+  => MEDIAN 60,980 ops/s  from 3 valid run(s), spread 5%
+
+
+######## ARM 8-core, visit 2: set config ########
+2026-11-13T17:33:02Z
+  line 767: '      striped: 1' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 8' -> '    host_cpus_per_node: 16'
+  config is now the 8-core arm
+
+######## ARM 8-core, visit 2: teardown ########
+2026-11-13T17:33:02Z
+
+######## ARM 8-core, visit 2: deploy ########
+2026-11-13T17:33:09Z
+
+######## ARM 8-core, visit 2: verify the affinity that actually applied ########
+2026-11-13T17:33:52Z
+  129.40.56.124: 0-15 16-31 
+  129.40.56.120: 0-15 16-31 
+
+######## ARM 8-core, visit 2: warm-up (DISCARDED) ########
+2026-11-13T17:33:55Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-8core-v2-WARMUP-DISCARDED  (ops=c32.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    110132 ops/s | flight   190 | mean   1.692 ms | put  2.869 | get  0.515 | rtt  0.014 | srv 9.98/9.80/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,667,704  mean= 1.726  p50= 0.557  p90= 3.571  p99=22.655  p99.9= 47.359  p99.99= 74.047  max= 120.191
+  => MEDIAN 110,132 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM 8-core, visit 2: the point (3 runs, median) ########
+2026-11-13T17:40:23Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### ABAB-8core-v2  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    103851 ops/s | flight   183 | mean   1.734 ms | put  2.917 | get  0.552 | rtt  0.014 | srv 9.81/9.95/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,410,299  mean= 1.748  p50= 0.570  p90= 3.275  p99=26.927  p99.9= 48.447  p99.99= 82.559  max= 161.407
+  run 2:    112166 ops/s | flight   188 | mean   1.672 ms | put  2.790 | get  0.554 | rtt  0.015 | srv 9.71/10.0/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,615,816  mean= 1.728  p50= 0.576  p90= 3.093  p99=28.815  p99.9= 48.863  p99.99= 76.351  max= 202.879
+  run 3:    106948 ops/s | flight   185 | mean   1.673 ms | put  2.791 | get  0.557 | rtt  0.015 | srv 9.80/10.1/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,690,806  mean= 1.721  p50= 0.575  p90= 3.051  p99=29.135  p99.9= 48.639  p99.99= 75.647  max= 154.623
+  => MEDIAN 106,948 ops/s  from 3 valid run(s), spread 8%
+
+
+######## done ########
+2026-11-13T17:59:29Z
