@@ -1,0 +1,42 @@
+### warm-up (discarded): one run to take the fresh-deploy edge off
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-MID-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51696 ops/s | flight    47 | mean   0.899 ms | put  1.357 | get  0.441 | rtt  0.015 | srv 5.36/4.98/ | little   1% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,233,133  mean= 0.909  p50= 0.524  p90= 1.388  p99= 9.111  p99.9= 28.479  p99.99= 50.303  max= 142.079
+  => MEDIAN 51,696 ops/s  from 1 valid run(s), spread 0%
+
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-MID-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     50229 ops/s | flight    46 | mean   0.898 ms | put  1.356 | get  0.440 | rtt  0.015 | srv 5.36/4.97/ | little   2% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,240,632  mean= 0.907  p50= 0.524  p90= 1.389  p99= 8.951  p99.9= 28.511  p99.99= 51.327  max= 172.799
+  run 2:     52150 ops/s | flight    47 | mean   0.895 ms | put  1.349 | get  0.440 | rtt  0.015 | srv 5.36/4.97/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,205,455  mean= 0.912  p50= 0.527  p90= 1.397  p99= 8.959  p99.9= 28.655  p99.99= 51.327  max= 148.607
+  run 3:     52540 ops/s | flight    46 | mean   0.888 ms | put  1.336 | get  0.439 | rtt  0.015 | srv 5.41/5.05/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,247,158  mean= 0.907  p50= 0.536  p90= 1.396  p99= 8.751  p99.9= 28.735  p99.99= 51.039  max=  79.743
+  => MEDIAN 52,150 ops/s  from 3 valid run(s), spread 4%
+
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-MID-c12  (ops=c12.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     53921 ops/s | flight    71 | mean   1.309 ms | put  2.092 | get  0.527 | rtt  0.015 | srv 5.50/5.04/ | little   1% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,706,061  mean= 1.310  p50= 0.628  p90= 2.371  p99=12.127  p99.9= 39.455  p99.99= 60.607  max= 154.239
+  run 2:     55491 ops/s | flight    71 | mean   1.271 ms | put  2.027 | get  0.514 | rtt  0.015 | srv 5.53/5.11/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,770,839  mean= 1.300  p50= 0.635  p90= 2.339  p99=11.743  p99.9= 37.951  p99.99= 58.143  max= 250.879
+  run 3:     54487 ops/s | flight    71 | mean   1.250 ms | put  1.998 | get  0.502 | rtt  0.014 | srv 5.52/5.07/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,883,767  mean= 1.285  p50= 0.631  p90= 2.371  p99=11.783  p99.9= 29.247  p99.99= 57.951  max= 188.159
+  => MEDIAN 54,487 ops/s  from 3 valid run(s), spread 3%
+
+### repeat of the first point, to measure drift
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-4core-MID-c8-REPEAT  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     50890 ops/s | flight    47 | mean   0.886 ms | put  1.338 | get  0.435 | rtt  0.015 | srv 5.42/5.04/ | little   4% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,454,998  mean= 0.885  p50= 0.525  p90= 1.369  p99= 8.951  p99.9= 24.015  p99.99= 42.559  max= 146.303
+  run 2:     53350 ops/s | flight    47 | mean   0.874 ms | put  1.317 | get  0.430 | rtt  0.015 | srv 5.45/5.10/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,396,464  mean= 0.892  p50= 0.529  p90= 1.393  p99= 8.815  p99.9= 24.543  p99.99= 43.391  max= 114.367
+  run 3:     53881 ops/s | flight    47 | mean   0.865 ms | put  1.305 | get  0.426 | rtt  0.014 | srv 5.40/5.10/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,399,180  mean= 0.890  p50= 0.528  p90= 1.394  p99= 8.743  p99.9= 23.887  p99.99= 45.279  max= 106.815
+  => MEDIAN 53,350 ops/s  from 3 valid run(s), spread 6%
+
