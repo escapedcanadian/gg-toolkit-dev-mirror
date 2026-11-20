@@ -51,7 +51,13 @@ lab_region_pct() {
   # Percent of the data region in use, max across nodes. With persistence off this is a hard wall:
   # Ignite fails writes with IgniteOutOfMemoryException rather than degrading, and both nodes of the
   # Power lab halted that way once.
-  lab_q 'max(100*io_dataregion_default_OffheapUsedSize/io_dataregion_default_MaxSize)' \
+  #
+  # ⚠️ SCOPED TO service_name. Unscoped, this max() ranged over EVERY cluster reporting to this
+  # Prometheus. On 2026-11-18 a second, idle cluster (pilot-a2 on the four 1-core LPARs) sat at
+  # 22.5% while ours was at 10-13%, so the "region holds 22% of pages" line printed in every run log
+  # for weeks was a foreign cluster's number. It never discarded a run -- 22% is far below the 80%
+  # limit -- but a busy neighbour would have failed our healthy runs with no hint as to why.
+  lab_q "max(100*io_dataregion_default_OffheapUsedSize{service_name=\"$LAB_CLUSTER\"}/io_dataregion_default_MaxSize{service_name=\"$LAB_CLUSTER\"})" \
     | python3 -c "import sys; v=sys.stdin.read().strip(); print(int(float(v)) if v not in ('','nan') else 0)"
 }
 

@@ -127,10 +127,18 @@ for i in $(seq 1 "$RUNS"); do
   for h in $LAB_SERVERS; do
     srv="$srv$(lab_q "sum(rate(node_cpu_seconds_total{instance=\"$h:9100\",mode!=\"idle\"}[3m]))" | cut -c1-4)/"
   done
-  repl=$(lab_q 'max(io_dataregion_default_PagesReplaceRate)')
+  # ⚠️ BOTH SCOPED TO service_name. This Prometheus serves every cluster in the lab, and these two
+  # queries used to range over all of them. A second cluster (pilot-a2) has been parked on the
+  # 1-core LPARs with its own `customer` cache holding ~2.0M rows, so `rows` read ~4.0M in every
+  # log when ours held 2.0M -- and a THRASH verdict could have been triggered by a neighbour's
+  # replace rate, discarding a healthy run of ours for something happening on another machine.
+  repl=$(lab_q "max(io_dataregion_default_PagesReplaceRate{service_name=\"$LAB_CLUSTER\"})")
   regpct=$(lab_region_pct)
   rtt=$(lab_client_rtt)
-  rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize)")
+  rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
+  # Live proof of the cache's backup count: 1 copy = backups 0, 2 copies = backups 1. CacheSize
+  # counts PRIMARY entries only, so row count can never distinguish the two -- this can.
+  copies=$(lab_q "max(cacheGroups_${LAB_CACHE}_MaximumNumberOfPartitionCopies{service_name=\"$LAB_CLUSTER\"})")
 
   # Percentiles from the generator's own HdrHistogram. Prometheus carries only sum/count for
   # latency — its bucketed histogram tops out at 0.01 ms against a workload at 0.15-0.3 ms, so
@@ -159,8 +167,8 @@ print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e
 " 2>/dev/null || echo "nan|nan|nan|nan|nan|999|DISCARD|nan|nan")
 
   IFS='|' read -r t f l pu ge err ok rp rw <<< "$line"
-  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %s | little %3s%% | repl %8s | %6sM rows %-7s\n' \
-    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$err" "$rp" "$rw" "$ok"
+  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %s | little %3s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
+    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$err" "$rp" "${copies%%.*}" "$rw" "$ok"
   # On its own line: a percentile set is wider than the throughput row and wrapping it into that
   # row made both unreadable. Printed even for a discarded run — the tail is often WHY it was
   # discarded.
