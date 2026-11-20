@@ -1,0 +1,337 @@
+
+######## USABLE MAXIMUM SWEEPS -- 4, 12 and 16 cores, persistent, backups 1, WAL on NVMe ########
+2026-11-17T18:43:02Z
+  each arm spans 3 to 6 operations in flight per physical core
+  peak responsiveness is the first point of each arm; the usable maximum is read off the p99 column
+
+######## ARM 4 cores (1 per node) -- points: c2 c3 c4 ########
+2026-11-17T18:43:02Z
+  line 767: '      striped: 2' -> '      striped: 1'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 8'
+  config is now 1 core(s) per node (8 logical CPUs/node, 4 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## 4c: teardown ########
+2026-11-17T18:43:02Z
+
+######## 4c: deploy ########
+2026-11-17T18:43:10Z
+
+######## 4c: verify the arm that actually applied (masks '0-7' and '8-15', persistent, WAL on /data2) ########
+2026-11-17T18:49:25Z
+  129.40.56.124: masks [0-7 8-15 ] persistenceEnabled=true stripedPoolSize=1 walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120: masks [0-7 8-15 ] persistenceEnabled=true stripedPoolSize=1 walPath=/data2/gridgain-demo/power-demo/node-2/wal
+
+######## 4c: warm-up (DISCARDED) ########
+2026-11-17T18:49:30Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-4c-WARMUP-DISCARDED  (ops=c2.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     35907 ops/s | flight    11 | mean   0.312 ms | put  0.459 | get  0.164 | rtt  0.024 | srv 3.64/3.87/ | little   2% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  6,342,178  mean= 0.317  p50= 0.302  p90= 0.464  p99= 0.793  p99.9= 11.183  p99.99= 26.303  max=  45.471
+  => MEDIAN 35,907 ops/s  from 1 valid run(s), spread 0%
+
+
+######## 4c: 12 operations in flight (3.00 per core) [c2] ########
+2026-11-17T18:56:00Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-4c-c2-12  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     35348 ops/s | flight     9 | mean   0.317 ms | put  0.467 | get  0.167 | rtt  0.024 | srv 3.59/3.80/ | little  20% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  6,321,597  mean= 0.317  p50= 0.303  p90= 0.462  p99= 0.776  p99.9= 11.375  p99.99= 29.247  max=  44.063
+  run 2:     34159 ops/s | flight    12 | mean   0.317 ms | put  0.467 | get  0.166 | rtt  0.026 | srv 3.57/3.87/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,253,007  mean= 0.321  p50= 0.309  p90= 0.470  p99= 0.773  p99.9= 11.895  p99.99= 31.791  max=  48.255
+  run 3:     35635 ops/s | flight    11 | mean   0.314 ms | put  0.460 | get  0.168 | rtt  0.022 | srv 3.49/3.74/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,242,152  mean= 0.322  p50= 0.309  p90= 0.469  p99= 0.769  p99.9= 11.983  p99.99= 36.223  max=  61.695
+  => MEDIAN 35,348 ops/s  from 3 valid run(s), spread 4%
+
+
+######## 4c: 18 operations in flight (4.50 per core) [c3] ########
+2026-11-17T19:15:02Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-4c-c3-18  (ops=c3.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     42346 ops/s | flight    13 | mean   0.402 ms | put  0.584 | get  0.221 | rtt  0.014 | srv 4.30/4.43/ | little  24% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  7,586,255  mean= 0.403  p50= 0.336  p90= 0.572  p99= 1.811  p99.9= 15.431  p99.99= 46.495  max=  67.455
+  run 2:     42865 ops/s | flight    17 | mean   0.397 ms | put  0.575 | get  0.220 | rtt  0.014 | srv 4.30/4.39/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  7,536,535  mean= 0.406  p50= 0.340  p90= 0.577  p99= 1.624  p99.9= 15.863  p99.99= 47.103  max=  70.911
+  run 3:     40846 ops/s | flight    16 | mean   0.402 ms | put  0.583 | get  0.222 | rtt  0.014 | srv 4.18/4.43/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  7,440,420  mean= 0.410  p50= 0.340  p90= 0.579  p99= 2.063  p99.9= 15.735  p99.99= 53.375  max=  77.503
+  => MEDIAN 42,346 ops/s  from 3 valid run(s), spread 5%
+
+
+######## 4c: 24 operations in flight (6.00 per core) [c4] ########
+2026-11-17T19:34:07Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-4c-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     45888 ops/s | flight    23 | mean   0.499 ms | put  0.722 | get  0.276 | rtt  0.014 | srv 4.64/4.59/ | little   0% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  8,159,561  mean= 0.504  p50= 0.370  p90= 0.681  p99= 5.179  p99.9= 19.551  p99.99= 66.175  max=  87.679
+  run 2:     43787 ops/s | flight    23 | mean   0.506 ms | put  0.732 | get  0.280 | rtt  0.014 | srv 4.69/4.59/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  8,047,886  mean= 0.511  p50= 0.372  p90= 0.688  p99= 5.271  p99.9= 19.647  p99.99= 69.055  max=  91.583
+  run 3:     46514 ops/s | flight    22 | mean   0.492 ms | put  0.710 | get  0.274 | rtt  0.014 | srv 4.54/4.52/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  8,133,606  mean= 0.505  p50= 0.373  p90= 0.685  p99= 5.015  p99.9= 19.663  p99.99= 73.727  max= 114.559
+  => MEDIAN 45,888 ops/s  from 3 valid run(s), spread 6%
+
+
+######## 4c: 12 in flight REPEATED as the drift control [c2] ########
+2026-11-17T19:53:13Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-4c-c2-12-repeat  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     33627 ops/s | flight    12 | mean   0.323 ms | put  0.476 | get  0.170 | rtt  0.022 | srv 3.51/3.76/ | little  10% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  6,233,800  mean= 0.323  p50= 0.304  p90= 0.463  p99= 0.768  p99.9= 10.999  p99.99= 81.727  max= 110.015
+  run 2:     34623 ops/s | flight    12 | mean   0.324 ms | put  0.477 | get  0.172 | rtt  0.022 | srv 3.53/3.75/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,102,658  mean= 0.330  p50= 0.308  p90= 0.470  p99= 0.783  p99.9= 12.103  p99.99= 85.183  max= 112.319
+  run 3:     33536 ops/s | flight    11 | mean   0.324 ms | put  0.476 | get  0.172 | rtt  0.021 | srv 3.44/3.68/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,101,987  mean= 0.330  p50= 0.309  p90= 0.470  p99= 0.779  p99.9= 12.143  p99.99= 90.495  max= 116.159
+  => MEDIAN 33,627 ops/s  from 3 valid run(s), spread 3%
+
+
+######## 4c: confirm all 4 nodes survived the arm ########
+2026-11-17T20:12:16Z
+  running nodes: 4/4
+
+######## ARM 12 cores (3 per node) -- points: c6 c8 c10 c12 ########
+2026-11-17T20:12:20Z
+  line 767: '      striped: 1' -> '      striped: 3'
+  line 1351: '    host_cpus_per_node: 8' -> '    host_cpus_per_node: 24'
+  config is now 3 core(s) per node (24 logical CPUs/node, 12 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## 12c: teardown ########
+2026-11-17T20:12:20Z
+
+######## 12c: deploy ########
+2026-11-17T20:12:28Z
+
+######## 12c: verify the arm that actually applied (masks '0-23' and '24-47', persistent, WAL on /data2) ########
+2026-11-17T20:18:43Z
+  129.40.56.124: masks [0-23 24-47 ] persistenceEnabled=true stripedPoolSize=3 walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120: masks [0-23 24-47 ] persistenceEnabled=true stripedPoolSize=3 walPath=/data2/gridgain-demo/power-demo/node-2/wal
+
+######## 12c: warm-up (DISCARDED) ########
+2026-11-17T20:18:49Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-12c-WARMUP-DISCARDED  (ops=c6.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     76594 ops/s | flight    35 | mean   0.410 ms | put  0.568 | get  0.253 | rtt  0.014 | srv 7.69/8.25/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,520,327  mean= 0.418  p50= 0.335  p90= 0.535  p99= 0.831  p99.9= 23.055  p99.99= 41.535  max=  94.143
+  => MEDIAN 76,594 ops/s  from 1 valid run(s), spread 0%
+
+
+######## 12c: 36 operations in flight (3.00 per core) [c6] ########
+2026-11-17T20:25:21Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-12c-c6-36  (ops=c6.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     80098 ops/s | flight    32 | mean   0.423 ms | put  0.586 | get  0.260 | rtt  0.014 | srv 7.52/8.07/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,278,559  mean= 0.427  p50= 0.336  p90= 0.535  p99= 0.824  p99.9= 28.431  p99.99= 44.095  max=  75.327
+  run 2:     80723 ops/s | flight    34 | mean   0.420 ms | put  0.580 | get  0.258 | rtt  0.014 | srv 7.49/7.98/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,231,730  mean= 0.429  p50= 0.334  p90= 0.530  p99= 0.806  p99.9= 31.407  p99.99= 46.783  max= 104.127
+  run 3:     77334 ops/s | flight    34 | mean   0.423 ms | put  0.584 | get  0.263 | rtt  0.014 | srv 7.38/7.77/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,054,678  mean= 0.433  p50= 0.334  p90= 0.532  p99= 0.815  p99.9= 31.743  p99.99= 50.943  max= 111.807
+  => MEDIAN 80,098 ops/s  from 3 valid run(s), spread 4%
+
+
+######## 12c: 48 operations in flight (4.00 per core) [c8] ########
+2026-11-17T20:44:29Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-12c-c8-48  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     91044 ops/s | flight    46 | mean   0.499 ms | put  0.693 | get  0.305 | rtt  0.014 | srv 8.39/8.96/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,177,243  mean= 0.506  p50= 0.360  p90= 0.581  p99= 1.026  p99.9= 38.175  p99.99= 62.399  max= 108.735
+  run 2:     84850 ops/s | flight    46 | mean   0.499 ms | put  0.691 | get  0.306 | rtt  0.014 | srv 8.32/8.84/ | little   9% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,101,971  mean= 0.509  p50= 0.360  p90= 0.583  p99= 1.038  p99.9= 37.599  p99.99= 72.191  max= 137.471
+  run 3:     90519 ops/s | flight    42 | mean   0.502 ms | put  0.697 | get  0.307 | rtt  0.014 | srv 8.24/8.87/ | little   8% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,892,094  mean= 0.515  p50= 0.361  p90= 0.584  p99= 1.046  p99.9= 37.599  p99.99= 80.767  max= 121.279
+  => MEDIAN 90,519 ops/s  from 3 valid run(s), spread 7%
+
+
+######## 12c: 60 operations in flight (5.00 per core) [c10] ########
+2026-11-17T21:03:40Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-12c-c10-60  (ops=c10.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     97549 ops/s | flight    59 | mean   0.585 ms | put  0.818 | get  0.353 | rtt  0.014 | srv 8.91/9.44/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,340,497  mean= 0.594  p50= 0.383  p90= 0.634  p99= 2.257  p99.9= 42.943  p99.99= 94.271  max= 131.455
+  run 2:     97067 ops/s | flight    57 | mean   0.588 ms | put  0.827 | get  0.350 | rtt  0.014 | srv 8.78/9.24/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,121,514  mean= 0.602  p50= 0.384  p90= 0.642  p99= 2.465  p99.9= 43.455  p99.99=103.039  max= 142.591
+  run 3:     96974 ops/s | flight    59 | mean   0.585 ms | put  0.820 | get  0.349 | rtt  0.014 | srv 8.98/9.29/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,092,159  mean= 0.603  p50= 0.384  p90= 0.635  p99= 2.233  p99.9= 43.455  p99.99=111.551  max= 148.223
+  => MEDIAN 97,067 ops/s  from 3 valid run(s), spread 1%
+
+
+######## 12c: 72 operations in flight (6.00 per core) [c12] ########
+2026-11-17T21:22:49Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-12c-c12-72  (ops=c12.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    100152 ops/s | flight    67 | mean   0.687 ms | put  0.975 | get  0.399 | rtt  0.015 | srv 9.21/9.65/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,875,080  mean= 0.695  p50= 0.408  p90= 0.692  p99= 5.131  p99.9= 44.991  p99.99=128.063  max= 172.287
+  run 2:    101741 ops/s | flight    71 | mean   0.676 ms | put  0.959 | get  0.392 | rtt  0.014 | srv 9.25/9.72/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,953,703  mean= 0.691  p50= 0.406  p90= 0.688  p99= 4.755  p99.9= 44.767  p99.99=142.847  max= 209.663
+  run 3:    101269 ops/s | flight    70 | mean   0.680 ms | put  0.967 | get  0.393 | rtt  0.015 | srv 9.19/9.72/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,730,725  mean= 0.701  p50= 0.407  p90= 0.691  p99= 5.031  p99.9= 44.671  p99.99=151.679  max= 192.511
+  => MEDIAN 101,269 ops/s  from 3 valid run(s), spread 2%
+
+
+######## 12c: 36 in flight REPEATED as the drift control [c6] ########
+2026-11-17T21:41:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-12c-c6-36-repeat  (ops=c6.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     73166 ops/s | flight    34 | mean   0.465 ms | put  0.646 | get  0.284 | rtt  0.013 | srv 6.91/7.38/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 13,066,256  mean= 0.468  p50= 0.335  p90= 0.534  p99= 0.827  p99.9= 32.367  p99.99=151.039  max= 180.223
+  run 2:     70797 ops/s | flight    33 | mean   0.465 ms | put  0.646 | get  0.285 | rtt  0.014 | srv 6.87/7.22/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 12,980,152  mean= 0.471  p50= 0.335  p90= 0.532  p99= 0.818  p99.9= 32.447  p99.99=158.719  max= 188.671
+  run 3:     73829 ops/s | flight    35 | mean   0.461 ms | put  0.643 | get  0.280 | rtt  0.014 | srv 6.76/7.22/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 12,961,760  mean= 0.473  p50= 0.335  p90= 0.532  p99= 0.819  p99.9= 31.711  p99.99=166.399  max= 211.071
+  => MEDIAN 73,166 ops/s  from 3 valid run(s), spread 4%
+
+
+######## 12c: confirm all 4 nodes survived the arm ########
+2026-11-17T22:00:58Z
+  running nodes: 4/4
+
+######## ARM 16 cores (4 per node) -- points: c8 c10 c12 c14 c16 ########
+2026-11-17T22:01:00Z
+  line 767: '      striped: 3' -> '      striped: 4'
+  line 1351: '    host_cpus_per_node: 24' -> '    host_cpus_per_node: 32'
+  config is now 4 core(s) per node (32 logical CPUs/node, 16 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## 16c: teardown ########
+2026-11-17T22:01:00Z
+
+######## 16c: deploy ########
+2026-11-17T22:01:07Z
+
+######## 16c: verify the arm that actually applied (masks '0-31' and '32-63', persistent, WAL on /data2) ########
+2026-11-17T22:01:55Z
+  129.40.56.124: masks [0-31 32-63 ] persistenceEnabled=true stripedPoolSize=4 walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120: masks [0-31 32-63 ] persistenceEnabled=true stripedPoolSize=4 walPath=/data2/gridgain-demo/power-demo/node-2/wal
+
+######## 16c: warm-up (DISCARDED) ########
+2026-11-17T22:01:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     99355 ops/s | flight    46 | mean   0.455 ms | put  0.630 | get  0.280 | rtt  0.014 | srv 8.99/9.77/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,609,104  mean= 0.463  p50= 0.347  p90= 0.552  p99= 0.883  p99.9= 28.527  p99.99= 44.895  max= 109.439
+  => MEDIAN 99,355 ops/s  from 1 valid run(s), spread 0%
+
+
+######## 16c: 48 operations in flight (3.00 per core) [c8] ########
+2026-11-17T22:08:28Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-c8-48  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     96533 ops/s | flight    44 | mean   0.469 ms | put  0.648 | get  0.290 | rtt  0.014 | srv 8.83/9.60/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,249,244  mean= 0.472  p50= 0.348  p90= 0.550  p99= 0.864  p99.9= 31.199  p99.99= 45.503  max=  89.791
+  run 2:     93687 ops/s | flight    41 | mean   0.467 ms | put  0.641 | get  0.288 | rtt  0.014 | srv 8.72/9.57/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,193,588  mean= 0.474  p50= 0.347  p90= 0.551  p99= 0.866  p99.9= 32.655  p99.99= 45.727  max= 120.511
+  run 3:     97090 ops/s | flight    44 | mean   0.466 ms | put  0.641 | get  0.290 | rtt  0.014 | srv 8.55/9.39/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,085,930  mean= 0.476  p50= 0.347  p90= 0.550  p99= 0.872  p99.9= 36.351  p99.99= 47.839  max=  92.223
+  => MEDIAN 96,533 ops/s  from 3 valid run(s), spread 4%
+
+
+######## 16c: 60 operations in flight (3.75 per core) [c10] ########
+2026-11-17T22:27:31Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-c10-60  (ops=c10.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    100653 ops/s | flight    56 | mean   0.546 ms | put  0.760 | get  0.331 | rtt  0.014 | srv 9.43/10.3/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 18,678,747  mean= 0.549  p50= 0.371  p90= 0.601  p99= 1.115  p99.9= 42.687  p99.99= 57.183  max= 133.887
+  run 2:    104773 ops/s | flight    56 | mean   0.537 ms | put  0.748 | get  0.327 | rtt  0.014 | srv 9.45/10.2/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 18,620,291  mean= 0.550  p50= 0.370  p90= 0.601  p99= 1.188  p99.9= 43.071  p99.99= 60.415  max= 101.375
+  run 3:    101226 ops/s | flight    59 | mean   0.542 ms | put  0.754 | get  0.330 | rtt  0.014 | srv 9.38/10.0/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 18,520,932  mean= 0.553  p50= 0.371  p90= 0.599  p99= 1.132  p99.9= 43.007  p99.99= 66.431  max= 109.311
+  => MEDIAN 101,226 ops/s  from 3 valid run(s), spread 4%
+
+
+######## 16c: 72 operations in flight (4.50 per core) [c12] ########
+2026-11-17T22:46:35Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-c12-72  (ops=c12.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    111104 ops/s | flight    71 | mean   0.616 ms | put  0.865 | get  0.367 | rtt  0.014 | srv 9.80/10.8/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,676,096  mean= 0.627  p50= 0.393  p90= 0.647  p99= 2.057  p99.9= 44.479  p99.99= 78.719  max= 117.311
+  run 2:    107492 ops/s | flight    69 | mean   0.615 ms | put  0.862 | get  0.368 | rtt  0.014 | srv 9.91/10.7/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,740,131  mean= 0.626  p50= 0.393  p90= 0.641  p99= 1.891  p99.9= 44.447  p99.99= 83.455  max= 128.767
+  run 3:    110922 ops/s | flight    70 | mean   0.617 ms | put  0.863 | get  0.371 | rtt  0.014 | srv 9.83/10.6/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,501,510  mean= 0.634  p50= 0.393  p90= 0.646  p99= 2.069  p99.9= 44.479  p99.99= 88.895  max= 134.527
+  => MEDIAN 110,922 ops/s  from 3 valid run(s), spread 3%
+
+
+######## 16c: 84 operations in flight (5.25 per core) [c14] ########
+2026-11-17T23:05:41Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-c14-84  (ops=c14.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    114752 ops/s | flight    82 | mean   0.697 ms | put  0.986 | get  0.408 | rtt  0.015 | srv 10.1/11.0/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,228,427  mean= 0.715  p50= 0.418  p90= 0.700  p99= 5.015  p99.9= 45.439  p99.99= 99.903  max= 131.007
+  run 2:    113630 ops/s | flight    82 | mean   0.705 ms | put  0.998 | get  0.412 | rtt  0.015 | srv 10.2/11.2/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,269,295  mean= 0.713  p50= 0.418  p90= 0.694  p99= 4.915  p99.9= 45.471  p99.99=105.663  max= 181.503
+  run 3:    111796 ops/s | flight    80 | mean   0.717 ms | put  1.017 | get  0.416 | rtt  0.015 | srv 10.1/11.0/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,113,678  mean= 0.719  p50= 0.418  p90= 0.696  p99= 5.271  p99.9= 45.727  p99.99=106.239  max= 180.479
+  => MEDIAN 113,630 ops/s  from 3 valid run(s), spread 3%
+
+
+######## 16c: 96 operations in flight (6.00 per core) [c16] ########
+2026-11-17T23:25:24Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-c16-96  (ops=c16.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    112799 ops/s | flight    89 | mean   0.785 ms | put  1.125 | get  0.446 | rtt  0.014 | srv 10.3/11.3/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,823,486  mean= 0.795  p50= 0.441  p90= 0.761  p99= 8.183  p99.9= 52.159  p99.99=109.887  max= 157.055
+  run 2:    118377 ops/s | flight    94 | mean   0.773 ms | put  1.105 | get  0.442 | rtt  0.015 | srv 10.3/11.3/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,908,855  mean= 0.791  p50= 0.442  p90= 0.752  p99= 8.143  p99.9= 54.751  p99.99=106.815  max= 158.847
+  run 3:    118290 ops/s | flight    89 | mean   0.774 ms | put  1.112 | get  0.437 | rtt  0.015 | srv 10.6/11.5/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 20,868,625  mean= 0.793  p50= 0.441  p90= 0.761  p99= 8.003  p99.9= 54.207  p99.99=109.375  max= 184.063
+  => MEDIAN 118,290 ops/s  from 3 valid run(s), spread 5%
+
+
+######## 16c: 48 in flight REPEATED as the drift control [c8] ########
+2026-11-17T23:44:38Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### UMAX-16c-c8-48-repeat  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     91032 ops/s | flight    45 | mean   0.499 ms | put  0.690 | get  0.308 | rtt  0.014 | srv 8.26/9.01/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,197,458  mean= 0.505  p50= 0.349  p90= 0.555  p99= 0.875  p99.9= 38.335  p99.99=101.247  max= 148.095
+  run 2:     84527 ops/s | flight    47 | mean   0.496 ms | put  0.689 | get  0.304 | rtt  0.014 | srv 8.16/9.00/ | little  12% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,145,658  mean= 0.507  p50= 0.350  p90= 0.558  p99= 0.885  p99.9= 38.335  p99.99=101.951  max= 172.671
+  run 3:    102412 ops/s | flight    45 | mean   0.440 ms | put  0.609 | get  0.271 | rtt  0.014 | srv 9.33/9.91/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,978,936  mean= 0.452  p50= 0.349  p90= 0.554  p99= 0.867  p99.9= 28.271  p99.99= 44.767  max= 339.711
+  => MEDIAN 91,032 ops/s  from 3 valid run(s), spread 20%
+
+
+######## 16c: confirm all 4 nodes survived the arm ########
+2026-11-18T00:03:49Z
+  running nodes: 4/4
+
+######## restoring the 8-core persistent arm ########
+2026-11-18T00:03:52Z
+  line 767: '      striped: 4' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 32' -> '    host_cpus_per_node: 16'
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## usable maximum sweeps done (rc=0) ########
+2026-11-18T00:03:52Z

@@ -1,0 +1,256 @@
+
+######## WAL DEVICE ARMS -- nvme / ram / nvme, 8 cores, persistence on, backups 1 ########
+2026-11-17T12:28:14Z
+  the tmpfs arm upper-bounds what ANY faster WAL device could buy, vPMEM included
+
+######## WAL nvme, visit 1: set config ########
+2026-11-17T12:28:14Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## WAL nvme v1: teardown ########
+2026-11-17T12:28:14Z
+
+######## WAL nvme v1: deploy ########
+2026-11-17T12:28:33Z
+
+######## WAL nvme v1: verify walPath on the machines (want /data2/gridgain-demo) ########
+2026-11-17T12:34:50Z
+  129.40.56.124 walPath: /data2/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120 walPath: /data2/gridgain-demo/power-demo/node-2/wal
+
+######## WAL nvme v1: warm-up (DISCARDED) ########
+2026-11-17T12:34:53Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     83883 ops/s | flight    47 | mean   0.545 ms | put  0.770 | get  0.319 | rtt  0.014 | srv 7.69/7.81/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,759,731  mean= 0.557  p50= 0.383  p90= 0.675  p99= 5.859  p99.9= 25.743  p99.99= 44.063  max=  96.575
+  => MEDIAN 83,883 ops/s  from 1 valid run(s), spread 0%
+
+
+######## WAL nvme v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T12:41:26Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     25274 ops/s | flight     6 | mean   0.218 ms | put  0.330 | get  0.106 | rtt  0.024 | srv 2.60/2.65/ | little   9% | repl        0 |    3.7M rows ok     
+          -> COMBINED                   n=  4,531,915  mean= 0.217  p50= 0.225  p90= 0.320  p99= 0.394  p99.9=  5.907  p99.99= 35.679  max=  49.983
+  run 2:     24290 ops/s | flight     6 | mean   0.227 ms | put  0.341 | get  0.112 | rtt  0.021 | srv 2.49/2.68/ | little   9% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  4,349,296  mean= 0.227  p50= 0.234  p90= 0.327  p99= 0.406  p99.9=  6.167  p99.99= 40.863  max=  61.311
+  run 3:     24698 ops/s | flight     6 | mean   0.223 ms | put  0.337 | get  0.110 | rtt  0.022 | srv 2.59/2.56/ | little   9% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,366,619  mean= 0.226  p50= 0.230  p90= 0.326  p99= 0.403  p99.9=  6.303  p99.99= 41.631  max=  58.335
+  => MEDIAN 24,698 ops/s  from 3 valid run(s), spread 4%
+
+
+######## WAL nvme v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T13:00:27Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     39542 ops/s | flight    12 | mean   0.281 ms | put  0.411 | get  0.151 | rtt  0.021 | srv 3.96/4.14/ | little   8% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  7,071,700  mean= 0.282  p50= 0.276  p90= 0.396  p99= 0.619  p99.9= 11.655  p99.99= 43.199  max=  72.831
+  run 2:     39207 ops/s | flight    11 | mean   0.284 ms | put  0.414 | get  0.154 | rtt  0.021 | srv 3.94/4.13/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,982,043  mean= 0.286  p50= 0.280  p90= 0.402  p99= 0.628  p99.9= 11.871  p99.99= 44.511  max=  77.887
+  run 3:     39393 ops/s | flight    10 | mean   0.283 ms | put  0.412 | get  0.154 | rtt  0.023 | srv 3.88/3.95/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,921,672  mean= 0.288  p50= 0.281  p90= 0.402  p99= 0.629  p99.9= 12.167  p99.99= 50.463  max=  75.583
+  => MEDIAN 39,393 ops/s  from 3 valid run(s), spread 1%
+
+
+######## WAL nvme v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T13:19:30Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57849 ops/s | flight    22 | mean   0.391 ms | put  0.551 | get  0.231 | rtt  0.013 | srv 5.52/5.88/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,342,880  mean= 0.392  p50= 0.322  p90= 0.519  p99= 0.834  p99.9= 25.919  p99.99= 59.871  max= 101.503
+  run 2:     58169 ops/s | flight    22 | mean   0.389 ms | put  0.546 | get  0.231 | rtt  0.013 | srv 5.52/5.86/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,254,251  mean= 0.396  p50= 0.324  p90= 0.523  p99= 0.843  p99.9= 25.951  p99.99= 68.927  max= 110.911
+  run 3:     56429 ops/s | flight    23 | mean   0.387 ms | put  0.543 | get  0.230 | rtt  0.013 | srv 5.59/5.80/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,246,820  mean= 0.396  p50= 0.324  p90= 0.522  p99= 0.832  p99.9= 25.791  p99.99= 73.599  max= 120.447
+  => MEDIAN 57,849 ops/s  from 3 valid run(s), spread 3%
+
+
+######## WAL nvme v1: WAL footprint and surviving nodes ########
+2026-11-17T13:38:36Z
+1.3G on   2%
+1.3G on   2%
+  running nodes: 4/4
+tmpfs   24G
+tmpfs   24G
+
+######## WAL ram, visit 1: set config ########
+2026-11-17T13:38:44Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/mnt/wal-ram/gridgain-demo"'
+  WAL now on the ram arm
+
+######## WAL ram v1: teardown ########
+2026-11-17T13:38:44Z
+
+######## WAL ram v1: deploy ########
+2026-11-17T13:38:52Z
+
+######## WAL ram v1: verify walPath on the machines (want /mnt/wal-ram/gridgain-demo) ########
+2026-11-17T13:45:05Z
+  129.40.56.124 walPath: /mnt/wal-ram/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120 walPath: /mnt/wal-ram/gridgain-demo/power-demo/node-2/wal
+
+######## WAL ram v1: warm-up (DISCARDED) ########
+2026-11-17T13:45:07Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-ram-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     97343 ops/s | flight    44 | mean   0.466 ms | put  0.643 | get  0.289 | rtt  0.014 | srv 8.71/8.96/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,240,503  mean= 0.473  p50= 0.381  p90= 0.664  p99= 3.677  p99.9= 16.879  p99.99= 30.559  max=  52.191
+  => MEDIAN 97,343 ops/s  from 1 valid run(s), spread 0%
+
+
+######## WAL ram v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T13:51:40Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-ram-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     26370 ops/s | flight     5 | mean   0.208 ms | put  0.309 | get  0.107 | rtt  0.023 | srv 2.53/2.70/ | little   9% | repl        0 |    3.7M rows ok     
+          -> COMBINED                   n=  4,733,092  mean= 0.207  p50= 0.222  p90= 0.317  p99= 0.384  p99.9=  0.561  p99.99= 37.567  max=  49.919
+  run 2:     23821 ops/s | flight     6 | mean   0.213 ms | put  0.315 | get  0.112 | rtt  0.022 | srv 2.41/2.76/ | little  18% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,597,428  mean= 0.213  p50= 0.229  p90= 0.323  p99= 0.392  p99.9=  0.561  p99.99= 40.287  max=  56.127
+  run 3:     25841 ops/s | flight     6 | mean   0.212 ms | put  0.313 | get  0.111 | rtt  0.023 | srv 2.45/2.64/ | little   9% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,604,811  mean= 0.213  p50= 0.231  p90= 0.323  p99= 0.391  p99.9=  0.558  p99.99= 40.223  max=  55.583
+  => MEDIAN 25,841 ops/s  from 3 valid run(s), spread 10%
+
+
+######## WAL ram v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T14:10:41Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-ram-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     42767 ops/s | flight    10 | mean   0.258 ms | put  0.371 | get  0.146 | rtt  0.022 | srv 3.97/4.51/ | little  10% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  7,668,842  mean= 0.258  p50= 0.275  p90= 0.393  p99= 0.600  p99.9=  0.986  p99.99= 36.831  max=  48.735
+  run 2:     42778 ops/s | flight    10 | mean   0.258 ms | put  0.370 | get  0.146 | rtt  0.022 | srv 3.90/4.56/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  7,588,544  mean= 0.261  p50= 0.278  p90= 0.396  p99= 0.605  p99.9=  0.989  p99.99= 36.127  max=  48.831
+  run 3:     42590 ops/s | flight    11 | mean   0.259 ms | put  0.371 | get  0.148 | rtt  0.023 | srv 3.93/4.40/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  7,558,441  mean= 0.262  p50= 0.280  p90= 0.398  p99= 0.608  p99.9=  1.078  p99.99= 36.031  max=  48.351
+  => MEDIAN 42,767 ops/s  from 3 valid run(s), spread 0%
+
+
+######## WAL ram v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T14:29:44Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-ram-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     61797 ops/s | flight    23 | mean   0.336 ms | put  0.464 | get  0.207 | rtt  0.013 | srv 6.20/6.82/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,827,981  mean= 0.339  p50= 0.320  p90= 0.512  p99= 0.761  p99.9=  9.303  p99.99= 38.239  max=  49.535
+  run 2:     66603 ops/s | flight    24 | mean   0.336 ms | put  0.465 | get  0.207 | rtt  0.013 | srv 6.39/6.68/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,830,846  mean= 0.339  p50= 0.321  p90= 0.513  p99= 0.760  p99.9=  9.015  p99.99= 37.951  max=  49.247
+  run 3:     66726 ops/s | flight    24 | mean   0.336 ms | put  0.464 | get  0.208 | rtt  0.014 | srv 6.14/6.68/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,807,029  mean= 0.340  p50= 0.321  p90= 0.513  p99= 0.763  p99.9=  9.183  p99.99= 37.567  max=  48.831
+  => MEDIAN 66,603 ops/s  from 3 valid run(s), spread 7%
+
+
+######## WAL ram v1: WAL footprint and surviving nodes ########
+2026-11-17T14:48:51Z
+1.3G on   6%
+1.3G on   6%
+  running nodes: 4/4
+
+######## WAL nvme, visit 2: set config ########
+2026-11-17T14:48:57Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/mnt/wal-ram/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'
+  WAL now on the nvme arm
+
+######## WAL nvme v2: teardown ########
+2026-11-17T14:48:57Z
+
+######## WAL nvme v2: deploy ########
+2026-11-17T14:49:05Z
+
+######## WAL nvme v2: verify walPath on the machines (want /data2/gridgain-demo) ########
+2026-11-17T14:55:20Z
+  129.40.56.124 walPath: /data2/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120 walPath: /data2/gridgain-demo/power-demo/node-2/wal
+
+######## WAL nvme v2: warm-up (DISCARDED) ########
+2026-11-17T14:55:23Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v2-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     80576 ops/s | flight    43 | mean   0.548 ms | put  0.777 | get  0.320 | rtt  0.014 | srv 7.48/7.69/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,726,231  mean= 0.559  p50= 0.385  p90= 0.681  p99= 5.803  p99.9= 25.615  p99.99= 44.639  max= 109.503
+  => MEDIAN 80,576 ops/s  from 1 valid run(s), spread 0%
+
+
+######## WAL nvme v2: 6 operations in flight (3 runs, median) ########
+2026-11-17T15:01:55Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v2-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     25009 ops/s | flight     6 | mean   0.220 ms | put  0.331 | get  0.108 | rtt  0.024 | srv 2.43/2.73/ | little   9% | repl        0 |    3.7M rows ok     
+          -> COMBINED                   n=  4,479,826  mean= 0.219  p50= 0.225  p90= 0.323  p99= 0.398  p99.9=  5.875  p99.99= 34.527  max=  49.759
+  run 2:     24297 ops/s | flight     3 | mean   0.227 ms | put  0.341 | get  0.112 | rtt  0.022 | srv 2.38/2.72/ | little  45% | repl        0 |    3.9M rows DISCARD
+          -> COMBINED                   n=  4,342,172  mean= 0.227  p50= 0.235  p90= 0.329  p99= 0.406  p99.9=  6.119  p99.99= 38.911  max=  61.855
+  run 3:     22671 ops/s | flight     6 | mean   0.227 ms | put  0.341 | get  0.112 | rtt  0.022 | srv 2.40/2.65/ | little  17% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,338,121  mean= 0.228  p50= 0.235  p90= 0.328  p99= 0.405  p99.9=  6.167  p99.99= 44.447  max=  71.743
+  => MEDIAN 23,840 ops/s  from 2 valid run(s), spread 10%
+
+
+######## WAL nvme v2: 12 operations in flight (3 runs, median) ########
+2026-11-17T15:20:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v2-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     39181 ops/s | flight    10 | mean   0.284 ms | put  0.415 | get  0.154 | rtt  0.021 | srv 3.84/4.18/ | little  10% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  6,992,982  mean= 0.285  p50= 0.280  p90= 0.401  p99= 0.629  p99.9= 11.055  p99.99= 49.215  max=  71.935
+  run 2:     38812 ops/s | flight    11 | mean   0.287 ms | put  0.418 | get  0.154 | rtt  0.022 | srv 3.81/4.17/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,901,765  mean= 0.289  p50= 0.282  p90= 0.404  p99= 0.633  p99.9= 11.935  p99.99= 51.967  max=  78.143
+  run 3:     38812 ops/s | flight    11 | mean   0.287 ms | put  0.418 | get  0.156 | rtt  0.021 | srv 3.81/4.04/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,828,005  mean= 0.292  p50= 0.284  p90= 0.405  p99= 0.635  p99.9= 11.991  p99.99= 58.495  max=  86.783
+  => MEDIAN 38,812 ops/s  from 3 valid run(s), spread 1%
+
+
+######## WAL nvme v2: 24 operations in flight (3 runs, median) ########
+2026-11-17T15:39:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WAL-nvme-v2-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57184 ops/s | flight    21 | mean   0.396 ms | put  0.556 | get  0.235 | rtt  0.014 | srv 5.55/5.92/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,191,348  mean= 0.398  p50= 0.324  p90= 0.523  p99= 0.837  p99.9= 20.447  p99.99= 71.039  max= 112.703
+  run 2:     52634 ops/s | flight    22 | mean   0.400 ms | put  0.559 | get  0.236 | rtt  0.014 | srv 5.63/5.90/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,013,894  mean= 0.405  p50= 0.327  p90= 0.527  p99= 0.845  p99.9= 21.151  p99.99= 77.951  max= 127.103
+  run 3:     57191 ops/s | flight    23 | mean   0.396 ms | put  0.557 | get  0.234 | rtt  0.014 | srv 5.58/5.79/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,029,246  mean= 0.405  p50= 0.326  p90= 0.526  p99= 0.837  p99.9= 21.775  p99.99= 83.903  max= 107.903
+  => MEDIAN 57,184 ops/s  from 3 valid run(s), spread 8%
+
+
+######## WAL nvme v2: WAL footprint and surviving nodes ########
+2026-11-17T15:59:04Z
+1.3G on   2%
+1.3G on   2%
+  running nodes: 4/4
+
+######## restoring: WAL back to NVMe, tmpfs unmounted ########
+2026-11-17T15:59:10Z
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+clean
+clean
+
+######## wal device arms done (rc=0) ########
+2026-11-17T15:59:13Z

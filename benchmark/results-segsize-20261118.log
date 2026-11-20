@@ -1,0 +1,133 @@
+
+######## WAL SEGMENT SIZE -- 512 MiB vs the 64 MiB default, 8 cores, persistent, backups 1, 24 in flight ########
+2026-11-18T13:32:41Z
+  read against throttleaba.sh's final arm (A2: all defaults), which ran immediately before
+  B  walSegmentSize = 536870912 (512 MiB)
+  A3 walSegmentSize = default (64 MiB) -- the returning control
+
+######## ARM B: fresh teardown and deploy (so the WAL is created clean) ########
+2026-11-18T13:32:41Z
+
+######## ARM B: stop nodes, clear the WAL, set walSegmentSize=536870912 ########
+2026-11-18T13:39:26Z
+    cleared /data2/gridgain-demo/power-demo/node-0/wal
+    cleared /data2/gridgain-demo/power-demo/node-1/wal
+    cleared /data/gridgain-demo/power-demo/node-0/walarchive
+    cleared /data/gridgain-demo/power-demo/node-1/walarchive
+  --- 129.40.56.124 ---
+  node-0: set walSegmentSize=536870912
+  node-1: set walSegmentSize=536870912
+    cleared /data2/gridgain-demo/power-demo/node-2/wal
+    cleared /data2/gridgain-demo/power-demo/node-3/wal
+    cleared /data/gridgain-demo/power-demo/node-2/walarchive
+    cleared /data/gridgain-demo/power-demo/node-3/walarchive
+  --- 129.40.56.120 ---
+  node-2: set walSegmentSize=536870912
+  node-3: set walSegmentSize=536870912
+
+######## ARM B: settle ########
+2026-11-18T13:39:40Z
+  running nodes: 4/4
+
+######## ARM B: verify the arm that is actually live ########
+2026-11-18T13:40:38Z
+  node-0: walSegmentSize=536870912 writeThrottlingEnabled=<ABSENT>
+  node-1: walSegmentSize=536870912 writeThrottlingEnabled=<ABSENT>
+  node-2: walSegmentSize=536870912 writeThrottlingEnabled=<ABSENT>
+  node-3: walSegmentSize=536870912 writeThrottlingEnabled=<ABSENT>
+
+######## ARM B: confirm the segment files on disk match the arm ########
+2026-11-18T13:40:41Z
+     
+    4096 vm01_0
+     
+    4096 vm02_0
+
+######## ARM B: warm-up (DISCARDED) ########
+2026-11-18T13:40:44Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SEG-B-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59630 ops/s | flight    21 | mean   0.378 ms | put  0.533 | get  0.224 | rtt  0.014 | srv 5.86/6.22/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,728,355  mean= 0.377  p50= 0.323  p90= 0.521  p99= 0.822  p99.9= 17.263  p99.99= 37.887  max= 143.231
+  => MEDIAN 59,630 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM B: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T13:47:16Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SEG-B-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59376 ops/s | flight    21 | mean   0.380 ms | put  0.535 | get  0.226 | rtt  0.013 | srv 5.75/6.08/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,545,212  mean= 0.384  p50= 0.324  p90= 0.521  p99= 0.816  p99.9= 22.095  p99.99= 41.215  max=  83.263
+  run 2:     59740 ops/s | flight    24 | mean   0.377 ms | put  0.529 | get  0.226 | rtt  0.014 | srv 5.86/5.98/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,531,317  mean= 0.384  p50= 0.325  p90= 0.523  p99= 0.805  p99.9= 24.335  p99.99= 42.591  max= 120.447
+  run 3:     57477 ops/s | flight    23 | mean   0.379 ms | put  0.532 | get  0.226 | rtt  0.013 | srv 5.65/6.09/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,449,900  mean= 0.388  p50= 0.324  p90= 0.521  p99= 0.805  p99.9= 25.039  p99.99= 43.871  max=  85.375
+  => MEDIAN 59,376 ops/s  from 3 valid run(s), spread 4%
+
+
+######## ARM A3: fresh teardown and deploy (so the WAL is created clean) ########
+2026-11-18T14:06:26Z
+
+######## ARM A3: stop nodes, clear the WAL, set walSegmentSize=default ########
+2026-11-18T14:13:09Z
+    cleared /data2/gridgain-demo/power-demo/node-0/wal
+    cleared /data2/gridgain-demo/power-demo/node-1/wal
+    cleared /data/gridgain-demo/power-demo/node-0/walarchive
+    cleared /data/gridgain-demo/power-demo/node-1/walarchive
+  --- 129.40.56.124 ---
+  node-0: clear walSegmentSize
+  node-1: clear walSegmentSize
+    cleared /data2/gridgain-demo/power-demo/node-2/wal
+    cleared /data2/gridgain-demo/power-demo/node-3/wal
+    cleared /data/gridgain-demo/power-demo/node-2/walarchive
+    cleared /data/gridgain-demo/power-demo/node-3/walarchive
+  --- 129.40.56.120 ---
+  node-2: clear walSegmentSize
+  node-3: clear walSegmentSize
+
+######## ARM A3: settle ########
+2026-11-18T14:13:23Z
+  running nodes: 4/4
+
+######## ARM A3: verify the arm that is actually live ########
+2026-11-18T14:14:21Z
+  node-0: walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT>
+  node-1: walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT>
+  node-2: walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT>
+  node-3: walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT>
+
+######## ARM A3: confirm the segment files on disk match the arm ########
+2026-11-18T14:14:24Z
+     
+    4096 vm01_0
+     
+    4096 vm02_0
+
+######## ARM A3: warm-up (DISCARDED) ########
+2026-11-18T14:14:28Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SEG-A3-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60811 ops/s | flight    22 | mean   0.371 ms | put  0.521 | get  0.221 | rtt  0.013 | srv 5.86/6.31/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,801,894  mean= 0.375  p50= 0.323  p90= 0.521  p99= 0.834  p99.9= 16.639  p99.99= 33.375  max=  96.639
+  => MEDIAN 60,811 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM A3: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T14:20:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SEG-A3-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57076 ops/s | flight    23 | mean   0.382 ms | put  0.536 | get  0.228 | rtt  0.013 | srv 5.89/6.12/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,520,823  mean= 0.385  p50= 0.326  p90= 0.525  p99= 0.855  p99.9= 21.183  p99.99= 38.527  max=  96.319
+  run 2:     59407 ops/s | flight    22 | mean   0.380 ms | put  0.534 | get  0.224 | rtt  0.014 | srv 5.78/5.98/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,483,973  mean= 0.386  p50= 0.326  p90= 0.525  p99= 0.851  p99.9= 22.703  p99.99= 39.071  max=  62.143
+  run 3:     59960 ops/s | flight    23 | mean   0.376 ms | put  0.526 | get  0.225 | rtt  0.014 | srv 5.73/6.20/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,534,068  mean= 0.384  p50= 0.324  p90= 0.522  p99= 0.829  p99.9= 22.175  p99.99= 40.319  max=  94.847
+  => MEDIAN 59,407 ops/s  from 3 valid run(s), spread 5%
+
+
+######## segment size arms done (rc=0) ########
+2026-11-18T14:40:09Z

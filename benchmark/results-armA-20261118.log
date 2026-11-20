@@ -1,0 +1,24 @@
+
+######## ARM A (CONTROL) -- shipped defaults, archiver ON, 8 cores, 24 in flight ########
+2026-11-18T17:37:49Z
+  read against NOARCH2-B (archiver OFF): 60,135 ops/s, p50 0.325, p99 0.803, p99.9 21.68
+
+######## rebuild and activate via the toolkit ########
+2026-11-18T17:37:49Z
+
+######## verify the arm: every node must be on the SHIPPED defaults ########
+2026-11-18T17:45:16Z
+  node-0: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+  node-1: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+  node-2: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+  node-3: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+
+######## GATE -- 60 s smoke run, judged on its OUTPUT ########
+2026-11-18T17:45:19Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SMOKE-A2  (ops=c4.yaml, 1 runs x 60s, 30s window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight    11 | mean     nan ms | put    nan | get    nan | rtt  0.014 | srv 2.41/2.73/ | little 999% | repl        0 |    2.8M rows DISCARD
+          -> COMBINED                   n=  1,899,886  mean= 0.352  p50= 0.311  p90= 0.503  p99= 0.803  p99.9= 15.559  p99.99= 29.247  max= 114.943
+  => NO VALID RUNS
+ABORT: 'SMOKE-A2' produced no valid runs (bench.sh still exited 0)

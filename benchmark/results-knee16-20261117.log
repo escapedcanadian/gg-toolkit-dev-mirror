@@ -1,0 +1,125 @@
+
+######## KNEE APPROACH -- 16 cores, below 3 operations in flight per core ########
+2026-11-18T00:05:34Z
+  points: 24, 30, 36, 42 in flight = 1.50, 1.875, 2.25, 2.625 per core
+  joins the 16-core usable-maximum arm (48..96) to give 1.5 -> 6.0 per core in 0.375 steps
+
+######## arm the configuration explicitly (cores, persistence, WAL device) ########
+2026-11-18T00:05:34Z
+  line 767: '      striped: 2' -> '      striped: 4'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 32'
+  config is now 4 core(s) per node (32 logical CPUs/node, 16 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## teardown ########
+2026-11-18T00:05:34Z
+
+######## deploy ########
+2026-11-18T00:05:43Z
+
+######## verify the arm that actually applied (masks '0-31' and '32-63', striped 4, persistent, WAL on /data2) ########
+2026-11-18T00:12:15Z
+  129.40.56.124: masks [0-31 32-63 ] persistenceEnabled=true stripedPoolSize=4 walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  129.40.56.120: masks [0-31 32-63 ] persistenceEnabled=true stripedPoolSize=4 walPath=/data2/gridgain-demo/power-demo/node-2/wal
+
+######## warm-up (DISCARDED) ########
+2026-11-18T00:12:21Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-16c-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     67790 ops/s | flight    22 | mean   0.329 ms | put  0.458 | get  0.200 | rtt  0.013 | srv 6.10/6.72/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,975,340  mean= 0.334  p50= 0.294  p90= 0.455  p99= 0.669  p99.9= 17.679  p99.99= 33.759  max= 101.823
+  => MEDIAN 67,790 ops/s  from 1 valid run(s), spread 0%
+
+
+######## 24 operations in flight (1.500 per core) [c4] ########
+2026-11-18T00:18:53Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-16c-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     66523 ops/s | flight    23 | mean   0.336 ms | put  0.470 | get  0.201 | rtt  0.013 | srv 5.97/6.52/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,870,094  mean= 0.338  p50= 0.295  p90= 0.457  p99= 0.673  p99.9= 19.199  p99.99= 36.735  max=  99.839
+  run 2:     66923 ops/s | flight    23 | mean   0.334 ms | put  0.467 | get  0.202 | rtt  0.013 | srv 5.74/6.64/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,782,667  mean= 0.340  p50= 0.295  p90= 0.455  p99= 0.670  p99.9= 19.183  p99.99= 38.623  max=  97.855
+  run 3:     64637 ops/s | flight    23 | mean   0.334 ms | put  0.467 | get  0.202 | rtt  0.013 | srv 5.98/6.53/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,766,341  mean= 0.341  p50= 0.294  p90= 0.455  p99= 0.669  p99.9= 19.279  p99.99= 42.623  max=  88.831
+  => MEDIAN 66,523 ops/s  from 3 valid run(s), spread 3%
+
+
+######## 30 operations in flight (1.875 per core) [c5] ########
+2026-11-18T00:38:00Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-16c-c5-30  (ops=c5.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75125 ops/s | flight    29 | mean   0.374 ms | put  0.520 | get  0.228 | rtt  0.013 | srv 6.91/7.38/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 13,399,851  mean= 0.377  p50= 0.309  p90= 0.486  p99= 0.722  p99.9= 21.663  p99.99= 49.535  max= 104.255
+  run 2:     75899 ops/s | flight    27 | mean   0.370 ms | put  0.513 | get  0.225 | rtt  0.013 | srv 6.98/7.12/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 13,378,924  mean= 0.377  p50= 0.308  p90= 0.482  p99= 0.712  p99.9= 22.495  p99.99= 54.623  max=  93.759
+  run 3:     75624 ops/s | flight    28 | mean   0.371 ms | put  0.515 | get  0.227 | rtt  0.013 | srv 6.86/7.44/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 13,321,707  mean= 0.379  p50= 0.310  p90= 0.485  p99= 0.719  p99.9= 22.495  p99.99= 59.967  max= 104.319
+  => MEDIAN 75,624 ops/s  from 3 valid run(s), spread 1%
+
+
+######## 36 operations in flight (2.250 per core) [c6] ########
+2026-11-18T00:57:09Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-16c-c6-36  (ops=c6.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     82215 ops/s | flight    34 | mean   0.411 ms | put  0.569 | get  0.254 | rtt  0.013 | srv 7.51/7.91/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,615,819  mean= 0.416  p50= 0.324  p90= 0.510  p99= 0.766  p99.9= 26.383  p99.99= 71.679  max= 106.431
+  run 2:     76422 ops/s | flight    34 | mean   0.411 ms | put  0.563 | get  0.251 | rtt  0.013 | srv 7.55/7.99/ | little   8% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,613,012  mean= 0.416  p50= 0.323  p90= 0.508  p99= 0.760  p99.9= 25.727  p99.99= 77.503  max= 125.887
+  run 3:     80187 ops/s | flight    34 | mean   0.407 ms | put  0.562 | get  0.251 | rtt  0.013 | srv 7.54/7.79/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,487,918  mean= 0.419  p50= 0.324  p90= 0.511  p99= 0.768  p99.9= 27.023  p99.99= 82.623  max= 117.055
+  => MEDIAN 80,187 ops/s  from 3 valid run(s), spread 7%
+
+
+######## 42 operations in flight (2.625 per core) [c7] ########
+2026-11-18T01:16:21Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-16c-c7-42  (ops=c7.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     88174 ops/s | flight    38 | mean   0.449 ms | put  0.623 | get  0.275 | rtt  0.014 | srv 8.14/8.47/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,691,771  mean= 0.455  p50= 0.336  p90= 0.534  p99= 0.824  p99.9= 31.471  p99.99= 92.031  max= 141.695
+  run 2:     88587 ops/s | flight    40 | mean   0.447 ms | put  0.619 | get  0.273 | rtt  0.014 | srv 7.95/8.33/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,654,463  mean= 0.456  p50= 0.336  p90= 0.530  p99= 0.816  p99.9= 30.479  p99.99= 98.687  max= 147.583
+  run 3:     84949 ops/s | flight    42 | mean   0.450 ms | put  0.623 | get  0.277 | rtt  0.014 | srv 7.98/8.40/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,438,986  mean= 0.461  p50= 0.337  p90= 0.534  p99= 0.822  p99.9= 30.991  p99.99=104.639  max= 150.527
+  => MEDIAN 88,174 ops/s  from 3 valid run(s), spread 4%
+
+
+######## 24 in flight REPEATED as the drift control [c4] ########
+2026-11-18T01:35:31Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### KNEE-16c-c4-24-repeat  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     63922 ops/s | flight    24 | mean   0.351 ms | put  0.492 | get  0.210 | rtt  0.013 | srv 5.83/6.18/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,373,817  mean= 0.354  p50= 0.295  p90= 0.455  p99= 0.668  p99.9= 19.247  p99.99=112.063  max= 158.335
+  run 2:     63945 ops/s | flight    24 | mean   0.351 ms | put  0.491 | get  0.210 | rtt  0.013 | srv 5.93/6.21/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,278,268  mean= 0.358  p50= 0.295  p90= 0.455  p99= 0.668  p99.9= 19.231  p99.99=118.143  max= 164.351
+  run 3:     61732 ops/s | flight    24 | mean   0.351 ms | put  0.492 | get  0.210 | rtt  0.013 | srv 5.87/6.36/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,216,426  mean= 0.359  p50= 0.295  p90= 0.456  p99= 0.670  p99.9= 19.343  p99.99=124.287  max= 174.207
+  => MEDIAN 63,922 ops/s  from 3 valid run(s), spread 3%
+
+
+######## confirm all 4 nodes survived ########
+2026-11-18T01:54:39Z
+  running nodes: 4/4
+
+######## restoring the 8-core persistent arm ########
+2026-11-18T01:54:42Z
+  line 767: '      striped: 4' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 32' -> '    host_cpus_per_node: 16'
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'  (already correct)
+  WAL now on the nvme arm
+
+######## knee approach done ########
+2026-11-18T01:54:42Z

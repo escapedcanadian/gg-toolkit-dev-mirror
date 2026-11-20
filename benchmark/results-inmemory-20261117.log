@@ -1,0 +1,339 @@
+
+######## IN-MEMORY ARMS -- persist / inmem-replica / inmem-norep / persist, 8 cores throughout ########
+2026-11-17T04:14:51Z
+  the two persistent blocks bracket the in-memory ones and are the drift control
+
+######## ARM persist, visit 1: set config (2 cores/node throughout) ########
+2026-11-17T04:14:51Z
+  line 767: '      striped: 1' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 8' -> '    host_cpus_per_node: 16'
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: false' -> '    persistence_enabled: true'
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+
+######## ARM persist v1: teardown ########
+2026-11-17T04:14:51Z
+
+######## ARM persist v1: deploy ########
+2026-11-17T04:15:08Z
+
+######## ARM persist v1: verify on the machines (want persistence=true, backups=1) ########
+2026-11-17T04:21:23Z
+  129.40.56.124: persistenceEnabled=true walPath=1
+  129.40.56.120: persistenceEnabled=true walPath=1
+  129.40.56.115 staged data.yaml:     backups: 1
+
+######## ARM persist v1: warm-up (DISCARDED) ########
+2026-11-17T04:21:27Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     84014 ops/s | flight    45 | mean   0.544 ms | put  0.770 | get  0.318 | rtt  0.014 | srv 7.87/7.85/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,794,262  mean= 0.556  p50= 0.387  p90= 0.681  p99= 5.639  p99.9= 26.015  p99.99= 44.607  max= 101.119
+  => MEDIAN 84,014 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM persist v1: confirm the LIVE cache has backups=1 ########
+2026-11-17T04:27:59Z
+
+######## ARM persist v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T04:28:02Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     25017 ops/s | flight     6 | mean   0.220 ms | put  0.332 | get  0.108 | rtt  0.024 | srv 2.47/2.64/ | little   9% | repl        0 |    3.7M rows ok     
+          -> COMBINED                   n=  4,495,433  mean= 0.219  p50= 0.226  p90= 0.323  p99= 0.397  p99.9=  5.871  p99.99= 33.119  max=  52.351
+  run 2:     24453 ops/s | flight     5 | mean   0.226 ms | put  0.341 | get  0.111 | rtt  0.022 | srv 2.48/2.56/ | little  10% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  4,348,310  mean= 0.227  p50= 0.231  p90= 0.330  p99= 0.408  p99.9=  6.143  p99.99= 37.599  max=  60.383
+  run 3:     23461 ops/s | flight     6 | mean   0.227 ms | put  0.341 | get  0.113 | rtt  0.023 | srv 2.39/2.52/ | little  13% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  4,334,947  mean= 0.228  p50= 0.233  p90= 0.330  p99= 0.407  p99.9=  6.111  p99.99= 38.399  max=  63.743
+  => MEDIAN 24,453 ops/s  from 3 valid run(s), spread 6%
+
+
+######## ARM persist v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T04:47:02Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     39067 ops/s | flight    10 | mean   0.285 ms | put  0.414 | get  0.155 | rtt  0.022 | srv 3.85/4.07/ | little  10% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  6,990,635  mean= 0.285  p50= 0.280  p90= 0.403  p99= 0.630  p99.9= 11.095  p99.99= 44.895  max=  64.767
+  run 2:     39028 ops/s | flight    10 | mean   0.285 ms | put  0.416 | get  0.155 | rtt  0.021 | srv 3.87/4.12/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,921,035  mean= 0.288  p50= 0.284  p90= 0.406  p99= 0.637  p99.9= 11.759  p99.99= 50.335  max=  66.751
+  run 3:     36299 ops/s | flight    12 | mean   0.285 ms | put  0.411 | get  0.154 | rtt  0.021 | srv 3.72/3.99/ | little  16% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,914,431  mean= 0.288  p50= 0.282  p90= 0.403  p99= 0.632  p99.9= 11.799  p99.99= 56.223  max=  86.143
+  => MEDIAN 39,028 ops/s  from 3 valid run(s), spread 7%
+
+
+######## ARM persist v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T05:06:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58033 ops/s | flight    24 | mean   0.389 ms | put  0.548 | get  0.231 | rtt  0.013 | srv 5.65/5.93/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,316,705  mean= 0.393  p50= 0.325  p90= 0.524  p99= 0.846  p99.9= 21.183  p99.99= 68.223  max= 106.047
+  run 2:     55910 ops/s | flight    23 | mean   0.390 ms | put  0.548 | get  0.231 | rtt  0.013 | srv 5.64/6.01/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,253,024  mean= 0.395  p50= 0.326  p90= 0.525  p99= 0.833  p99.9= 21.631  p99.99= 73.855  max= 109.247
+  run 3:     57867 ops/s | flight    23 | mean   0.390 ms | put  0.548 | get  0.233 | rtt  0.013 | srv 5.62/6.00/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,194,862  mean= 0.399  p50= 0.327  p90= 0.527  p99= 0.849  p99.9= 21.231  p99.99= 80.383  max= 120.575
+  => MEDIAN 57,867 ops/s  from 3 valid run(s), spread 4%
+
+
+######## ARM persist v1: confirm all 4 nodes survived the block ########
+2026-11-17T05:25:09Z
+  running nodes: 4/4
+
+######## ARM inmem-replica, visit 1: set config (2 cores/node throughout) ########
+2026-11-17T05:25:12Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: false'
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the inmem-replica arm  (server-ops multiplier at 50/50: x1.5)
+
+######## ARM inmem-replica v1: teardown ########
+2026-11-17T05:25:12Z
+
+######## ARM inmem-replica v1: deploy ########
+2026-11-17T05:25:20Z
+
+######## ARM inmem-replica v1: verify on the machines (want persistence=false, backups=1) ########
+2026-11-17T05:31:32Z
+  129.40.56.124: persistenceEnabled=false walPath=0
+  129.40.56.120: persistenceEnabled=false walPath=0
+  129.40.56.115 staged data.yaml:     backups: 1
+
+######## ARM inmem-replica v1: warm-up (DISCARDED) ########
+2026-11-17T05:31:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-replica-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    138821 ops/s | flight    47 | mean   0.317 ms | put  0.401 | get  0.233 | rtt  0.015 | srv 9.56/10.4/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,927,562  mean= 0.317  p50= 0.298  p90= 0.489  p99= 0.737  p99.9=  4.959  p99.99=  6.427  max=  10.231
+  => MEDIAN 138,821 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM inmem-replica v1: confirm the LIVE cache has backups=1 ########
+2026-11-17T05:38:10Z
+
+######## ARM inmem-replica v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T05:38:12Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-replica-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     32076 ops/s | flight     5 | mean   0.160 ms | put  0.222 | get  0.099 | rtt  0.024 | srv 2.35/2.65/ | little   3% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  5,961,414  mean= 0.160  p50= 0.171  p90= 0.236  p99= 0.288  p99.9=  0.386  p99.99=  5.199  max=   7.575
+  run 2:     33184 ops/s | flight     5 | mean   0.161 ms | put  0.222 | get  0.100 | rtt  0.025 | srv 2.36/2.64/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,926,134  mean= 0.161  p50= 0.173  p90= 0.236  p99= 0.288  p99.9=  0.381  p99.99=  5.135  max=   8.759
+  run 3:     31779 ops/s | flight     6 | mean   0.162 ms | put  0.224 | get  0.101 | rtt  0.023 | srv 2.37/2.66/ | little  16% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,896,940  mean= 0.162  p50= 0.173  p90= 0.238  p99= 0.289  p99.9=  0.375  p99.99=  5.075  max=   6.671
+  => MEDIAN 32,076 ops/s  from 3 valid run(s), spread 4%
+
+
+######## ARM inmem-replica v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T05:57:12Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-replica-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     54387 ops/s | flight     9 | mean   0.191 ms | put  0.257 | get  0.125 | rtt  0.023 | srv 3.94/4.43/ | little  13% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,072,799  mean= 0.191  p50= 0.203  p90= 0.288  p99= 0.424  p99.9=  0.540  p99.99=  5.579  max=   7.291
+  run 2:     55966 ops/s | flight     7 | mean   0.192 ms | put  0.258 | get  0.125 | rtt  0.028 | srv 3.97/4.47/ | little  35% | repl        0 |    4.0M rows DISCARD
+          -> COMBINED                   n= 10,052,401  mean= 0.191  p50= 0.204  p90= 0.289  p99= 0.425  p99.9=  0.540  p99.99=  5.635  max=   7.871
+  run 3:     52287 ops/s | flight     9 | mean   0.191 ms | put  0.257 | get  0.125 | rtt  0.025 | srv 3.93/4.45/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,059,590  mean= 0.191  p50= 0.204  p90= 0.288  p99= 0.424  p99.9=  0.540  p99.99=  5.607  max=   7.151
+  => MEDIAN 53,337 ops/s  from 2 valid run(s), spread 4%
+
+
+######## ARM inmem-replica v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T06:16:16Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-replica-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     89621 ops/s | flight    24 | mean   0.242 ms | put  0.314 | get  0.171 | rtt  0.014 | srv 6.32/7.00/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,092,086  mean= 0.242  p50= 0.241  p90= 0.376  p99= 0.527  p99.9=  0.949  p99.99=  6.027  max=  12.183
+  run 2:     83654 ops/s | flight    24 | mean   0.242 ms | put  0.313 | get  0.170 | rtt  0.013 | srv 6.32/7.02/ | little  19% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,162,661  mean= 0.241  p50= 0.241  p90= 0.375  p99= 0.526  p99.9=  0.966  p99.99=  5.967  max=  11.431
+  run 3:     89984 ops/s | flight    24 | mean   0.241 ms | put  0.313 | get  0.170 | rtt  0.013 | srv 6.32/6.98/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,180,757  mean= 0.240  p50= 0.240  p90= 0.374  p99= 0.524  p99.9=  0.949  p99.99=  6.023  max=   9.263
+  => MEDIAN 89,621 ops/s  from 3 valid run(s), spread 7%
+
+
+######## ARM inmem-replica v1: confirm all 4 nodes survived the block ########
+2026-11-17T06:35:23Z
+  running nodes: 4/4
+
+######## ARM inmem-norep, visit 1: set config (2 cores/node throughout) ########
+2026-11-17T06:35:26Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: false' -> '    persistence_enabled: false'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 0'
+  config is now the inmem-norep arm  (server-ops multiplier at 50/50: x1.0)
+
+######## ARM inmem-norep v1: teardown ########
+2026-11-17T06:35:26Z
+
+######## ARM inmem-norep v1: deploy ########
+2026-11-17T06:35:44Z
+
+######## ARM inmem-norep v1: verify on the machines (want persistence=false, backups=0) ########
+2026-11-17T06:41:55Z
+  129.40.56.124: persistenceEnabled=false walPath=0
+  129.40.56.120: persistenceEnabled=false walPath=0
+  129.40.56.115 staged data.yaml:     backups: 1
+  NOTE: data.yaml is staged by dataGenerate at run time, so a stale value here is
+        expected before the first run of a block; the post-warm-up cache check below
+        is the one that counts.
+
+######## ARM inmem-norep v1: warm-up (DISCARDED) ########
+2026-11-17T06:41:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-norep-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    192452 ops/s | flight    47 | mean   0.216 ms | put  0.219 | get  0.213 | rtt  0.015 | srv 6.47/7.48/ | little  13% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 34,547,572  mean= 0.216  p50= 0.195  p90= 0.307  p99= 0.496  p99.9=  2.915  p99.99=  5.203  max=  10.887
+  => MEDIAN 192,452 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM inmem-norep v1: confirm the LIVE cache has backups=0 ########
+2026-11-17T06:48:34Z
+
+######## ARM inmem-norep v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T06:48:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-norep-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51708 ops/s | flight     4 | mean   0.096 ms | put  0.102 | get  0.090 | rtt  0.025 | srv 1.68/1.99/ | little  19% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,306,801  mean= 0.095  p50= 0.092  p90= 0.112  p99= 0.158  p99.9=  0.245  p99.99=  3.173  max=   6.779
+  run 2:     51113 ops/s | flight     6 | mean   0.097 ms | put  0.102 | get  0.091 | rtt  0.023 | srv 1.66/1.96/ | little  21% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,141,962  mean= 0.096  p50= 0.093  p90= 0.114  p99= 0.160  p99.9=  0.229  p99.99=  3.159  max=   9.167
+  run 3:     51245 ops/s | flight     5 | mean   0.097 ms | put  0.103 | get  0.091 | rtt  0.026 | srv 1.67/1.96/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,201,055  mean= 0.096  p50= 0.093  p90= 0.113  p99= 0.162  p99.9=  0.218  p99.99=  3.081  max=   6.463
+  => MEDIAN 51,245 ops/s  from 3 valid run(s), spread 1%
+
+
+######## ARM inmem-norep v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T07:07:38Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-norep-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     87096 ops/s | flight     8 | mean   0.115 ms | put  0.120 | get  0.109 | rtt  0.025 | srv 2.83/3.39/ | little  20% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,666,572  mean= 0.114  p50= 0.105  p90= 0.152  p99= 0.212  p99.9=  0.306  p99.99=  3.899  max=   6.355
+  run 2:     82095 ops/s | flight     9 | mean   0.113 ms | put  0.119 | get  0.108 | rtt  0.024 | srv 2.86/3.38/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,752,509  mean= 0.113  p50= 0.105  p90= 0.151  p99= 0.211  p99.9=  0.302  p99.99=  3.815  max=   6.143
+  run 3:     84448 ops/s | flight    10 | mean   0.114 ms | put  0.119 | get  0.109 | rtt  0.023 | srv 2.87/3.40/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,709,452  mean= 0.114  p50= 0.105  p90= 0.152  p99= 0.212  p99.9=  0.307  p99.99=  3.827  max=   6.911
+  => MEDIAN 84,448 ops/s  from 3 valid run(s), spread 6%
+
+
+######## ARM inmem-norep v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T07:26:45Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-inmem-norep-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    126319 ops/s | flight    22 | mean   0.149 ms | put  0.153 | get  0.144 | rtt  0.014 | srv 4.44/5.35/ | little  17% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,358,518  mean= 0.148  p50= 0.134  p90= 0.207  p99= 0.288  p99.9=  0.528  p99.99=  4.139  max=   6.727
+  run 2:    124066 ops/s | flight    16 | mean   0.151 ms | put  0.156 | get  0.147 | rtt  0.013 | srv 4.43/5.27/ | little  15% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,150,050  mean= 0.150  p50= 0.135  p90= 0.210  p99= 0.292  p99.9=  0.541  p99.99=  4.171  max=   8.287
+  run 3:    131735 ops/s | flight    20 | mean   0.148 ms | put  0.153 | get  0.143 | rtt  0.013 | srv 4.52/5.34/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,475,562  mean= 0.147  p50= 0.134  p90= 0.206  p99= 0.287  p99.9=  0.519  p99.99=  4.119  max=   6.887
+  => MEDIAN 126,319 ops/s  from 3 valid run(s), spread 6%
+
+
+######## ARM inmem-norep v1: confirm all 4 nodes survived the block ########
+2026-11-17T07:45:56Z
+  running nodes: 4/4
+
+######## ARM persist, visit 2: set config (2 cores/node throughout) ########
+2026-11-17T07:45:59Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: false' -> '    persistence_enabled: true'
+  data.yaml line 25: '    backups: 0' -> '    backups: 1'
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+
+######## ARM persist v2: teardown ########
+2026-11-17T07:45:59Z
+
+######## ARM persist v2: deploy ########
+2026-11-17T07:46:10Z
+
+######## ARM persist v2: verify on the machines (want persistence=true, backups=1) ########
+2026-11-17T07:52:26Z
+  129.40.56.124: persistenceEnabled=true walPath=1
+  129.40.56.120: persistenceEnabled=true walPath=1
+  129.40.56.115 staged data.yaml:     backups: 0
+  NOTE: data.yaml is staged by dataGenerate at run time, so a stale value here is
+        expected before the first run of a block; the post-warm-up cache check below
+        is the one that counts.
+
+######## ARM persist v2: warm-up (DISCARDED) ########
+2026-11-17T07:52:31Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v2-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     84220 ops/s | flight    41 | mean   0.542 ms | put  0.767 | get  0.318 | rtt  0.014 | srv 7.81/7.78/ | little  10% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,840,530  mean= 0.555  p50= 0.384  p90= 0.675  p99= 5.651  p99.9= 26.031  p99.99= 44.959  max= 136.831
+  => MEDIAN 84,220 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM persist v2: confirm the LIVE cache has backups=1 ########
+2026-11-17T07:59:03Z
+
+######## ARM persist v2: 6 operations in flight (3 runs, median) ########
+2026-11-17T07:59:05Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v2-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     25146 ops/s | flight     6 | mean   0.219 ms | put  0.330 | get  0.108 | rtt  0.022 | srv 2.57/2.61/ | little   9% | repl        0 |    3.7M rows ok     
+          -> COMBINED                   n=  4,514,375  mean= 0.218  p50= 0.227  p90= 0.321  p99= 0.395  p99.9=  5.891  p99.99= 34.079  max=  50.047
+  run 2:     24432 ops/s | flight     5 | mean   0.226 ms | put  0.340 | get  0.112 | rtt  0.022 | srv 2.57/2.65/ | little   9% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  4,364,759  mean= 0.226  p50= 0.231  p90= 0.327  p99= 0.404  p99.9=  6.099  p99.99= 36.991  max=  60.927
+  run 3:     24703 ops/s | flight     4 | mean   0.224 ms | put  0.337 | get  0.110 | rtt  0.023 | srv 2.50/2.51/ | little  28% | repl        0 |    4.0M rows DISCARD
+          -> COMBINED                   n=  4,379,844  mean= 0.226  p50= 0.232  p90= 0.326  p99= 0.402  p99.9=  6.135  p99.99= 37.119  max=  70.719
+  => MEDIAN 24,789 ops/s  from 2 valid run(s), spread 3%
+
+
+######## ARM persist v2: 12 operations in flight (3 runs, median) ########
+2026-11-17T08:18:06Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v2-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     39430 ops/s | flight    11 | mean   0.282 ms | put  0.411 | get  0.154 | rtt  0.022 | srv 3.94/4.05/ | little   1% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  7,066,055  mean= 0.282  p50= 0.277  p90= 0.397  p99= 0.621  p99.9= 11.663  p99.99= 45.439  max=  74.559
+  run 2:     39107 ops/s | flight    11 | mean   0.284 ms | put  0.414 | get  0.154 | rtt  0.022 | srv 3.96/4.06/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,972,152  mean= 0.286  p50= 0.280  p90= 0.400  p99= 0.627  p99.9= 12.015  p99.99= 49.951  max=  79.039
+  run 3:     39454 ops/s | flight    11 | mean   0.282 ms | put  0.410 | get  0.154 | rtt  0.020 | srv 3.84/3.95/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  6,933,916  mean= 0.288  p50= 0.282  p90= 0.403  p99= 0.631  p99.9= 11.975  p99.99= 55.327  max=  92.287
+  => MEDIAN 39,430 ops/s  from 3 valid run(s), spread 1%
+
+
+######## ARM persist v2: 24 operations in flight (3 runs, median) ########
+2026-11-17T08:37:09Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MEM-persist-v2-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58586 ops/s | flight    22 | mean   0.385 ms | put  0.541 | get  0.230 | rtt  0.013 | srv 5.74/5.91/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,432,435  mean= 0.388  p50= 0.323  p90= 0.520  p99= 0.831  p99.9= 20.607  p99.99= 67.711  max= 103.615
+  run 2:     58373 ops/s | flight    24 | mean   0.387 ms | put  0.544 | get  0.230 | rtt  0.014 | srv 5.61/5.90/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,287,597  mean= 0.394  p50= 0.325  p90= 0.523  p99= 0.835  p99.9= 21.007  p99.99= 72.703  max=  91.199
+  run 3:     56886 ops/s | flight    21 | mean   0.383 ms | put  0.537 | get  0.229 | rtt  0.014 | srv 5.79/5.85/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,280,391  mean= 0.394  p50= 0.325  p90= 0.523  p99= 0.831  p99.9= 21.727  p99.99= 79.167  max= 115.263
+  => MEDIAN 58,373 ops/s  from 3 valid run(s), spread 3%
+
+
+######## ARM persist v2: confirm all 4 nodes survived the block ########
+2026-11-17T08:56:15Z
+  running nodes: 4/4
+
+######## restoring the persistent arm ########
+2026-11-17T08:56:18Z
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+
+######## in-memory arms done ########
+2026-11-17T08:56:18Z

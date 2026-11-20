@@ -1,0 +1,183 @@
+
+######## STEP 1 -- rebuild the estate from scratch ########
+2026-11-18T15:53:04Z
+
+######## WAL ARCHIVER OFF vs SHIPPED DEFAULT -- 8 cores, persistent, backups 1, 24 in flight ########
+2026-11-18T16:00:55Z
+  B  walArchivePath = walPath (archiver OFF), walSegments 192 x 64 MiB = 12 GB ring
+  A  shipped default (archive on nvme0n1 beside the page store) -- adjacent drift control
+
+######## ARM B: stop nodes, wipe page store AND WAL together, apply the arm ########
+2026-11-18T16:00:55Z
+    page store and WAL wiped together
+  --- 129.40.56.124 ---
+  node-0: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=192
+  node-1: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=192
+    page store and WAL wiped together
+  --- 129.40.56.120 ---
+  node-2: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=192
+  node-3: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=192
+
+######## ARM B: settle ########
+2026-11-18T16:01:12Z
+  running nodes: 4/4
+
+######## ARM B: cluster state, and activate if needed ########
+2026-11-18T16:01:56Z
+  JAVA_HOME environment variable is not found.
+  Please point JAVA_HOME variable to location of JDK 1.8 or later.
+  You can also download latest JDK at http://java.com/download
+  JAVA_HOME environment variable is not found.
+  Please point JAVA_HOME variable to location of JDK 1.8 or later.
+  You can also download latest JDK at http://java.com/download
+  JAVA_HOME environment variable is not found.
+  Please point JAVA_HOME variable to location of JDK 1.8 or later.
+  You can also download latest JDK at http://java.com/download
+
+######## ARM B: verify the arm that is actually live ########
+2026-11-18T16:02:01Z
+  node-0: walArchivePath=/data2/gridgain-demo/power-demo/node-0/wal walSegments=192
+  node-1: walArchivePath=/data2/gridgain-demo/power-demo/node-1/wal walSegments=192
+  node-2: walArchivePath=/data2/gridgain-demo/power-demo/node-2/wal walSegments=192
+  node-3: walArchivePath=/data2/gridgain-demo/power-demo/node-3/wal walSegments=192
+
+######## ARM B: GATE -- 60 s smoke run; abort here rather than 45 minutes in ########
+2026-11-18T16:02:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SMOKE-B  (ops=c4.yaml, 1 runs x 60s, 30s window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight    12 | mean     nan ms | put    nan | get    nan | rtt  0.014 | srv 2.31/2.58/ | little 999% | repl        0 |    2.9M rows DISCARD
+          -> COMBINED                   n=  1,886,300  mean= 0.356  p50= 0.312  p90= 0.505  p99= 0.795  p99.9= 16.063  p99.99= 29.247  max=  51.999
+  => NO VALID RUNS
+
+
+######## ARM B: device sampling ########
+2026-11-18T16:04:34Z
+Running as unit: iostat-probe.service
+
+######## ARM B: warm-up (DISCARDED) ########
+2026-11-18T16:04:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### NOARCH2-B-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59148 ops/s | flight    23 | mean   0.381 ms | put  0.536 | get  0.224 | rtt  0.014 | srv 5.58/5.98/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,546,408  mean= 0.383  p50= 0.325  p90= 0.524  p99= 0.832  p99.9= 18.783  p99.99= 35.039  max=  84.159
+  => MEDIAN 59,148 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM B: GATE -- checkpoint cadence must still be ~180 s, and the old archive dir silent ########
+2026-11-18T16:11:12Z
+    checkpoint starts (gaps must be ~180s, NOT ~12s):
+      T11:01:07
+      T11:01:07
+      T11:04:08
+      T11:04:45
+      T11:07:45
+      T11:10:45
+    reasons:
+      reason=Unexpected error during processing of previous checkpoint]
+      reason='caches stop'
+      reason='timeout'
+      reason='timeout'
+    files in the old archive dir (0 proves the stream left nvme0n1): 0
+
+######## ARM B: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T16:11:14Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### NOARCH2-B-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60174 ops/s | flight    23 | mean   0.375 ms | put  0.527 | get  0.222 | rtt  0.013 | srv 5.73/6.13/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,643,775  mean= 0.380  p50= 0.323  p90= 0.520  p99= 0.803  p99.9= 21.279  p99.99= 36.383  max=  77.567
+  run 2:     57514 ops/s | flight    22 | mean   0.378 ms | put  0.533 | get  0.224 | rtt  0.013 | srv 5.59/6.10/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,535,561  mean= 0.384  p50= 0.325  p90= 0.522  p99= 0.807  p99.9= 21.679  p99.99= 38.047  max=  77.887
+  run 3:     60135 ops/s | flight    23 | mean   0.375 ms | put  0.529 | get  0.222 | rtt  0.013 | srv 5.57/6.10/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,532,080  mean= 0.385  p50= 0.325  p90= 0.522  p99= 0.810  p99.9= 22.063  p99.99= 40.799  max=  79.103
+  => MEDIAN 60,135 ops/s  from 3 valid run(s), spread 4%
+
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-B-129.40.56.124.log
+
+######## ARM A: stop nodes, wipe page store AND WAL together, apply the arm ########
+2026-11-18T16:30:26Z
+    page store and WAL wiped together
+  --- 129.40.56.124 ---
+  node-0: clear walArchivePath walSegments
+  node-1: clear walArchivePath walSegments
+    page store and WAL wiped together
+  --- 129.40.56.120 ---
+  node-2: clear walArchivePath walSegments
+  node-3: clear walArchivePath walSegments
+
+######## ARM A: settle ########
+2026-11-18T16:30:41Z
+  running nodes: 4/4
+
+######## ARM A: cluster state, and activate if needed ########
+2026-11-18T16:31:24Z
+  JAVA_HOME environment variable is not found.
+  Please point JAVA_HOME variable to location of JDK 1.8 or later.
+  You can also download latest JDK at http://java.com/download
+  JAVA_HOME environment variable is not found.
+  Please point JAVA_HOME variable to location of JDK 1.8 or later.
+  You can also download latest JDK at http://java.com/download
+  JAVA_HOME environment variable is not found.
+  Please point JAVA_HOME variable to location of JDK 1.8 or later.
+  You can also download latest JDK at http://java.com/download
+
+######## ARM A: verify the arm that is actually live ########
+2026-11-18T16:31:28Z
+  node-0: walArchivePath=<ABSENT> walSegments=<ABSENT>
+  node-1: walArchivePath=<ABSENT> walSegments=<ABSENT>
+  node-2: walArchivePath=<ABSENT> walSegments=<ABSENT>
+  node-3: walArchivePath=<ABSENT> walSegments=<ABSENT>
+
+######## ARM A: GATE -- 60 s smoke run; abort here rather than 45 minutes in ########
+2026-11-18T16:31:32Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### SMOKE-A  (ops=c4.yaml, 1 runs x 60s, 30s window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.19/0.34/ | little 999% | repl        0 |    4.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  => NO VALID RUNS
+
+
+######## ARM A: device sampling ########
+2026-11-18T16:33:55Z
+Running as unit: iostat-probe.service
+
+######## ARM A: warm-up (DISCARDED) ########
+2026-11-18T16:33:57Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### NOARCH2-A-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.01/0.02/ | little 999% | repl        0 |    2.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  => NO VALID RUNS
+
+
+######## ARM A: GATE -- checkpoint cadence must still be ~180 s, and the old archive dir silent ########
+2026-11-18T16:40:22Z
+    checkpoint starts (gaps must be ~180s, NOT ~12s):
+    reasons:
+      reason=restore binary state]
+      reason=restore binary state]
+      reason=apply logical updates]
+      reason=apply logical updates]
+    files in the old archive dir (0 proves the stream left nvme0n1): 0
+
+######## ARM A: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T16:40:24Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### NOARCH2-A-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.01/0.02/ | little 999% | repl        0 |    2.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  run 2:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.02/0.01/ | little 999% | repl        0 |    2.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  run 3:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.01/0.01/ | little 999% | repl        0 |    2.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  => NO VALID RUNS
+
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-A-129.40.56.124.log
+
+######## archiver arms done (rc=0) ########
+2026-11-18T16:59:13Z

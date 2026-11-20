@@ -1,0 +1,44 @@
+
+######## ARM A (CONTROL) -- shipped defaults, archiver ON, 8 cores, 24 in flight ########
+2026-11-18T17:59:36Z
+  read against NOARCH2-B (archiver OFF): 60,135 ops/s, p50 0.325, p99 0.803, p99.9 21.68
+
+######## rebuild and activate via the toolkit ########
+2026-11-18T17:59:36Z
+
+######## verify the arm: every node must be on the SHIPPED defaults ########
+2026-11-18T18:08:19Z
+  node-0: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+  node-1: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+  node-2: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+  node-3: walArchivePath=<ABSENT> walSegments=<ABSENT> walSegmentSize=<ABSENT> writeThrottlingEnabled=<ABSENT> checkpointThreads=<ABSENT>
+
+######## device sampling ########
+2026-11-18T18:08:22Z
+Running as unit: iostat-probe.service
+
+######## warm-up (DISCARDED) ########
+2026-11-18T18:08:23Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### NOARCH2-A2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     53106 ops/s | flight    22 | mean   0.396 ms | put  0.540 | get  0.225 | rtt  0.013 | srv 5.87/6.30/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,814,329  mean= 0.374  p50= 0.323  p90= 0.523  p99= 0.851  p99.9= 16.207  p99.99= 32.319  max=  67.135
+  => MEDIAN 53,106 ops/s  from 1 valid run(s), spread 0%
+
+######## 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T18:14:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### NOARCH2-A2-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60888 ops/s | flight    21 | mean   0.370 ms | put  0.521 | get  0.219 | rtt  0.013 | srv 5.85/6.20/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,809,853  mean= 0.374  p50= 0.323  p90= 0.522  p99= 0.840  p99.9= 17.487  p99.99= 33.087  max=  67.519
+  run 2:     61184 ops/s | flight    22 | mean   0.368 ms | put  0.516 | get  0.220 | rtt  0.013 | srv 5.82/6.22/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,779,653  mean= 0.375  p50= 0.324  p90= 0.523  p99= 0.836  p99.9= 17.391  p99.99= 33.855  max=  84.031
+  run 3:     59315 ops/s | flight    22 | mean   0.367 ms | put  0.515 | get  0.219 | rtt  0.014 | srv 5.78/6.22/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,751,306  mean= 0.376  p50= 0.324  p90= 0.523  p99= 0.828  p99.9= 17.903  p99.99= 33.087  max=  67.327
+  => MEDIAN 60,888 ops/s  from 3 valid run(s), spread 3%
+  iostat collected
+
+######## control arm done ########
+2026-11-18T18:34:10Z

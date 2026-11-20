@@ -1,0 +1,79 @@
+
+######## IN-MEMORY ARMS -- persist / inmem-replica / inmem-norep / persist, 8 cores throughout ########
+2026-11-17T01:38:39Z
+  the two persistent blocks bracket the in-memory ones and are the drift control
+
+######## ARM persist, visit 1: set config (2 cores/node throughout) ########
+2026-11-17T01:38:39Z
+  line 767: '      striped: 1' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 8' -> '    host_cpus_per_node: 16'
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: true'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+
+######## ARM persist v1: teardown ########
+2026-11-17T01:38:39Z
+
+######## ARM persist v1: deploy ########
+2026-11-17T01:38:44Z
+
+######## ARM persist v1: verify on the machines (want persistence=true, backups=1) ########
+2026-11-17T01:39:25Z
+  129.40.56.124: persistenceEnabled=true walPath=1
+  129.40.56.120: persistenceEnabled=true walPath=1
+  129.40.56.115 staged data.yaml:     backups: 1
+
+######## ARM persist v1: warm-up (DISCARDED) ########
+2026-11-17T01:39:28Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## ARM persist v1: confirm the LIVE cache has backups=1 ########
+2026-11-17T01:39:32Z
+
+######## ARM persist v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T01:39:34Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## ARM persist v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T01:39:37Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## ARM persist v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T01:39:41Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## ARM persist v1: confirm all 4 nodes survived the block ########
+2026-11-17T01:39:45Z
+  running nodes: 4/4
+
+######## ARM inmem-replica, visit 1: set config (2 cores/node throughout) ########
+2026-11-17T01:39:52Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: false'
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the inmem-replica arm  (server-ops multiplier at 50/50: x1.5)
+
+######## ARM inmem-replica v1: teardown ########
+2026-11-17T01:39:52Z
+
+######## ARM inmem-replica v1: deploy ########
+2026-11-17T01:39:56Z

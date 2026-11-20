@@ -1,0 +1,483 @@
+
+######## CORES-PER-JVM LADDER -- rungs 1,2,3,4 ascending then descending; 48 and 192 in flight ########
+2026-11-16T21:32:31Z
+  4 nodes, 2 per machine on vm01+vm02, client vm03, WAL split, 1 KB / 50-50 / backups=1 / FULL_SYNC
+  each block: set cores -> teardown -> deploy -> mask check -> warm-up -> 2 measured points
+
+######## RUNG 1 core(s)/node, visit 1: set config ########
+2026-11-16T21:32:31Z
+  line 767: '      striped: 2' -> '      striped: 1'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 8'
+  config is now 1 core(s) per node (8 logical CPUs/node, 4 physical cores across 4 nodes)
+
+######## RUNG 1c v1: teardown ########
+2026-11-16T21:32:31Z
+
+######## RUNG 1c v1: deploy ########
+2026-11-16T21:32:45Z
+
+######## RUNG 1c v1: verify the affinity that actually applied (want '0-7' and '8-15') ########
+2026-11-16T21:33:42Z
+  129.40.56.124: 0-7 8-15 
+  129.40.56.120: 0-7 8-15 
+
+######## RUNG 1c v1: verify striped pool width (want 1 per node) ########
+2026-11-16T21:33:44Z
+  129.40.56.124 stripedPoolSize: 1 1 
+  129.40.56.120 stripedPoolSize: 1 1 
+
+######## RUNG 1c v1: warm-up (DISCARDED) ########
+2026-11-16T21:33:46Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-1c-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     49521 ops/s | flight    47 | mean   0.911 ms | put  1.379 | get  0.444 | rtt  0.015 | srv 4.91/4.86/ | little   4% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,147,474  mean= 0.917  p50= 0.515  p90= 1.409  p99= 9.263  p99.9= 24.543  p99.99= 42.559  max= 153.983
+  => MEDIAN 49,521 ops/s  from 1 valid run(s), spread 0%
+
+
+######## RUNG 1c v1: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-16T21:40:13Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-1c-v1-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     48736 ops/s | flight    48 | mean   0.926 ms | put  1.398 | get  0.454 | rtt  0.014 | srv 4.82/4.84/ | little   6% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,138,194  mean= 0.917  p50= 0.513  p90= 1.394  p99= 9.375  p99.9= 25.807  p99.99= 44.383  max= 129.471
+  run 2:     51872 ops/s | flight    48 | mean   0.900 ms | put  1.357 | get  0.442 | rtt  0.015 | srv 4.81/4.83/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,130,365  mean= 0.918  p50= 0.517  p90= 1.394  p99= 9.263  p99.9= 27.183  p99.99= 45.471  max= 105.983
+  run 3:     50652 ops/s | flight    47 | mean   0.915 ms | put  1.378 | get  0.451 | rtt  0.015 | srv 4.64/4.70/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  9,005,545  mean= 0.931  p50= 0.518  p90= 1.417  p99= 9.255  p99.9= 28.575  p99.99= 46.847  max= 107.519
+  => MEDIAN 50,652 ops/s  from 3 valid run(s), spread 6%
+
+
+######## RUNG 1c v1: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-16T21:59:10Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-1c-v1-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60271 ops/s | flight   189 | mean   3.157 ms | put  5.719 | get  0.594 | rtt  0.015 | srv 5.47/5.77/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,828,801  mean= 3.171  p50= 0.797  p90= 8.471  p99=24.047  p99.9= 50.559  p99.99=170.367  max= 541.695
+  run 2:     59345 ops/s | flight   191 | mean   3.070 ms | put  5.557 | get  0.584 | rtt  0.015 | srv 5.53/5.76/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,818,377  mean= 3.164  p50= 0.812  p90= 8.375  p99=25.023  p99.9= 51.807  p99.99=102.655  max= 251.519
+  run 3:     62124 ops/s | flight   190 | mean   3.033 ms | put  5.506 | get  0.562 | rtt  0.014 | srv 5.44/5.83/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,038,591  mean= 3.112  p50= 0.808  p90= 8.263  p99=24.031  p99.9= 48.863  p99.99=117.055  max= 218.111
+  => MEDIAN 60,271 ops/s  from 3 valid run(s), spread 5%
+
+
+######## RUNG 1c v1: confirm all 4 nodes survived the block ########
+2026-11-16T22:18:09Z
+  running nodes: 4/4
+
+######## RUNG 2 core(s)/node, visit 1: set config ########
+2026-11-16T22:18:11Z
+  line 767: '      striped: 1' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 8' -> '    host_cpus_per_node: 16'
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+
+######## RUNG 2c v1: teardown ########
+2026-11-16T22:18:11Z
+
+######## RUNG 2c v1: deploy ########
+2026-11-16T22:18:18Z
+
+######## RUNG 2c v1: verify the affinity that actually applied (want '0-15' and '16-31') ########
+2026-11-16T22:19:15Z
+  129.40.56.124: 0-15 16-31 
+  129.40.56.120: 0-15 16-31 
+
+######## RUNG 2c v1: verify striped pool width (want 2 per node) ########
+2026-11-16T22:19:17Z
+  129.40.56.124 stripedPoolSize: 2 2 
+  129.40.56.120 stripedPoolSize: 2 2 
+
+######## RUNG 2c v1: warm-up (DISCARDED) ########
+2026-11-16T22:19:19Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-2c-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     81209 ops/s | flight    46 | mean   0.539 ms | put  0.757 | get  0.314 | rtt  0.014 | srv 7.39/7.87/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,952,920  mean= 0.550  p50= 0.385  p90= 0.678  p99= 5.667  p99.9= 25.199  p99.99= 44.447  max= 111.423
+  => MEDIAN 81,209 ops/s  from 1 valid run(s), spread 0%
+
+
+######## RUNG 2c v1: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-16T22:25:47Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-2c-v1-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     82660 ops/s | flight    45 | mean   0.550 ms | put  0.779 | get  0.321 | rtt  0.014 | srv 7.30/7.67/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,730,105  mean= 0.557  p50= 0.385  p90= 0.677  p99= 5.651  p99.9= 26.255  p99.99= 45.023  max= 108.287
+  run 2:     82256 ops/s | flight    46 | mean   0.552 ms | put  0.779 | get  0.324 | rtt  0.014 | srv 7.38/7.60/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,607,970  mean= 0.563  p50= 0.385  p90= 0.674  p99= 5.675  p99.9= 28.943  p99.99= 44.703  max=  86.079
+  run 3:     83087 ops/s | flight    47 | mean   0.550 ms | put  0.778 | get  0.323 | rtt  0.014 | srv 7.43/7.52/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 14,583,743  mean= 0.565  p50= 0.385  p90= 0.674  p99= 5.687  p99.9= 31.471  p99.99= 45.055  max=  73.407
+  => MEDIAN 82,660 ops/s  from 3 valid run(s), spread 1%
+
+
+######## RUNG 2c v1: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-16T22:44:47Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-2c-v1-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    108674 ops/s | flight   187 | mean   1.728 ms | put  2.894 | get  0.542 | rtt  0.014 | srv 9.19/9.70/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,401,294  mean= 1.748  p50= 0.570  p90= 3.369  p99=25.871  p99.9= 49.439  p99.99= 80.255  max= 141.823
+  run 2:    107040 ops/s | flight   178 | mean   1.695 ms | put  2.835 | get  0.527 | rtt  0.015 | srv 9.42/9.75/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,627,161  mean= 1.728  p50= 0.571  p90= 3.277  p99=25.167  p99.9= 51.359  p99.99= 81.535  max= 250.111
+  run 3:    112161 ops/s | flight   189 | mean   1.673 ms | put  2.788 | get  0.534 | rtt  0.015 | srv 9.59/9.97/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 19,806,978  mean= 1.712  p50= 0.576  p90= 3.115  p99=25.439  p99.9= 55.711  p99.99= 77.439  max= 159.231
+  => MEDIAN 108,674 ops/s  from 3 valid run(s), spread 5%
+
+
+######## RUNG 2c v1: confirm all 4 nodes survived the block ########
+2026-11-16T23:03:53Z
+  running nodes: 4/4
+
+######## RUNG 3 core(s)/node, visit 1: set config ########
+2026-11-16T23:03:55Z
+  line 767: '      striped: 2' -> '      striped: 3'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 24'
+  config is now 3 core(s) per node (24 logical CPUs/node, 12 physical cores across 4 nodes)
+
+######## RUNG 3c v1: teardown ########
+2026-11-16T23:03:55Z
+
+######## RUNG 3c v1: deploy ########
+2026-11-16T23:04:02Z
+
+######## RUNG 3c v1: verify the affinity that actually applied (want '0-23' and '24-47') ########
+2026-11-16T23:04:54Z
+  129.40.56.124: 0-23 24-47 
+  129.40.56.120: 0-23 24-47 
+
+######## RUNG 3c v1: verify striped pool width (want 3 per node) ########
+2026-11-16T23:04:56Z
+  129.40.56.124 stripedPoolSize: 3 3 
+  129.40.56.120 stripedPoolSize: 3 3 
+
+######## RUNG 3c v1: warm-up (DISCARDED) ########
+2026-11-16T23:04:58Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-3c-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     91659 ops/s | flight    46 | mean   0.478 ms | put  0.665 | get  0.291 | rtt  0.014 | srv 8.85/9.43/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,982,754  mean= 0.481  p50= 0.361  p90= 0.589  p99= 1.149  p99.9= 26.863  p99.99= 44.767  max=  90.111
+  => MEDIAN 91,659 ops/s  from 1 valid run(s), spread 0%
+
+
+######## RUNG 3c v1: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-16T23:11:27Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-3c-v1-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     94365 ops/s | flight    48 | mean   0.481 ms | put  0.667 | get  0.294 | rtt  0.014 | srv 8.85/9.30/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,804,142  mean= 0.486  p50= 0.361  p90= 0.586  p99= 1.054  p99.9= 29.967  p99.99= 45.087  max= 107.199
+  run 2:     94055 ops/s | flight    46 | mean   0.479 ms | put  0.662 | get  0.295 | rtt  0.014 | srv 8.78/9.35/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,724,580  mean= 0.488  p50= 0.361  p90= 0.580  p99= 0.988  p99.9= 33.663  p99.99= 46.111  max=  95.295
+  run 3:     94002 ops/s | flight    46 | mean   0.483 ms | put  0.670 | get  0.296 | rtt  0.014 | srv 8.52/9.11/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,588,486  mean= 0.494  p50= 0.362  p90= 0.588  p99= 1.038  p99.9= 36.895  p99.99= 51.071  max=  88.127
+  => MEDIAN 94,055 ops/s  from 3 valid run(s), spread 0%
+
+
+######## RUNG 3c v1: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-16T23:30:28Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-3c-v1-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    126428 ops/s | flight   185 | mean   1.464 ms | put  2.346 | get  0.580 | rtt  0.014 | srv 11.3/11.9/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 22,630,701  mean= 1.486  p50= 0.556  p90= 2.065  p99=26.687  p99.9= 56.415  p99.99= 77.311  max= 134.911
+  run 2:    122000 ops/s | flight   184 | mean   1.476 ms | put  2.341 | get  0.594 | rtt  0.015 | srv 11.4/12.0/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 22,630,394  mean= 1.487  p50= 0.562  p90= 1.984  p99=26.031  p99.9= 63.935  p99.99= 88.127  max= 151.039
+  run 3:    122291 ops/s | flight   184 | mean   1.458 ms | put  2.318 | get  0.599 | rtt  0.015 | srv 11.4/11.8/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 22,390,565  mean= 1.502  p50= 0.559  p90= 2.028  p99=25.983  p99.9= 73.279  p99.99= 90.559  max= 161.663
+  => MEDIAN 122,291 ops/s  from 3 valid run(s), spread 4%
+
+
+######## RUNG 3c v1: confirm all 4 nodes survived the block ########
+2026-11-16T23:49:36Z
+  running nodes: 4/4
+
+######## RUNG 4 core(s)/node, visit 1: set config ########
+2026-11-16T23:49:38Z
+  line 767: '      striped: 3' -> '      striped: 4'
+  line 1351: '    host_cpus_per_node: 24' -> '    host_cpus_per_node: 32'
+  config is now 4 core(s) per node (32 logical CPUs/node, 16 physical cores across 4 nodes)
+
+######## RUNG 4c v1: teardown ########
+2026-11-16T23:49:38Z
+
+######## RUNG 4c v1: deploy ########
+2026-11-16T23:49:45Z
+
+######## RUNG 4c v1: verify the affinity that actually applied (want '0-31' and '32-63') ########
+2026-11-16T23:50:28Z
+  129.40.56.124: 0-31 32-63 
+  129.40.56.120: 0-31 32-63 
+
+######## RUNG 4c v1: verify striped pool width (want 4 per node) ########
+2026-11-16T23:50:31Z
+  129.40.56.124 stripedPoolSize: 4 4 
+  129.40.56.120 stripedPoolSize: 4 4 
+
+######## RUNG 4c v1: warm-up (DISCARDED) ########
+2026-11-16T23:50:33Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-4c-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     99573 ops/s | flight    45 | mean   0.454 ms | put  0.628 | get  0.279 | rtt  0.014 | srv 9.07/9.59/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,633,386  mean= 0.462  p50= 0.348  p90= 0.556  p99= 0.892  p99.9= 28.959  p99.99= 44.799  max=  89.663
+  => MEDIAN 99,573 ops/s  from 1 valid run(s), spread 0%
+
+
+######## RUNG 4c v1: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-16T23:57:01Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-4c-v1-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     96328 ops/s | flight    44 | mean   0.470 ms | put  0.650 | get  0.289 | rtt  0.014 | srv 8.83/9.35/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,196,039  mean= 0.473  p50= 0.348  p90= 0.551  p99= 0.868  p99.9= 31.247  p99.99= 45.151  max=  96.447
+  run 2:     95005 ops/s | flight    46 | mean   0.459 ms | put  0.635 | get  0.283 | rtt  0.014 | srv 8.96/9.32/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,394,577  mean= 0.468  p50= 0.347  p90= 0.552  p99= 0.869  p99.9= 30.719  p99.99= 45.311  max= 131.711
+  run 3:     98441 ops/s | flight    46 | mean   0.460 ms | put  0.634 | get  0.286 | rtt  0.014 | srv 8.88/9.36/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,325,122  mean= 0.471  p50= 0.347  p90= 0.550  p99= 0.866  p99.9= 31.183  p99.99= 45.311  max= 107.647
+  => MEDIAN 96,328 ops/s  from 3 valid run(s), spread 4%
+
+
+######## RUNG 4c v1: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-17T00:16:03Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-4c-v1-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    135827 ops/s | flight   190 | mean   1.314 ms | put  2.011 | get  0.599 | rtt  0.015 | srv 12.6/13.4/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 25,565,438  mean= 1.304  p50= 0.577  p90= 1.278  p99=26.431  p99.9= 46.367  p99.99= 77.887  max= 193.535
+  run 2:    144007 ops/s | flight   185 | mean   1.271 ms | put  1.933 | get  0.608 | rtt  0.014 | srv 12.6/13.5/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 25,717,174  mean= 1.295  p50= 0.590  p90= 1.265  p99=25.583  p99.9= 46.047  p99.99= 74.751  max= 255.103
+  run 3:    144519 ops/s | flight   188 | mean   1.267 ms | put  1.936 | get  0.598 | rtt  0.015 | srv 12.7/13.5/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 25,738,836  mean= 1.294  p50= 0.587  p90= 1.262  p99=25.711  p99.9= 46.239  p99.99= 74.111  max= 135.423
+  => MEDIAN 144,007 ops/s  from 3 valid run(s), spread 6%
+
+
+######## RUNG 4c v1: confirm all 4 nodes survived the block ########
+2026-11-17T00:35:12Z
+  running nodes: 4/4
+
+######## RUNG 4 core(s)/node, visit 2: set config ########
+2026-11-17T00:35:14Z
+  line 767: '      striped: 4' -> '      striped: 4'  (already correct)
+  line 1351: '    host_cpus_per_node: 32' -> '    host_cpus_per_node: 32'  (already correct)
+  config is now 4 core(s) per node (32 logical CPUs/node, 16 physical cores across 4 nodes)
+
+######## RUNG 4c v2: teardown ########
+2026-11-17T00:35:15Z
+
+######## RUNG 4c v2: deploy ########
+2026-11-17T00:35:21Z
+
+######## RUNG 4c v2: verify the affinity that actually applied (want '0-31' and '32-63') ########
+2026-11-17T00:36:29Z
+  129.40.56.124: 0-31 32-63 
+  129.40.56.120: 0-31 32-63 
+
+######## RUNG 4c v2: verify striped pool width (want 4 per node) ########
+2026-11-17T00:36:31Z
+  129.40.56.124 stripedPoolSize: 4 4 
+  129.40.56.120 stripedPoolSize: 4 4 
+
+######## RUNG 4c v2: warm-up (DISCARDED) ########
+2026-11-17T00:36:33Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-4c-v2-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     99578 ops/s | flight    45 | mean   0.453 ms | put  0.628 | get  0.278 | rtt  0.014 | srv 9.21/9.59/ | little   0% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,672,984  mean= 0.461  p50= 0.347  p90= 0.553  p99= 0.883  p99.9= 28.559  p99.99= 44.767  max= 103.103
+  => MEDIAN 99,578 ops/s  from 1 valid run(s), spread 0%
+
+
+######## RUNG 4c v2: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-17T00:43:01Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-4c-v2-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     98025 ops/s | flight    48 | mean   0.461 ms | put  0.639 | get  0.284 | rtt  0.014 | srv 9.04/9.45/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,568,465  mean= 0.463  p50= 0.347  p90= 0.551  p99= 0.864  p99.9= 29.727  p99.99= 44.927  max= 105.535
+  run 2:     99318 ops/s | flight    44 | mean   0.455 ms | put  0.630 | get  0.280 | rtt  0.014 | srv 8.84/9.50/ | little   3% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,482,449  mean= 0.465  p50= 0.348  p90= 0.551  p99= 0.867  p99.9= 29.375  p99.99= 44.895  max= 134.143
+  run 3:     99549 ops/s | flight    48 | mean   0.454 ms | put  0.627 | get  0.280 | rtt  0.014 | srv 8.95/9.35/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,511,352  mean= 0.463  p50= 0.348  p90= 0.551  p99= 0.866  p99.9= 28.767  p99.99= 44.831  max=  88.127
+  => MEDIAN 99,318 ops/s  from 3 valid run(s), spread 2%
+
+
+######## RUNG 4c v2: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-17T01:02:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### CORES-4c-v2-c32  (ops=c32.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    139913 ops/s | flight   177 | mean   1.274 ms | put  1.935 | get  0.597 | rtt  0.014 | srv 12.8/13.6/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 25,925,735  mean= 1.285  p50= 0.582  p90= 1.288  p99=22.655  p99.9= 45.919  p99.99= 69.183  max= 102.463
+  run 2:    141579 ops/s | flight   189 | mean   1.304 ms | put  2.010 | get  0.603 | rtt  0.015 | srv 12.9/13.6/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 26,162,843  mean= 1.273  p50= 0.586  p90= 1.265  p99=22.143  p99.9= 46.015  p99.99= 71.295  max= 105.791
+  run 3:    132408 ops/s | flight   190 | mean   1.356 ms | put  2.098 | get  0.614 | rtt  0.014 | srv 12.7/13.5/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 25,973,026  mean= 1.282  p50= 0.581  p90= 1.338  p99=22.223  p99.9= 46.079  p99.99= 71.615  max= 105.215
+  => MEDIAN 139,913 ops/s  from 3 valid run(s), spread 7%
+
+
+######## RUNG 4c v2: confirm all 4 nodes survived the block ########
+2026-11-17T01:23:00Z
+  running nodes: 4/4
+
+######## RUNG 3 core(s)/node, visit 2: set config ########
+2026-11-17T01:23:03Z
+  line 767: '      striped: 4' -> '      striped: 3'
+  line 1351: '    host_cpus_per_node: 32' -> '    host_cpus_per_node: 24'
+  config is now 3 core(s) per node (24 logical CPUs/node, 12 physical cores across 4 nodes)
+
+######## RUNG 3c v2: teardown ########
+2026-11-17T01:23:03Z
+
+######## RUNG 3c v2: deploy ########
+2026-11-17T01:23:10Z
+
+######## RUNG 3c v2: verify the affinity that actually applied (want '0-23' and '24-47') ########
+2026-11-17T01:23:55Z
+  129.40.56.124: 0-23 24-47 
+  129.40.56.120: 0-23 24-47 
+
+######## RUNG 3c v2: verify striped pool width (want 3 per node) ########
+2026-11-17T01:23:57Z
+  129.40.56.124 stripedPoolSize: 3 3 
+  129.40.56.120 stripedPoolSize: 3 3 
+
+######## RUNG 3c v2: warm-up (DISCARDED) ########
+2026-11-17T01:23:59Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### CORES-3c-v2-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     91308 ops/s | flight    47 | mean   0.480 ms | put  0.668 | get  0.291 | rtt  0.014 | srv 8.99/9.44/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 17,184,439  mean= 0.474  p50= 0.360  p90= 0.582  p99= 1.031  p99.9= 26.623  p99.99= 44.863  max=  89.407
+  => MEDIAN 91,308 ops/s  from 1 valid run(s), spread 0%
+
+
+######## RUNG 3c v2: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-17T01:34:20Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### CORES-3c-v2-c8  (ops=c8.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 3c v2: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-17T01:36:15Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 3c v2: confirm all 4 nodes survived the block ########
+2026-11-17T01:36:19Z
+  running nodes: 4/4
+
+######## RUNG 2 core(s)/node, visit 2: set config ########
+2026-11-17T01:36:21Z
+  line 767: '      striped: 3' -> '      striped: 2'
+  line 1351: '    host_cpus_per_node: 24' -> '    host_cpus_per_node: 16'
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+
+######## RUNG 2c v2: teardown ########
+2026-11-17T01:36:21Z
+
+######## RUNG 2c v2: deploy ########
+2026-11-17T01:36:28Z
+
+######## RUNG 2c v2: verify the affinity that actually applied (want '0-15' and '16-31') ########
+2026-11-17T01:37:10Z
+  129.40.56.124: 0-15 16-31 
+  129.40.56.120: 0-15 16-31 
+
+######## RUNG 2c v2: verify striped pool width (want 2 per node) ########
+2026-11-17T01:37:12Z
+  129.40.56.124 stripedPoolSize: 2 2 
+  129.40.56.120 stripedPoolSize: 2 2 
+
+######## RUNG 2c v2: warm-up (DISCARDED) ########
+2026-11-17T01:37:14Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 2c v2: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-17T01:37:18Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 2c v2: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-17T01:37:22Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 2c v2: confirm all 4 nodes survived the block ########
+2026-11-17T01:37:26Z
+  running nodes: 4/4
+
+######## RUNG 1 core(s)/node, visit 2: set config ########
+2026-11-17T01:37:28Z
+  line 767: '      striped: 2' -> '      striped: 1'
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 8'
+  config is now 1 core(s) per node (8 logical CPUs/node, 4 physical cores across 4 nodes)
+
+######## RUNG 1c v2: teardown ########
+2026-11-17T01:37:28Z
+
+######## RUNG 1c v2: deploy ########
+2026-11-17T01:37:32Z
+
+######## RUNG 1c v2: verify the affinity that actually applied (want '0-7' and '8-15') ########
+2026-11-17T01:38:16Z
+  129.40.56.124: 0-7 8-15 
+  129.40.56.120: 0-7 8-15 
+
+######## RUNG 1c v2: verify striped pool width (want 1 per node) ########
+2026-11-17T01:38:19Z
+  129.40.56.124 stripedPoolSize: 1 1 
+  129.40.56.120 stripedPoolSize: 1 1 
+
+######## RUNG 1c v2: warm-up (DISCARDED) ########
+2026-11-17T01:38:21Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 1c v2: point A -- 48 operations in flight (3 runs, median) ########
+2026-11-17T01:38:25Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 1c v2: point B -- 192 operations in flight (3 runs, median) ########
+2026-11-17T01:38:29Z
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261117T012518Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## RUNG 1c v2: confirm all 4 nodes survived the block ########
+2026-11-17T01:38:32Z
+  running nodes: 4/4
+
+######## ladder done ########
+2026-11-17T01:38:35Z

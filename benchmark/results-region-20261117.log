@@ -1,0 +1,251 @@
+
+######## REGION PLACEMENT ARMS -- offheap / swap / offheap, in-memory, backups 1, 8 cores ########
+2026-11-17T08:56:18Z
+  measures Ignite's memory-mapped region path, which is HOW vPMEM would be used --
+  not vPMEM itself, which this lab does not have
+
+######## REGION offheap, visit 1: set config (in-memory, backups 1, 2 cores/node) ########
+2026-11-17T08:56:18Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: true' -> '    persistence_enabled: false'
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the inmem-replica arm  (server-ops multiplier at 50/50: x1.5)
+
+######## REGION offheap v1: teardown ########
+2026-11-17T08:56:18Z
+
+######## REGION offheap v1: deploy (restores a clean rendered config) ########
+2026-11-17T08:56:26Z
+
+######## REGION offheap v1: verify what the nodes actually run ########
+2026-11-17T09:02:38Z
+  129.40.56.124: persistence=false swapPath=0 nodesUp=2
+  129.40.56.120: persistence=false swapPath=0 nodesUp=2
+
+######## REGION offheap v1: warm-up (DISCARDED) ########
+2026-11-17T09:02:41Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    137994 ops/s | flight    40 | mean   0.318 ms | put  0.403 | get  0.234 | rtt  0.014 | srv 9.55/10.3/ | little   9% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,845,633  mean= 0.318  p50= 0.299  p90= 0.490  p99= 0.738  p99.9=  4.931  p99.99=  6.487  max=  14.615
+  => MEDIAN 137,994 ops/s  from 1 valid run(s), spread 0%
+
+
+######## REGION offheap v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T09:09:14Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     31093 ops/s | flight     5 | mean   0.160 ms | put  0.221 | get  0.098 | rtt  0.024 | srv 2.48/2.56/ | little   1% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  5,982,001  mean= 0.159  p50= 0.172  p90= 0.236  p99= 0.288  p99.9=  0.376  p99.99=  5.159  max=   8.799
+  run 2:     32723 ops/s | flight     6 | mean   0.163 ms | put  0.225 | get  0.102 | rtt  0.026 | srv 2.45/2.55/ | little  12% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,881,791  mean= 0.162  p50= 0.175  p90= 0.239  p99= 0.291  p99.9=  0.376  p99.99=  5.175  max=   7.411
+  run 3:     31986 ops/s | flight     6 | mean   0.162 ms | put  0.223 | get  0.101 | rtt  0.024 | srv 2.41/2.52/ | little  16% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,909,293  mean= 0.162  p50= 0.174  p90= 0.237  p99= 0.289  p99.9=  0.376  p99.99=  5.115  max=   7.295
+  => MEDIAN 31,986 ops/s  from 3 valid run(s), spread 5%
+
+
+######## REGION offheap v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T09:28:15Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     54326 ops/s | flight     9 | mean   0.191 ms | put  0.257 | get  0.125 | rtt  0.022 | srv 4.12/4.31/ | little  13% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,095,197  mean= 0.190  p50= 0.203  p90= 0.288  p99= 0.422  p99.9=  0.534  p99.99=  5.655  max=   7.407
+  run 2:     56035 ops/s | flight     9 | mean   0.192 ms | put  0.257 | get  0.126 | rtt  0.025 | srv 4.09/4.26/ | little  16% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,043,234  mean= 0.191  p50= 0.204  p90= 0.288  p99= 0.423  p99.9=  0.535  p99.99=  5.635  max=  10.519
+  run 3:     56238 ops/s | flight    10 | mean   0.191 ms | put  0.257 | get  0.125 | rtt  0.024 | srv 4.16/4.29/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,085,506  mean= 0.191  p50= 0.204  p90= 0.288  p99= 0.422  p99.9=  0.535  p99.99=  5.615  max=   9.831
+  => MEDIAN 56,035 ops/s  from 3 valid run(s), spread 3%
+
+
+######## REGION offheap v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T09:47:18Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     90090 ops/s | flight    23 | mean   0.242 ms | put  0.314 | get  0.169 | rtt  0.013 | srv 6.46/6.92/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,173,429  mean= 0.241  p50= 0.241  p90= 0.376  p99= 0.526  p99.9=  0.954  p99.99=  6.047  max=   8.599
+  run 2:     83717 ops/s | flight    22 | mean   0.242 ms | put  0.316 | get  0.171 | rtt  0.014 | srv 6.45/6.86/ | little   9% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,048,629  mean= 0.243  p50= 0.241  p90= 0.377  p99= 0.537  p99.9=  1.752  p99.99=  6.011  max=   9.175
+  run 3:     88220 ops/s | flight    23 | mean   0.247 ms | put  0.320 | get  0.174 | rtt  0.013 | srv 6.36/6.73/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 15,751,351  mean= 0.248  p50= 0.242  p90= 0.378  p99= 0.532  p99.9=  3.895  p99.99= 16.607  max= 141.567
+  => MEDIAN 88,220 ops/s  from 3 valid run(s), spread 7%
+
+
+######## REGION offheap v1: region footprint and surviving nodes ########
+2026-11-17T10:06:25Z
+  running nodes: 4/4
+
+######## REGION swap, visit 1: set config (in-memory, backups 1, 2 cores/node) ########
+2026-11-17T10:06:28Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: false' -> '    persistence_enabled: false'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the inmem-replica arm  (server-ops multiplier at 50/50: x1.5)
+
+######## REGION swap v1: teardown ########
+2026-11-17T10:06:28Z
+
+######## REGION swap v1: deploy (restores a clean rendered config) ########
+2026-11-17T10:06:46Z
+
+######## REGION swap v1: stop all nodes, inject swapPath, restart ########
+2026-11-17T10:12:58Z
+1
+1
+/opt/gridgain-demo/power-demo/conf/node-0/ignite-node-cfg.xml:1 /opt/gridgain-demo/power-demo/conf/node-1/ignite-node-cfg.xml:1 /opt/gridgain-demo/power-demo/conf/node-2/ignite-node-cfg.xml:1 /opt/gridgain-demo/power-demo/conf/node-3/ignite-node-cfg.xml:1 
+######## REGION swap v1: verify what the nodes actually run ########
+2026-11-17T10:13:56Z
+  129.40.56.124: persistence=false swapPath=1 nodesUp=2
+  129.40.56.120: persistence=false swapPath=1 nodesUp=2
+
+######## REGION swap v1: warm-up (DISCARDED) ########
+2026-11-17T10:13:58Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-swap-v1-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    138767 ops/s | flight    46 | mean   0.317 ms | put  0.400 | get  0.234 | rtt  0.015 | srv 9.68/10.3/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,903,392  mean= 0.317  p50= 0.299  p90= 0.487  p99= 0.730  p99.9=  4.939  p99.99=  6.459  max=  20.559
+  => MEDIAN 138,767 ops/s  from 1 valid run(s), spread 0%
+
+
+######## REGION swap v1: 6 operations in flight (3 runs, median) ########
+2026-11-17T10:20:32Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-swap-v1-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     31958 ops/s | flight     5 | mean   0.161 ms | put  0.224 | get  0.099 | rtt  0.022 | srv 2.40/2.53/ | little   3% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  5,940,922  mean= 0.161  p50= 0.174  p90= 0.238  p99= 0.289  p99.9=  0.376  p99.99=  5.195  max=   8.711
+  run 2:     32901 ops/s | flight     6 | mean   0.163 ms | put  0.225 | get  0.100 | rtt  0.025 | srv 2.36/2.51/ | little  12% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,888,988  mean= 0.162  p50= 0.175  p90= 0.239  p99= 0.291  p99.9=  0.379  p99.99=  5.191  max=   7.099
+  run 3:     32850 ops/s | flight     4 | mean   0.163 ms | put  0.224 | get  0.101 | rtt  0.024 | srv 2.39/2.56/ | little  25% | repl        0 |    4.0M rows DISCARD
+          -> COMBINED                   n=  5,879,570  mean= 0.162  p50= 0.175  p90= 0.238  p99= 0.290  p99.9=  0.373  p99.99=  5.131  max=   7.207
+  => MEDIAN 32,430 ops/s  from 2 valid run(s), spread 3%
+
+
+######## REGION swap v1: 12 operations in flight (3 runs, median) ########
+2026-11-17T10:39:32Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-swap-v1-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     56108 ops/s | flight     9 | mean   0.191 ms | put  0.258 | get  0.125 | rtt  0.024 | srv 3.98/4.30/ | little  16% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,077,075  mean= 0.190  p50= 0.204  p90= 0.288  p99= 0.424  p99.9=  0.535  p99.99=  5.683  max=   9.303
+  run 2:     55794 ops/s | flight    11 | mean   0.192 ms | put  0.259 | get  0.126 | rtt  0.028 | srv 4.01/4.27/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,007,791  mean= 0.192  p50= 0.205  p90= 0.290  p99= 0.426  p99.9=  0.537  p99.99=  5.619  max=   7.011
+  run 3:     51782 ops/s | flight    12 | mean   0.193 ms | put  0.260 | get  0.126 | rtt  0.023 | srv 4.00/4.25/ | little  20% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,016,232  mean= 0.192  p50= 0.205  p90= 0.290  p99= 0.426  p99.9=  0.537  p99.99=  5.595  max=   6.999
+  => MEDIAN 55,794 ops/s  from 3 valid run(s), spread 8%
+
+
+######## REGION swap v1: 24 operations in flight (3 runs, median) ########
+2026-11-17T10:58:37Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-swap-v1-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     89456 ops/s | flight    20 | mean   0.243 ms | put  0.315 | get  0.171 | rtt  0.013 | srv 6.39/6.85/ | little   8% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,061,374  mean= 0.242  p50= 0.242  p90= 0.377  p99= 0.527  p99.9=  0.915  p99.99=  5.991  max=   8.399
+  run 2:     87035 ops/s | flight    20 | mean   0.242 ms | put  0.314 | get  0.170 | rtt  0.014 | srv 6.44/6.91/ | little   5% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,151,124  mean= 0.241  p50= 0.241  p90= 0.376  p99= 0.527  p99.9=  0.969  p99.99=  5.975  max=  10.135
+  run 3:     90147 ops/s | flight    23 | mean   0.242 ms | put  0.314 | get  0.169 | rtt  0.013 | srv 6.42/6.93/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,172,002  mean= 0.241  p50= 0.241  p90= 0.376  p99= 0.527  p99.9=  1.034  p99.99=  6.007  max=   8.119
+  => MEDIAN 89,456 ops/s  from 3 valid run(s), spread 3%
+
+
+######## REGION swap v1: region footprint and surviving nodes ########
+2026-11-17T11:17:45Z
+/mnt/region-ram  2.7G   9%
+/mnt/region-ram  2.7G   9%
+  running nodes: 4/4
+
+######## REGION offheap, visit 2: set config (in-memory, backups 1, 2 cores/node) ########
+2026-11-17T11:17:50Z
+  line 767: '      striped: 2' -> '      striped: 2'  (already correct)
+  line 1351: '    host_cpus_per_node: 16' -> '    host_cpus_per_node: 16'  (already correct)
+  config is now 2 core(s) per node (16 logical CPUs/node, 8 physical cores across 4 nodes)
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: false' -> '    persistence_enabled: false'  (already correct)
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the inmem-replica arm  (server-ops multiplier at 50/50: x1.5)
+
+######## REGION offheap v2: teardown ########
+2026-11-17T11:17:50Z
+
+######## REGION offheap v2: deploy (restores a clean rendered config) ########
+2026-11-17T11:18:08Z
+
+######## REGION offheap v2: verify what the nodes actually run ########
+2026-11-17T11:24:19Z
+  129.40.56.124: persistence=false swapPath=0 nodesUp=2
+  129.40.56.120: persistence=false swapPath=0 nodesUp=2
+
+######## REGION offheap v2: warm-up (DISCARDED) ########
+2026-11-17T11:24:22Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v2-WARMUP-DISCARDED  (ops=c8.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    138930 ops/s | flight    42 | mean   0.316 ms | put  0.400 | get  0.232 | rtt  0.014 | srv 9.67/10.3/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 24,946,230  mean= 0.316  p50= 0.297  p90= 0.488  p99= 0.737  p99.9=  5.015  p99.99=  6.547  max=  14.487
+  => MEDIAN 138,930 ops/s  from 1 valid run(s), spread 0%
+
+
+######## REGION offheap v2: 6 operations in flight (3 runs, median) ########
+2026-11-17T11:30:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v2-c1  (ops=c1.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     33540 ops/s | flight     6 | mean   0.159 ms | put  0.221 | get  0.098 | rtt  0.024 | srv 2.46/2.51/ | little  12% | repl        0 |    3.8M rows ok     
+          -> COMBINED                   n=  6,012,423  mean= 0.158  p50= 0.170  p90= 0.235  p99= 0.286  p99.9=  0.373  p99.99=  5.175  max=   7.475
+  run 2:     33042 ops/s | flight     6 | mean   0.162 ms | put  0.223 | get  0.101 | rtt  0.025 | srv 2.48/2.50/ | little  12% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,951,457  mean= 0.161  p50= 0.173  p90= 0.236  p99= 0.288  p99.9=  0.380  p99.99=  5.195  max=   7.347
+  run 3:     31028 ops/s | flight     6 | mean   0.160 ms | put  0.222 | get  0.099 | rtt  0.021 | srv 2.44/2.52/ | little  21% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n=  5,969,910  mean= 0.160  p50= 0.172  p90= 0.235  p99= 0.287  p99.9=  0.382  p99.99=  5.199  max=  10.447
+  => MEDIAN 33,042 ops/s  from 3 valid run(s), spread 8%
+
+
+######## REGION offheap v2: 12 operations in flight (3 runs, median) ########
+2026-11-17T11:49:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v2-c2  (ops=c2.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     56410 ops/s | flight    12 | mean   0.190 ms | put  0.256 | get  0.125 | rtt  0.026 | srv 4.11/4.25/ | little  12% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n= 10,123,233  mean= 0.190  p50= 0.203  p90= 0.287  p99= 0.421  p99.9=  0.536  p99.99=  5.811  max=  10.311
+  run 2:     54306 ops/s | flight    11 | mean   0.191 ms | put  0.257 | get  0.125 | rtt  0.021 | srv 4.11/4.26/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,078,674  mean= 0.190  p50= 0.203  p90= 0.288  p99= 0.422  p99.9=  0.534  p99.99=  5.807  max=   7.571
+  run 3:     55944 ops/s | flight    11 | mean   0.192 ms | put  0.258 | get  0.126 | rtt  0.024 | srv 4.09/4.26/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,053,360  mean= 0.191  p50= 0.204  p90= 0.289  p99= 0.425  p99.9=  0.545  p99.99=  5.695  max=   7.551
+  => MEDIAN 55,944 ops/s  from 3 valid run(s), spread 4%
+
+
+######## REGION offheap v2: 24 operations in flight (3 runs, median) ########
+2026-11-17T12:09:00Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REGION-offheap-v2-c4  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     89520 ops/s | flight    23 | mean   0.242 ms | put  0.314 | get  0.170 | rtt  0.014 | srv 6.43/6.85/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,110,805  mean= 0.241  p50= 0.241  p90= 0.376  p99= 0.527  p99.9=  0.936  p99.99=  6.119  max=  12.063
+  run 2:     90186 ops/s | flight    22 | mean   0.241 ms | put  0.313 | get  0.169 | rtt  0.013 | srv 6.50/6.89/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,202,349  mean= 0.240  p50= 0.240  p90= 0.375  p99= 0.525  p99.9=  0.973  p99.99=  6.115  max=  10.191
+  run 3:     83941 ops/s | flight    20 | mean   0.241 ms | put  0.313 | get  0.170 | rtt  0.014 | srv 6.49/6.88/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 16,192,165  mean= 0.241  p50= 0.240  p90= 0.375  p99= 0.526  p99.9=  1.038  p99.99=  6.119  max=   9.983
+  => MEDIAN 89,520 ops/s  from 3 valid run(s), spread 7%
+
+
+######## REGION offheap v2: region footprint and surviving nodes ########
+2026-11-17T12:28:08Z
+  running nodes: 4/4
+
+######## restoring: persistent arm, tmpfs unmounted ########
+2026-11-17T12:28:11Z
+  demo-config-lpar-pilot.yaml line 713: '    persistence_enabled: false' -> '    persistence_enabled: true'
+  data.yaml line 25: '    backups: 1' -> '    backups: 1'  (already correct)
+  config is now the persist arm  (server-ops multiplier at 50/50: x1.5)
+clean
+clean
+
+######## region placement arms done (rc=0) ########
+2026-11-17T12:28:14Z

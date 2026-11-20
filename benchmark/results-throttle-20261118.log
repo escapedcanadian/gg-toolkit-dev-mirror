@@ -1,0 +1,200 @@
+
+######## WRITE THROTTLING A-B-A -- 8 cores, persistent, backups 1, WAL on /data2, 24 in flight ########
+2026-11-18T12:10:40Z
+  A1 throttling OFF (the shipped default and today's arm)
+  B  throttling ON
+  A2 throttling OFF again -- the drift control
+  iostat -x on /dev/nvme0n1 (page store) and /dev/nvme1n1 (WAL) throughout every arm
+
+######## ARM A1: set writeThrottlingEnabled=false on the rendered configs ########
+2026-11-18T12:10:40Z
+  --- 129.40.56.124 ---
+  node-0: set writeThrottlingEnabled=false
+  node-1: set writeThrottlingEnabled=false
+  --- 129.40.56.120 ---
+  node-2: set writeThrottlingEnabled=false
+  node-3: set writeThrottlingEnabled=false
+
+######## ARM A1: restart the nodes so the edit takes effect ########
+2026-11-18T12:10:43Z
+  129.40.56.124 restarting: gridgain-power-demo-0 gridgain-power-demo-1 
+  129.40.56.120 restarting: gridgain-power-demo-2 gridgain-power-demo-3 
+
+######## ARM A1: settle ########
+2026-11-18T12:10:49Z
+  running nodes: 4/4
+
+######## ARM A1: verify the arm that is actually live ########
+2026-11-18T12:11:47Z
+  --- 129.40.56.124 ---
+  node-0: writeThrottlingEnabled=false
+  node-1: writeThrottlingEnabled=false
+  --- 129.40.56.120 ---
+  node-2: writeThrottlingEnabled=false
+  node-3: writeThrottlingEnabled=false
+
+######## ARM A1: start device sampling on both NVMes ########
+2026-11-18T12:11:50Z
+Running as unit: iostat-probe.service
+Running as unit: iostat-probe.service
+
+######## ARM A1: warm-up (DISCARDED) ########
+2026-11-18T12:11:54Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### THR-A1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     67516 ops/s | flight    22 | mean   0.331 ms | put  0.459 | get  0.199 | rtt  0.013 | srv 6.19/6.76/ | little   1% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,981,483  mean= 0.334  p50= 0.295  p90= 0.457  p99= 0.673  p99.9= 17.151  p99.99= 34.143  max= 120.063
+  => MEDIAN 67,516 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM A1: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T12:18:26Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### THR-A1-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     66447 ops/s | flight    18 | mean   0.337 ms | put  0.471 | get  0.202 | rtt  0.013 | srv 6.32/6.62/ | little  20% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,854,405  mean= 0.338  p50= 0.295  p90= 0.456  p99= 0.669  p99.9= 20.207  p99.99= 36.127  max=  68.287
+  run 2:     62165 ops/s | flight    24 | mean   0.333 ms | put  0.465 | get  0.201 | rtt  0.013 | srv 6.15/6.66/ | little  16% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,828,401  mean= 0.340  p50= 0.296  p90= 0.457  p99= 0.671  p99.9= 20.207  p99.99= 36.767  max=  76.287
+  run 3:     67434 ops/s | flight    21 | mean   0.332 ms | put  0.464 | get  0.199 | rtt  0.013 | srv 6.32/6.77/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,889,184  mean= 0.338  p50= 0.295  p90= 0.455  p99= 0.667  p99.9= 19.999  p99.99= 36.191  max=  82.943
+  => MEDIAN 66,447 ops/s  from 3 valid run(s), spread 8%
+
+
+######## ARM A1: stop sampling and collect ########
+2026-11-18T12:37:35Z
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-A1-129.40.56.124.log
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-A1-129.40.56.120.log
+
+######## ARM B: set writeThrottlingEnabled=true on the rendered configs ########
+2026-11-18T12:37:44Z
+  --- 129.40.56.124 ---
+  node-0: set writeThrottlingEnabled=true
+  node-1: set writeThrottlingEnabled=true
+  --- 129.40.56.120 ---
+  node-2: set writeThrottlingEnabled=true
+  node-3: set writeThrottlingEnabled=true
+
+######## ARM B: restart the nodes so the edit takes effect ########
+2026-11-18T12:37:48Z
+  129.40.56.124 restarting: gridgain-power-demo-0 gridgain-power-demo-1 
+  129.40.56.120 restarting: gridgain-power-demo-2 gridgain-power-demo-3 
+
+######## ARM B: settle ########
+2026-11-18T12:37:55Z
+  running nodes: 4/4
+
+######## ARM B: verify the arm that is actually live ########
+2026-11-18T12:38:54Z
+  --- 129.40.56.124 ---
+  node-0: writeThrottlingEnabled=true
+  node-1: writeThrottlingEnabled=true
+  --- 129.40.56.120 ---
+  node-2: writeThrottlingEnabled=true
+  node-3: writeThrottlingEnabled=true
+
+######## ARM B: start device sampling on both NVMes ########
+2026-11-18T12:38:58Z
+Running as unit: iostat-probe.service
+Running as unit: iostat-probe.service
+
+######## ARM B: warm-up (DISCARDED) ########
+2026-11-18T12:39:01Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### THR-B-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     65680 ops/s | flight    22 | mean   0.341 ms | put  0.474 | get  0.207 | rtt  0.013 | srv 6.19/6.49/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,673,368  mean= 0.344  p50= 0.293  p90= 0.453  p99= 0.666  p99.9= 26.095  p99.99= 42.271  max=  67.519
+  => MEDIAN 65,680 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM B: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T12:45:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### THR-B-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     62245 ops/s | flight    22 | mean   0.348 ms | put  0.485 | get  0.211 | rtt  0.013 | srv 5.96/6.30/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,524,711  mean= 0.349  p50= 0.293  p90= 0.452  p99= 0.663  p99.9= 25.663  p99.99= 46.111  max=  95.935
+  run 2:     64904 ops/s | flight    21 | mean   0.345 ms | put  0.480 | get  0.211 | rtt  0.013 | srv 5.78/6.31/ | little   6% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,434,623  mean= 0.352  p50= 0.294  p90= 0.453  p99= 0.665  p99.9= 27.055  p99.99= 46.335  max=  86.399
+  run 3:     65140 ops/s | flight    24 | mean   0.344 ms | put  0.479 | get  0.209 | rtt  0.013 | srv 6.16/6.43/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,471,443  mean= 0.351  p50= 0.293  p90= 0.453  p99= 0.664  p99.9= 27.199  p99.99= 45.663  max=  87.487
+  => MEDIAN 64,904 ops/s  from 3 valid run(s), spread 4%
+
+
+######## ARM B: stop sampling and collect ########
+2026-11-18T13:04:48Z
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-B-129.40.56.124.log
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-B-129.40.56.120.log
+
+######## ARM A2: set writeThrottlingEnabled=false on the rendered configs ########
+2026-11-18T13:04:57Z
+  --- 129.40.56.124 ---
+  node-0: set writeThrottlingEnabled=false
+  node-1: set writeThrottlingEnabled=false
+  --- 129.40.56.120 ---
+  node-2: set writeThrottlingEnabled=false
+  node-3: set writeThrottlingEnabled=false
+
+######## ARM A2: restart the nodes so the edit takes effect ########
+2026-11-18T13:05:02Z
+  129.40.56.124 restarting: gridgain-power-demo-0 gridgain-power-demo-1 
+  129.40.56.120 restarting: gridgain-power-demo-2 gridgain-power-demo-3 
+
+######## ARM A2: settle ########
+2026-11-18T13:05:08Z
+  running nodes: 4/4
+
+######## ARM A2: verify the arm that is actually live ########
+2026-11-18T13:06:07Z
+  --- 129.40.56.124 ---
+  node-0: writeThrottlingEnabled=false
+  node-1: writeThrottlingEnabled=false
+  --- 129.40.56.120 ---
+  node-2: writeThrottlingEnabled=false
+  node-3: writeThrottlingEnabled=false
+
+######## ARM A2: start device sampling on both NVMes ########
+2026-11-18T13:06:11Z
+Running as unit: iostat-probe.service
+Running as unit: iostat-probe.service
+
+######## ARM A2: warm-up (DISCARDED) ########
+2026-11-18T13:06:14Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### THR-A2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     65521 ops/s | flight    20 | mean   0.342 ms | put  0.475 | get  0.206 | rtt  0.013 | srv 6.25/6.59/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,723,337  mean= 0.343  p50= 0.294  p90= 0.452  p99= 0.663  p99.9= 23.071  p99.99= 39.071  max=  99.391
+  => MEDIAN 65,521 ops/s  from 1 valid run(s), spread 0%
+
+
+######## ARM A2: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T13:12:50Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### THR-A2-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     66176 ops/s | flight    20 | mean   0.338 ms | put  0.472 | get  0.204 | rtt  0.013 | srv 6.08/6.62/ | little  11% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,765,106  mean= 0.341  p50= 0.292  p90= 0.451  p99= 0.660  p99.9= 23.215  p99.99= 38.655  max=  72.383
+  run 2:     66314 ops/s | flight    22 | mean   0.338 ms | put  0.470 | get  0.205 | rtt  0.013 | srv 5.94/6.58/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,701,746  mean= 0.344  p50= 0.294  p90= 0.454  p99= 0.665  p99.9= 23.167  p99.99= 39.903  max=  86.399
+  run 3:     66380 ops/s | flight    24 | mean   0.337 ms | put  0.470 | get  0.203 | rtt  0.013 | srv 6.12/6.48/ | little   7% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 11,682,830  mean= 0.344  p50= 0.295  p90= 0.454  p99= 0.666  p99.9= 23.263  p99.99= 39.743  max=  80.191
+  => MEDIAN 66,314 ops/s  from 3 valid run(s), spread 0%
+
+
+######## ARM A2: stop sampling and collect ########
+2026-11-18T13:32:00Z
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-A2-129.40.56.124.log
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-A2-129.40.56.120.log
+
+######## restoring the shipped default (throttling off) and leaving it live ########
+2026-11-18T13:32:08Z
+  node-0: set writeThrottlingEnabled=false
+  node-1: set writeThrottlingEnabled=false
+  node-2: set writeThrottlingEnabled=false
+  node-3: set writeThrottlingEnabled=false
+
+######## throttling A-B-A done (rc=0) ########
+2026-11-18T13:32:11Z

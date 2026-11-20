@@ -1,0 +1,58 @@
+
+######## REPLICA ARMS -- A-B-A at one load point, persistence ON, 8 cores, 24 in flight ########
+2026-11-18T22:53:31Z
+  A  backups 1, FULL_SYNC   -- the shipped arm; control at 60,888 ops/s, p99.9 17.49 (2026-11-18)
+  B  backups 0             -- no replica round trip; expect ~2.0M rows and higher throughput
+  A' backups 1             -- drift control, so B is bracketed rather than trailing
+  reference, same ops file, 2026-11-17: persist 21.18 / in-mem+replica 0.95 / in-mem norep 0.53
+
+######## ARM A: backups=1 (persistence stays ON), applied via the cache destroy in the reset ########
+2026-11-18T22:53:31Z
+  backups already 1
+  file now reads:     backups: 1
+
+######## ARM A: warm-up (DISCARDED) -- also the point at which the new cache is created ########
+2026-11-18T22:53:31Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REPL-A-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60391 ops/s | flight    23 | mean   0.373 ms | put  0.525 | get  0.220 | rtt  0.013 | srv 5.96/6.22/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,778,275  mean= 0.375  p50= 0.324  p90= 0.522  p99= 0.829  p99.9= 17.183  p99.99= 36.095  max=  99.519
+  => MEDIAN 60,391 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A: 24 operations in flight, 3 per core (3 runs, median) ########
+2026-11-18T22:59:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REPL-A-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58058 ops/s | flight    20 | mean   0.375 ms | put  0.529 | get  0.221 | rtt  0.014 | srv 5.87/6.21/ | little   8% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,800,397  mean= 0.374  p50= 0.323  p90= 0.520  p99= 0.819  p99.9= 17.999  p99.99= 33.375  max=  56.927
+  run 2:     60850 ops/s | flight    23 | mean   0.370 ms | put  0.520 | get  0.220 | rtt  0.014 | srv 5.84/6.17/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,740,411  mean= 0.376  p50= 0.324  p90= 0.523  p99= 0.833  p99.9= 17.519  p99.99= 34.495  max=  88.703
+  run 3:     60679 ops/s | flight    23 | mean   0.371 ms | put  0.521 | get  0.221 | rtt  0.013 | srv 5.89/6.05/ | little   2% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 10,725,676  mean= 0.377  p50= 0.325  p90= 0.524  p99= 0.834  p99.9= 17.887  p99.99= 34.943  max=  65.727
+  => MEDIAN 60,679 ops/s  from 3 valid run(s), spread 5%
+
+######## ARM B: backups=0 (persistence stays ON), applied via the cache destroy in the reset ########
+2026-11-18T23:18:57Z
+  backups: 1 -> 0
+  file now reads:     backups: 0
+
+######## ARM B: warm-up (DISCARDED) -- also the point at which the new cache is created ########
+2026-11-18T23:18:57Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### REPL-B-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    105015 ops/s | flight    22 | mean   0.202 ms | put  0.232 | get  0.172 | rtt  0.013 | srv 4.85/5.73/ | little   4% | repl        0 |    4.0M rows ok     
+          -> COMBINED                   n= 18,743,933  mean= 0.203  p50= 0.166  p90= 0.252  p99= 0.359  p99.9= 11.087  p99.99= 23.183  max=  44.575
+  => MEDIAN 105,015 ops/s  from 1 valid run(s), spread 0%
+ABORT: 'REPL-B-WARMUP-DISCARDED' expected ~2.0M rows for this arm; the backup count did not take
+    saw: 4.0M rows ok
+STOPPED in arm B
+
+######## replica arms done (rc=1) ########
+2026-11-18T23:25:30Z
+
+######## RESTORE: data.yaml back to its committed state ########
+2026-11-18T23:25:30Z
+  25:    backups: 1

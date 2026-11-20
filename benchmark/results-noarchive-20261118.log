@@ -1,0 +1,44 @@
+
+######## STEP 0 -- confirm the tracked config is back on the NVMe before anything else ########
+2026-11-18T15:31:20Z
+  485:    host_wal_root: "/data2/gridgain-demo"
+  526:    host_wal_root: "/var/lib/gridgain-demo"
+
+######## STEP 1 -- rebuild the estate (the halted nodes still carry /mnt/wal-ram in their rendered configs) ########
+2026-11-18T15:31:20Z
+
+######## WAL ARCHIVER DISABLED vs the shipped default -- 8 cores, persistent, backups 1, 24 in flight ########
+2026-11-18T15:38:04Z
+  B  walArchivePath = walPath (archiver OFF), walSegments 32 x 512 MiB
+  A  shipped default (archiver ON, archive on nvme0n1 beside the page store) -- drift control
+
+######## ARM B: stop nodes, clear WAL + archive, apply the arm ########
+2026-11-18T15:38:04Z
+    WAL and archive cleared
+  --- 129.40.56.124 ---
+  node-0: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=32 walSegmentSize=536870912
+  node-1: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=32 walSegmentSize=536870912
+    WAL and archive cleared
+  --- 129.40.56.120 ---
+  node-2: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=32 walSegmentSize=536870912
+  node-3: set walArchivePath=/data2/gridgain-demo/power-demo/{node}/wal walSegments=32 walSegmentSize=536870912
+
+######## ARM B: settle ########
+2026-11-18T15:38:19Z
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+  running nodes: 0/4
+ABORT: only 0/4 nodes came back
+STOPPED in arm B
+
+######## archiver arms done (rc=1) ########
+2026-11-18T15:40:54Z

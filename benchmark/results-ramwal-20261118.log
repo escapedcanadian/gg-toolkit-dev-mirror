@@ -1,0 +1,105 @@
+
+######## WAL *AND ARCHIVE* IN RAM -- 8 cores, persistent, backups 1, 24 in flight ########
+2026-11-18T14:40:17Z
+  nvme0n1 carries the page store alone; nothing is shared with the write path
+
+######## mount tmpfs on both machines ########
+2026-11-18T14:40:17Z
+    tmpfs            16G     0   16G   0% /mnt/wal-ram
+    mem: Mem:              61           8          30           1          24          52
+    tmpfs            16G     0   16G   0% /mnt/wal-ram
+    mem: Mem:              61           8          30           1          24          53
+
+######## point host_wal_root at the tmpfs, then redeploy so the WAL is created there ########
+2026-11-18T14:40:20Z
+  line 485: '    host_wal_root: "/data2/gridgain-demo"' -> '    host_wal_root: "/mnt/wal-ram/gridgain-demo"'
+  WAL now on the ram arm
+
+######## stop nodes, create the archive directories on tmpfs, point walArchivePath at them ########
+2026-11-18T14:47:02Z
+    created /mnt/wal-ram/gridgain-demo/power-demo/node-0/walarchive
+    created /mnt/wal-ram/gridgain-demo/power-demo/node-1/walarchive
+  --- 129.40.56.124 ---
+  node-0: set walArchivePath=/mnt/wal-ram/gridgain-demo/power-demo/{node}/walarchive
+  node-1: set walArchivePath=/mnt/wal-ram/gridgain-demo/power-demo/{node}/walarchive
+    created /mnt/wal-ram/gridgain-demo/power-demo/node-2/walarchive
+    created /mnt/wal-ram/gridgain-demo/power-demo/node-3/walarchive
+  --- 129.40.56.120 ---
+  node-2: set walArchivePath=/mnt/wal-ram/gridgain-demo/power-demo/{node}/walarchive
+  node-3: set walArchivePath=/mnt/wal-ram/gridgain-demo/power-demo/{node}/walarchive
+
+######## settle ########
+2026-11-18T14:47:17Z
+  running nodes: 4/4
+
+######## verify: BOTH paths must be on tmpfs, and the page store must NOT be ########
+2026-11-18T14:48:15Z
+  --- 129.40.56.124 ---
+    walArchivePath" value="/mnt/wal-ram/gridgain-demo/power-demo/node-0/walarchive
+    storagePath"     value="/data/gridgain-demo/power-demo/node-0/storage
+    walPath"         value="/mnt/wal-ram/gridgain-demo/power-demo/node-0/wal
+    walArchivePath" value="/mnt/wal-ram/gridgain-demo/power-demo/node-1/walarchive
+    storagePath"     value="/data/gridgain-demo/power-demo/node-1/storage
+    walPath"         value="/mnt/wal-ram/gridgain-demo/power-demo/node-1/wal
+    --- is anything actually landing in RAM? ---
+    960K	/mnt/wal-ram/gridgain-demo/power-demo/node-0/wal
+    0	/mnt/wal-ram/gridgain-demo/power-demo/node-0/walarchive
+    960K	/mnt/wal-ram/gridgain-demo/power-demo/node-1/wal
+    0	/mnt/wal-ram/gridgain-demo/power-demo/node-1/walarchive
+  --- 129.40.56.120 ---
+    walArchivePath" value="/mnt/wal-ram/gridgain-demo/power-demo/node-2/walarchive
+    storagePath"     value="/data/gridgain-demo/power-demo/node-2/storage
+    walPath"         value="/mnt/wal-ram/gridgain-demo/power-demo/node-2/wal
+    walArchivePath" value="/mnt/wal-ram/gridgain-demo/power-demo/node-3/walarchive
+    storagePath"     value="/data/gridgain-demo/power-demo/node-3/storage
+    walPath"         value="/mnt/wal-ram/gridgain-demo/power-demo/node-3/wal
+    --- is anything actually landing in RAM? ---
+    960K	/mnt/wal-ram/gridgain-demo/power-demo/node-2/wal
+    0	/mnt/wal-ram/gridgain-demo/power-demo/node-2/walarchive
+    960K	/mnt/wal-ram/gridgain-demo/power-demo/node-3/wal
+    0	/mnt/wal-ram/gridgain-demo/power-demo/node-3/walarchive
+
+######## start device sampling -- nvme0n1 should now show the checkpoint and NOTHING else ########
+2026-11-18T14:48:21Z
+Running as unit: iostat-probe.service
+
+######## warm-up (DISCARDED) ########
+2026-11-18T14:48:23Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### RAMWAL-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58709 ops/s | flight    23 | mean   0.370 ms | put  0.484 | get  0.256 | rtt    nan | srv 4.06/4.21/ | little   6% | repl        0 |    3.9M rows ok     
+          -> COMBINED                   n=  9,807,080  mean= 0.413  p50= 0.355  p90= 0.642  p99= 1.657  p99.9=  9.383  p99.99= 16.703  max= 483.327
+  => MEDIAN 58,709 ops/s  from 1 valid run(s), spread 0%
+
+
+######## 24 operations in flight, 3 per core (2 runs -- the signal is the presence of a periodic tail) ########
+2026-11-18T14:54:54Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### RAMWAL-c4-24  (ops=c4.yaml, 2 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.00/0.01/ | little 999% | repl        0 |    2.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  run 2:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv 0.00/0.01/ | little 999% | repl        0 |    2.0M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  => NO VALID RUNS
+
+
+######## stop sampling and collect ########
+2026-11-18T15:07:35Z
+  collected /private/tmp/claude-502/-Users-davidbrown-Code-DemoGradleProject-gridgain-demo-toolkit-dev/de41320e-f631-4c83-86e3-74398f879552/scratchpad/iostat-RAM-129.40.56.124.log
+
+######## checkpoint records from this arm (lock wait is what writers actually paid) ########
+2026-11-18T15:07:39Z
+[2026-11-18T09:47:21.847][INFO][db-checkpoint-thread-#71%power-demo%][Checkpointer] Checkpoint finished [cpId=0192e055-6555-4c2a-af2a-e325b7e9df89, pages=92, markPos=FileWALPointer [idx=0, fileOff=972260, len=1963], walSegmentsCovered=[], markDuration=10ms, pagesWrite=8ms, fsync=1ms, total=26ms, avgWriteSpeed=14MB/s]
+[2026-11-18T09:50:24.986][INFO][db-checkpoint-thread-#71%power-demo%][Checkpointer] Checkpoint finished [cpId=fd622266-64da-4a6d-bcdb-214e5d1fa2c6, pages=266032, markPos=FileWALPointer [idx=58, fileOff=17540717, len=11738], walSegmentsCovered=[0 - 57], markDuration=375ms, pagesWrite=2336ms, fsync=352ms, total=3165ms, avgWriteSpeed=328MB/s]
+checkpointLockWait=0ms, checkpointListenersExecuteTime=3ms, checkpointLockHoldTime=5ms
+checkpointLockWait=0ms, checkpointListenersExecuteTime=5ms, checkpointLockHoldTime=8ms
+
+######## WAL+archive in RAM done ########
+2026-11-18T15:07:41Z
+
+######## RESTORE: WAL root back to the NVMe, tmpfs unmounted ########
+2026-11-18T15:07:41Z
+  line 485: '    host_wal_root: "/mnt/wal-ram/gridgain-demo"' -> '    host_wal_root: "/data2/gridgain-demo"'
+  WAL now on the nvme arm
