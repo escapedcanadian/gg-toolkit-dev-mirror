@@ -1,0 +1,394 @@
+
+######## CONFIG LEVERS -- 8 cores, persistence ON, backups 1, 24 in flight, bracketed ########
+2026-11-20T20:55:52Z
+
+######## ARM A1: shipped default (all four knobs absent) ########
+2026-11-20T20:55:52Z
+  lab state unchanged since the baseline
+
+######## ARM A1: settle ########
+2026-11-20T20:56:04Z
+  running nodes: 4/4
+
+######## ARM A1: the knobs that are actually live ########
+2026-11-20T20:57:17Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM A1: warm-up (DISCARDED) ########
+2026-11-20T20:57:22Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### LEV-A1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59223 ops/s | flight    23 | mean   0.381 ms | put  0.533 | get  0.230 | rtt  0.013 | srv 5.72/6.27/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,548,515  mean= 0.384  p50= 0.328  p90= 0.532  p99= 0.871  p99.9= 16.415  p99.99= 31.551  max=  68.543
+  => MEDIAN 59,223 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A1: 24 operations in flight (3 runs, median) ########
+2026-11-20T21:03:50Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-A1-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58678 ops/s | flight    22 | mean   0.385 ms | put  0.537 | get  0.233 | rtt  0.013 | srv 5.67/6.18/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,482,260  mean= 0.387  p50= 0.328  p90= 0.530  p99= 0.838  p99.9= 20.271  p99.99= 35.199  max=  61.215
+  run 2:     58694 ops/s | flight    20 | mean   0.385 ms | put  0.536 | get  0.233 | rtt  0.013 | srv 5.62/6.13/ | little  11% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,408,634  mean= 0.389  p50= 0.329  p90= 0.530  p99= 0.832  p99.9= 22.783  p99.99= 39.199  max=  96.703
+  run 3:     56539 ops/s | flight    22 | mean   0.386 ms | put  0.539 | get  0.234 | rtt  0.013 | srv 5.46/6.03/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,315,245  mean= 0.393  p50= 0.329  p90= 0.532  p99= 0.843  p99.9= 23.151  p99.99= 38.495  max=  66.687
+  => MEDIAN 58,678 ops/s  from 3 valid run(s), spread 4%
+
+######## ARM B1: checkpointPageBufferSize=2147483648 ########
+2026-11-20T21:22:48Z
+  lab state unchanged since the baseline
+  node-0: rset checkpointPageBufferSize=2147483648
+  node-1: rset checkpointPageBufferSize=2147483648
+  node-2: rset checkpointPageBufferSize=2147483648
+  node-3: rset checkpointPageBufferSize=2147483648
+
+######## ARM B1: settle ########
+2026-11-20T21:23:03Z
+  running nodes: 4/4
+
+######## ARM B1: the knobs that are actually live ########
+2026-11-20T21:24:16Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=2147483648
+  node-1: checkpointPageBufferSize=2147483648
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=2147483648
+  node-3: checkpointPageBufferSize=2147483648
+
+######## ARM B1: warm-up (DISCARDED) ########
+2026-11-20T21:24:21Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-B1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     54999 ops/s | flight    24 | mean   0.397 ms | put  0.556 | get  0.239 | rtt  0.013 | srv 5.57/6.14/ | little  10% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,301,901  mean= 0.393  p50= 0.324  p90= 0.524  p99= 0.852  p99.9= 26.271  p99.99= 41.631  max=  81.663
+  => MEDIAN 54,999 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM B1: 24 operations in flight (3 runs, median) ########
+2026-11-20T21:30:49Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-B1-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     54847 ops/s | flight    23 | mean   0.399 ms | put  0.557 | get  0.241 | rtt  0.012 | srv 5.42/6.00/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,208,969  mean= 0.398  p50= 0.324  p90= 0.524  p99= 0.846  p99.9= 30.399  p99.99= 47.199  max= 103.999
+  run 2:     56979 ops/s | flight    24 | mean   0.397 ms | put  0.553 | get  0.241 | rtt  0.013 | srv 5.42/5.88/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,091,944  mean= 0.402  p50= 0.325  p90= 0.526  p99= 0.838  p99.9= 32.927  p99.99= 51.743  max=  77.951
+  run 3:     54487 ops/s | flight    24 | mean   0.402 ms | put  0.560 | get  0.243 | rtt  0.013 | srv 5.26/5.76/ | little  10% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n=  9,977,344  mean= 0.407  p50= 0.326  p90= 0.526  p99= 0.844  p99.9= 35.391  p99.99= 55.103  max= 103.935
+  => MEDIAN 54,847 ops/s  from 3 valid run(s), spread 5%
+
+######## ARM A2: shipped default (all four knobs absent) ########
+2026-11-20T21:49:47Z
+  lab state unchanged since the baseline
+
+######## ARM A2: settle ########
+2026-11-20T21:49:59Z
+  running nodes: 4/4
+
+######## ARM A2: the knobs that are actually live ########
+2026-11-20T21:51:12Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM A2: warm-up (DISCARDED) ########
+2026-11-20T21:51:17Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-A2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57714 ops/s | flight    22 | mean   0.392 ms | put  0.547 | get  0.237 | rtt  0.013 | srv 5.54/6.11/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,397,309  mean= 0.391  p50= 0.324  p90= 0.524  p99= 0.842  p99.9= 24.703  p99.99= 40.575  max=  84.287
+  => MEDIAN 57,714 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A2: 24 operations in flight (3 runs, median) ########
+2026-11-20T21:57:44Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-A2-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57262 ops/s | flight    22 | mean   0.396 ms | put  0.552 | get  0.241 | rtt  0.013 | srv 5.54/5.98/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,272,702  mean= 0.395  p50= 0.325  p90= 0.525  p99= 0.840  p99.9= 25.199  p99.99= 45.567  max=  89.599
+  run 2:     55360 ops/s | flight    24 | mean   0.394 ms | put  0.550 | get  0.239 | rtt  0.013 | srv 5.59/6.06/ | little  10% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,161,673  mean= 0.399  p50= 0.326  p90= 0.525  p99= 0.820  p99.9= 25.679  p99.99= 48.479  max=  76.351
+  run 3:     57624 ops/s | flight    21 | mean   0.393 ms | put  0.547 | get  0.238 | rtt  0.013 | srv 5.55/5.89/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,150,283  mean= 0.400  p50= 0.326  p90= 0.526  p99= 0.832  p99.9= 25.887  p99.99= 48.031  max=  93.119
+  => MEDIAN 57,262 ops/s  from 3 valid run(s), spread 4%
+
+######## ARM B2: walMode=BACKGROUND ########
+2026-11-20T22:16:43Z
+  lab state unchanged since the baseline
+  node-0: set walMode=BACKGROUND
+  node-1: set walMode=BACKGROUND
+  node-2: set walMode=BACKGROUND
+  node-3: set walMode=BACKGROUND
+
+######## ARM B2: settle ########
+2026-11-20T22:16:58Z
+  running nodes: 4/4
+
+######## ARM B2: the knobs that are actually live ########
+2026-11-20T22:18:10Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=BACKGROUND
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=BACKGROUND
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=BACKGROUND
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=BACKGROUND
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM B2: warm-up (DISCARDED) ########
+2026-11-20T22:18:15Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-B2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     70728 ops/s | flight    22 | mean   0.315 ms | put  0.420 | get  0.210 | rtt  0.013 | srv 6.26/6.72/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,647,084  mean= 0.316  p50= 0.282  p90= 0.449  p99= 0.673  p99.9= 18.079  p99.99= 36.959  max=  67.455
+  => MEDIAN 70,728 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM B2: 24 operations in flight (3 runs, median) ########
+2026-11-20T22:24:43Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-B2-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     69819 ops/s | flight    21 | mean   0.320 ms | put  0.426 | get  0.213 | rtt  0.013 | srv 6.01/6.45/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,452,244  mean= 0.321  p50= 0.282  p90= 0.449  p99= 0.668  p99.9= 19.071  p99.99= 43.327  max=  58.751
+  run 2:     67453 ops/s | flight    24 | mean   0.319 ms | put  0.427 | get  0.212 | rtt  0.013 | srv 5.96/6.54/ | little  11% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,371,705  mean= 0.323  p50= 0.282  p90= 0.449  p99= 0.666  p99.9= 19.295  p99.99= 46.175  max=  59.039
+  run 3:     70132 ops/s | flight    24 | mean   0.318 ms | put  0.425 | get  0.211 | rtt  0.013 | srv 5.93/6.30/ | little   8% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,358,708  mean= 0.324  p50= 0.282  p90= 0.447  p99= 0.663  p99.9= 19.455  p99.99= 46.655  max=  61.599
+  => MEDIAN 69,819 ops/s  from 3 valid run(s), spread 4%
+
+######## ARM A3: shipped default (all four knobs absent) ########
+2026-11-20T22:43:43Z
+  lab state unchanged since the baseline
+
+######## ARM A3: settle ########
+2026-11-20T22:43:55Z
+  running nodes: 4/4
+
+######## ARM A3: the knobs that are actually live ########
+2026-11-20T22:45:08Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM A3: warm-up (DISCARDED) ########
+2026-11-20T22:45:13Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### LEV-A3-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58260 ops/s | flight    21 | mean   0.388 ms | put  0.541 | get  0.235 | rtt  0.013 | srv 5.54/6.03/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,372,069  mean= 0.392  p50= 0.324  p90= 0.524  p99= 0.852  p99.9= 24.015  p99.99= 41.343  max=  83.647
+  => MEDIAN 58,260 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A3: 24 operations in flight (3 runs, median) ########
+2026-11-20T22:51:41Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-A3-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57817 ops/s | flight    24 | mean   0.391 ms | put  0.545 | get  0.237 | rtt  0.013 | srv 5.49/5.97/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,313,593  mean= 0.393  p50= 0.324  p90= 0.522  p99= 0.827  p99.9= 25.135  p99.99= 45.631  max=  68.543
+  run 2:     57497 ops/s | flight    23 | mean   0.394 ms | put  0.549 | get  0.238 | rtt  0.012 | srv 5.43/5.96/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,178,201  mean= 0.399  p50= 0.325  p90= 0.525  p99= 0.835  p99.9= 24.735  p99.99= 49.887  max=  77.631
+  run 3:     55450 ops/s | flight    22 | mean   0.395 ms | put  0.551 | get  0.239 | rtt  0.013 | srv 5.34/5.95/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,148,171  mean= 0.400  p50= 0.326  p90= 0.525  p99= 0.822  p99.9= 26.175  p99.99= 51.423  max=  84.415
+  => MEDIAN 57,497 ops/s  from 3 valid run(s), spread 4%
+
+######## ARM B3: checkpointWriteOrder=RANDOM ########
+2026-11-20T23:10:39Z
+  lab state unchanged since the baseline
+  node-0: set checkpointWriteOrder=RANDOM
+  node-1: set checkpointWriteOrder=RANDOM
+  node-2: set checkpointWriteOrder=RANDOM
+  node-3: set checkpointWriteOrder=RANDOM
+
+######## ARM B3: settle ########
+2026-11-20T23:10:53Z
+  running nodes: 4/4
+
+######## ARM B3: the knobs that are actually live ########
+2026-11-20T23:12:06Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=RANDOM walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=RANDOM walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=RANDOM walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=RANDOM walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM B3: warm-up (DISCARDED) ########
+2026-11-20T23:12:11Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-B3-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     55352 ops/s | flight    23 | mean   0.395 ms | put  0.552 | get  0.238 | rtt  0.013 | srv 5.58/6.17/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,358,566  mean= 0.391  p50= 0.325  p90= 0.525  p99= 0.845  p99.9= 25.375  p99.99= 40.799  max=  76.735
+  => MEDIAN 55,352 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM B3: 24 operations in flight (3 runs, median) ########
+2026-11-20T23:18:39Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-B3-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     54624 ops/s | flight    23 | mean   0.401 ms | put  0.560 | get  0.242 | rtt  0.013 | srv 5.42/6.06/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,214,471  mean= 0.398  p50= 0.325  p90= 0.524  p99= 0.854  p99.9= 29.791  p99.99= 46.367  max=  86.143
+  run 2:     56981 ops/s | flight    23 | mean   0.397 ms | put  0.554 | get  0.241 | rtt  0.013 | srv 5.44/5.94/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,094,873  mean= 0.402  p50= 0.326  p90= 0.526  p99= 0.838  p99.9= 33.855  p99.99= 48.255  max=  70.463
+  run 3:     57295 ops/s | flight    23 | mean   0.395 ms | put  0.551 | get  0.238 | rtt  0.013 | srv 5.26/5.92/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,099,750  mean= 0.402  p50= 0.325  p90= 0.524  p99= 0.845  p99.9= 31.967  p99.99= 48.383  max=  90.751
+  => MEDIAN 56,981 ops/s  from 3 valid run(s), spread 5%
+
+######## ARM A4: shipped default (all four knobs absent) ########
+2026-11-20T23:37:36Z
+  lab state unchanged since the baseline
+
+######## ARM A4: settle ########
+2026-11-20T23:37:49Z
+  running nodes: 4/4
+
+######## ARM A4: the knobs that are actually live ########
+2026-11-20T23:39:01Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM A4: warm-up (DISCARDED) ########
+2026-11-20T23:39:06Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-A4-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57890 ops/s | flight    21 | mean   0.391 ms | put  0.547 | get  0.235 | rtt  0.013 | srv 5.58/6.21/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,389,226  mean= 0.390  p50= 0.324  p90= 0.524  p99= 0.845  p99.9= 24.751  p99.99= 41.407  max=  81.215
+  => MEDIAN 57,890 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A4: 24 operations in flight (3 runs, median) ########
+2026-11-20T23:45:34Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-A4-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57718 ops/s | flight    22 | mean   0.392 ms | put  0.546 | get  0.238 | rtt  0.013 | srv 5.49/6.11/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,325,776  mean= 0.393  p50= 0.323  p90= 0.522  p99= 0.834  p99.9= 25.103  p99.99= 45.855  max=  90.879
+  run 2:     55454 ops/s | flight    21 | mean   0.394 ms | put  0.551 | get  0.238 | rtt  0.013 | srv 5.59/6.01/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,226,432  mean= 0.397  p50= 0.325  p90= 0.523  p99= 0.821  p99.9= 25.743  p99.99= 49.983  max=  93.695
+  run 3:     57717 ops/s | flight    23 | mean   0.392 ms | put  0.546 | get  0.238 | rtt  0.013 | srv 5.47/5.94/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,171,685  mean= 0.400  p50= 0.325  p90= 0.524  p99= 0.821  p99.9= 25.679  p99.99= 51.615  max=  95.871
+  => MEDIAN 57,717 ops/s  from 3 valid run(s), spread 4%
+
+######## ARM B4: checkpointThreads=2 ########
+2026-11-21T00:04:32Z
+  lab state unchanged since the baseline
+  node-0: set checkpointThreads=2
+  node-1: set checkpointThreads=2
+  node-2: set checkpointThreads=2
+  node-3: set checkpointThreads=2
+
+######## ARM B4: settle ########
+2026-11-21T00:04:47Z
+  running nodes: 4/4
+
+######## ARM B4: the knobs that are actually live ########
+2026-11-21T00:06:00Z
+  node-0: checkpointThreads=2 checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=2 checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=2 checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=2 checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM B4: warm-up (DISCARDED) ########
+2026-11-21T00:06:04Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-B4-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58353 ops/s | flight    22 | mean   0.388 ms | put  0.540 | get  0.235 | rtt  0.013 | srv 5.66/6.22/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,443,983  mean= 0.389  p50= 0.325  p90= 0.524  p99= 0.832  p99.9= 24.623  p99.99= 40.831  max= 122.047
+  => MEDIAN 58,353 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM B4: 24 operations in flight (3 runs, median) ########
+2026-11-21T00:12:33Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-B4-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57550 ops/s | flight    21 | mean   0.393 ms | put  0.548 | get  0.238 | rtt  0.013 | srv 5.49/6.15/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,279,126  mean= 0.395  p50= 0.326  p90= 0.526  p99= 0.825  p99.9= 25.311  p99.99= 45.087  max=  68.863
+  run 2:     57102 ops/s | flight    23 | mean   0.396 ms | put  0.553 | get  0.240 | rtt  0.013 | srv 5.48/5.60/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,147,718  mean= 0.400  p50= 0.327  p90= 0.527  p99= 0.838  p99.9= 26.415  p99.99= 47.263  max=  94.591
+  run 3:     57933 ops/s | flight    23 | mean   0.391 ms | put  0.544 | get  0.237 | rtt  0.013 | srv 5.54/5.61/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,172,524  mean= 0.399  p50= 0.327  p90= 0.528  p99= 0.832  p99.9= 25.695  p99.99= 47.423  max=  86.719
+  => MEDIAN 57,550 ops/s  from 3 valid run(s), spread 1%
+
+######## ARM A5: shipped default (all four knobs absent) ########
+2026-11-21T00:31:30Z
+  lab state unchanged since the baseline
+
+######## ARM A5: settle ########
+2026-11-21T00:31:43Z
+  running nodes: 4/4
+
+######## ARM A5: the knobs that are actually live ########
+2026-11-21T00:32:55Z
+  node-0: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-1: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-0: checkpointPageBufferSize=<ABSENT>
+  node-1: checkpointPageBufferSize=<ABSENT>
+  node-2: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-3: checkpointThreads=<ABSENT> checkpointWriteOrder=<ABSENT> walMode=<ABSENT>
+  node-2: checkpointPageBufferSize=<ABSENT>
+  node-3: checkpointPageBufferSize=<ABSENT>
+
+######## ARM A5: warm-up (DISCARDED) ########
+2026-11-21T00:33:00Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### LEV-A5-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     55006 ops/s | flight    24 | mean   0.398 ms | put  0.555 | get  0.240 | rtt  0.013 | srv 5.51/5.72/ | little  10% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,305,636  mean= 0.393  p50= 0.324  p90= 0.525  p99= 0.859  p99.9= 24.639  p99.99= 40.959  max=  78.463
+  => MEDIAN 55,006 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A5: 24 operations in flight (3 runs, median) ########
+2026-11-21T00:39:28Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### LEV-A5-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     55254 ops/s | flight    23 | mean   0.396 ms | put  0.554 | get  0.238 | rtt  0.013 | srv 5.46/5.80/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,301,307  mean= 0.394  p50= 0.324  p90= 0.523  p99= 0.832  p99.9= 26.047  p99.99= 46.175  max=  75.327
+  run 2:     57446 ops/s | flight    23 | mean   0.394 ms | put  0.548 | get  0.239 | rtt  0.013 | srv 5.44/5.80/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,141,915  mean= 0.400  p50= 0.326  p90= 0.527  p99= 0.841  p99.9= 25.503  p99.99= 49.503  max=  90.815
+  run 3:     57421 ops/s | flight    23 | mean   0.394 ms | put  0.549 | get  0.239 | rtt  0.013 | srv 5.40/5.64/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,119,683  mean= 0.401  p50= 0.326  p90= 0.526  p99= 0.843  p99.9= 25.839  p99.99= 51.199  max=  82.879
+  => MEDIAN 57,421 ops/s  from 3 valid run(s), spread 4%
+
+######## restoring the shipped default on every knob and leaving it live ########
+2026-11-21T00:58:26Z
+
+######## config levers done (rc=0) ########
+2026-11-21T00:58:35Z
