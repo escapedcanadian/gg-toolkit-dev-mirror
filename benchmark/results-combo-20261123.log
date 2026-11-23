@@ -1,0 +1,212 @@
+
+######## vPMEM x BACKGROUND -- 8 cores, persistence ON, backups 1, 24 in flight ########
+2026-11-23T15:45:06Z
+
+######## PROVISION 129.40.56.124 ########
+2026-11-23T15:45:06Z
+    mounted: /dev/pmem0 xfs     1.9G rw,relatime,seclabel,attr2,dax=always,inode64,logbufs=8,logbsize=32k,noquota
+    xfs: bsize=65536
+    WAL in use: 1282 MiB; free on vPMEM: 1875 MiB
+
+######## PROVISION 129.40.56.120 ########
+2026-11-23T15:45:09Z
+    mounted: /dev/pmem0 xfs     1.9G rw,relatime,seclabel,attr2,dax=always,inode64,logbufs=8,logbsize=32k,noquota
+    xfs: bsize=65536
+    WAL in use: 1282 MiB; free on vPMEM: 1875 MiB
+
+######## RELOCATE WAL -> vPMEM on 129.40.56.124 ########
+2026-11-23T15:45:12Z
+    vpmem: /dev/pmem0      2.0G  1.4G  595M  71% /mnt/pmem
+  node-0: walPath /data2/gridgain-demo/power-demo/node-0/wal -> /mnt/pmem/node-0/wal
+  node-1: walPath /data2/gridgain-demo/power-demo/node-1/wal -> /mnt/pmem/node-1/wal
+
+######## RELOCATE WAL -> vPMEM on 129.40.56.120 ########
+2026-11-23T15:45:17Z
+    vpmem: /dev/pmem0      2.0G  1.4G  595M  71% /mnt/pmem
+  node-2: walPath /data2/gridgain-demo/power-demo/node-2/wal -> /mnt/pmem/node-2/wal
+  node-3: walPath /data2/gridgain-demo/power-demo/node-3/wal -> /mnt/pmem/node-3/wal
+
+######## ARM A: WAL on vPMEM, walMode=shipped default (LOG_ONLY) ########
+2026-11-23T15:45:22Z
+  lab state unchanged since the baseline
+
+######## ARM A: settle ########
+2026-11-23T15:45:34Z
+  running nodes: 4/4
+
+######## ARM A: what is actually live ########
+2026-11-23T15:46:46Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/mnt/pmem/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/mnt/pmem/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/mnt/pmem/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/mnt/pmem/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM A: warm-up (DISCARDED) ########
+2026-11-23T15:46:53Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### COMBO-A-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     64069 ops/s | flight    23 | mean   0.338 ms | put  0.465 | get  0.211 | rtt  0.013 | srv 6.34/6.94/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,838,601  mean= 0.339  p50= 0.328  p90= 0.527  p99= 0.792  p99.9=  9.439  p99.99= 23.663  max=  41.599
+  => MEDIAN 64,069 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A: 24 operations in flight (3 runs, median) ########
+2026-11-23T15:53:21Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-A-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     65583 ops/s | flight    19 | mean   0.342 ms | put  0.470 | get  0.214 | rtt  0.013 | srv 6.31/6.73/ | little  15% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,708,597  mean= 0.344  p50= 0.328  p90= 0.528  p99= 0.785  p99.9=  9.727  p99.99= 29.215  max=  39.871
+  run 2:     64754 ops/s | flight    23 | mean   0.347 ms | put  0.476 | get  0.217 | rtt  0.013 | srv 6.21/6.75/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,532,270  mean= 0.349  p50= 0.329  p90= 0.529  p99= 0.787  p99.9=  9.503  p99.99= 34.815  max=  45.663
+  run 3:     62255 ops/s | flight    23 | mean   0.349 ms | put  0.479 | get  0.219 | rtt  0.013 | srv 6.03/6.67/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,442,306  mean= 0.352  p50= 0.330  p90= 0.530  p99= 0.789  p99.9=  9.623  p99.99= 37.439  max=  49.791
+  => MEDIAN 64,754 ops/s  from 3 valid run(s), spread 5%
+
+######## ARM B: WAL on vPMEM, walMode=BACKGROUND ########
+2026-11-23T16:12:20Z
+  lab state unchanged since the baseline
+  node-0: set walMode=BACKGROUND
+  node-1: set walMode=BACKGROUND
+  node-2: set walMode=BACKGROUND
+  node-3: set walMode=BACKGROUND
+
+######## ARM B: settle ########
+2026-11-23T16:12:35Z
+  running nodes: 4/4
+
+######## ARM B: what is actually live ########
+2026-11-23T16:13:47Z
+  node-0: walMode=BACKGROUND
+  node-1: walMode=BACKGROUND
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/mnt/pmem/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/mnt/pmem/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=BACKGROUND
+  node-3: walMode=BACKGROUND
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/mnt/pmem/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/mnt/pmem/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM B: warm-up (DISCARDED) ########
+2026-11-23T16:13:54Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### COMBO-B-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     72080 ops/s | flight    22 | mean   0.309 ms | put  0.409 | get  0.208 | rtt  0.013 | srv 6.23/6.81/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,891,877  mean= 0.309  p50= 0.283  p90= 0.452  p99= 0.700  p99.9=  4.215  p99.99= 33.855  max=  51.103
+  => MEDIAN 72,080 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM B: 24 operations in flight (3 runs, median) ########
+2026-11-23T16:20:22Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-B-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     71915 ops/s | flight    23 | mean   0.309 ms | put  0.411 | get  0.208 | rtt  0.013 | srv 6.18/6.64/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,849,150  mean= 0.310  p50= 0.282  p90= 0.451  p99= 0.697  p99.9=  4.231  p99.99= 37.151  max=  60.351
+  run 2:     72041 ops/s | flight    23 | mean   0.309 ms | put  0.411 | get  0.207 | rtt  0.013 | srv 6.25/6.64/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,816,365  mean= 0.311  p50= 0.283  p90= 0.451  p99= 0.695  p99.9=  4.335  p99.99= 36.607  max=  57.663
+  run 3:     72507 ops/s | flight    23 | mean   0.307 ms | put  0.408 | get  0.206 | rtt  0.013 | srv 6.16/6.77/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,864,300  mean= 0.311  p50= 0.283  p90= 0.452  p99= 0.694  p99.9=  4.231  p99.99= 37.407  max=  57.375
+  => MEDIAN 72,041 ops/s  from 3 valid run(s), spread 1%
+
+######## ARM A2: WAL on vPMEM, walMode=shipped default (LOG_ONLY) ########
+2026-11-23T16:39:21Z
+  lab state unchanged since the baseline
+
+######## ARM A2: settle ########
+2026-11-23T16:39:33Z
+  running nodes: 4/4
+
+######## ARM A2: what is actually live ########
+2026-11-23T16:40:46Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/mnt/pmem/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/mnt/pmem/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/mnt/pmem/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/mnt/pmem/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM A2: warm-up (DISCARDED) ########
+2026-11-23T16:40:52Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### COMBO-A2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     62419 ops/s | flight    24 | mean   0.348 ms | put  0.477 | get  0.218 | rtt  0.013 | srv 6.10/6.68/ | little  11% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,541,768  mean= 0.349  p50= 0.324  p90= 0.521  p99= 0.781  p99.9=  9.695  p99.99= 37.503  max=  74.239
+  => MEDIAN 62,419 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM A2: 24 operations in flight (3 runs, median) ########
+2026-11-23T16:47:20Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-A2-c4-24  (ops=c4.yaml, 3 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60953 ops/s | flight    23 | mean   0.356 ms | put  0.490 | get  0.223 | rtt  0.013 | srv 6.02/6.50/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,325,210  mean= 0.356  p50= 0.325  p90= 0.523  p99= 0.779  p99.9=  9.975  p99.99= 44.703  max=  55.679
+  run 2:     63505 ops/s | flight    23 | mean   0.354 ms | put  0.485 | get  0.223 | rtt  0.013 | srv 6.03/6.59/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,276,879  mean= 0.358  p50= 0.326  p90= 0.522  p99= 0.774  p99.9=  9.823  p99.99= 48.479  max=  59.711
+  run 3:     60984 ops/s | flight    21 | mean   0.356 ms | put  0.488 | get  0.224 | rtt  0.013 | srv 5.95/6.40/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,229,540  mean= 0.359  p50= 0.326  p90= 0.523  p99= 0.778  p99.9= 11.575  p99.99= 48.351  max=  64.127
+  => MEDIAN 60,984 ops/s  from 3 valid run(s), spread 4%
+
+######## combination arms done (rc=0) ########
+2026-11-23T17:06:18Z
+
+######## CLEANUP: log mode back to the default, WAL back on NVMe, vPMEM unmounted ########
+2026-11-23T17:06:18Z
+  node-0: clear walMode
+  node-1: clear walMode
+    node-0 WAL restored to NVMe
+    node-1 WAL restored to NVMe
+  node-0: walPath /mnt/pmem/node-0/wal -> /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: walPath /mnt/pmem/node-1/wal -> /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: clear walMode
+  node-3: clear walMode
+    node-2 WAL restored to NVMe
+    node-3 WAL restored to NVMe
+  node-2: walPath /mnt/pmem/node-2/wal -> /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: walPath /mnt/pmem/node-3/wal -> /data2/gridgain-demo/power-demo/node-3/wal
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
