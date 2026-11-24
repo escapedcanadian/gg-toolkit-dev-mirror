@@ -1,0 +1,61 @@
+
+######## DRIFT -- 8 consecutive 900s runs of the UNCHANGED default, 12m window, nothing touched between ########
+2026-11-24T14:17:24Z
+  lab state unchanged since the baseline
+
+######## what is actually live ########
+2026-11-24T14:17:28Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+    archive: 1026 MiB, page store: 2725 MiB, free on /data: 741734 MiB
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+    archive: 1026 MiB, page store: 2698 MiB, free on /data: 741712 MiB
+
+######## the default, 8 runs x 900s back to back ########
+2026-11-24T14:17:34Z
+  [reset] cache destroyed; region holds 19% of pages (reused, not leaked)
+### DRIFT-default-c4-24  (ops=c4.yaml, 8 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57516 ops/s | flight    22 | mean   0.393 ms | put  0.550 | get  0.237 | rtt  0.013 | srv 5.61/6.13/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 41,452,966  mean= 0.393  p50= 0.324  p90= 0.523  p99= 0.828  p99.9= 24.831  p99.99= 44.831  max= 167.295
+  run 2:     55930 ops/s | flight    22 | mean   0.405 ms | put  0.566 | get  0.244 | rtt  0.013 | srv 5.54/5.87/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 40,459,846  mean= 0.403  p50= 0.325  p90= 0.524  p99= 0.832  p99.9= 25.039  p99.99= 56.383  max= 103.615
+  run 3:     54641 ops/s | flight    22 | mean   0.411 ms | put  0.574 | get  0.248 | rtt  0.013 | srv 5.38/5.69/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 39,744,056  mean= 0.410  p50= 0.325  p90= 0.525  p99= 0.928  p99.9= 25.615  p99.99= 68.415  max= 103.743
+  run 4:     55130 ops/s | flight    23 | mean   0.412 ms | put  0.575 | get  0.248 | rtt  0.013 | srv 5.37/5.93/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 39,780,681  mean= 0.410  p50= 0.325  p90= 0.524  p99= 0.829  p99.9= 25.295  p99.99= 83.455  max= 124.927
+  run 5:       nan ops/s | flight   nan | mean     nan ms | put    nan | get    nan | rtt    nan | srv nan/nan/ | little 999% | repl      nan | cp nan |    nanM rows DISCARD
+          -> COMBINED                   n= 21,583,655  mean= 0.415  p50= 0.326  p90= 0.525  p99= 0.846  p99.9= 25.999  p99.99= 95.871  max= 167.295
+  run 6: 'pilot-load-big' FAILED TO START — Execution failed for task ':dataGenerate'. > Data generator run '20261124T154412Z' failed to start (6 process(es) across vm03).   Reason: Script 'verify-unit-installed' failed on host 'vm03' (exit 255): stderr: kex_exchange_identification: read: Connection reset by peer   Connection reset by 129.40.56.115 port 22      Inspect the first instance with:      ssh <vm03> 'systemctl status gridgain-dat
+Execution failed for task ':dataGenerate'. > Data generator run '20261124T154553Z' failed to start (6 process(es) across vm03).   Reason: Script 'verify-unit-installed' failed on host 'vm03' (exit 255): stderr: kex_exchange_identification: read: Connection reset by peer   Connection reset by 129.40.56.115 port 22      Inspect the first instance with:      ssh <vm03> 'systemctl status gridgain-dat
+  run 6: DISCARDED — only 0 of 1 elements started
+  run 7:     37564 ops/s | flight    22 | mean   0.613 ms | put  0.867 | get  0.361 | rtt  0.014 | srv 6.30/7.32/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          (no percentiles: kafka.errors.KafkaTimeoutError: KafkaTimeoutError: Unable to)
+  ABORT: generators already running — every measurement would include their load:
+    129.40.56.115 gridgain-datagen-pilot-load-big@20261124T152258Z-i1.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261124T152258Z-i2.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261124T152258Z-i3.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261124T152258Z-i4.service
+129.40.56.115 gridgain-datagen-pilot-load-big@20261124T152258Z-i5.service
+  Recover with: for u in $(systemctl list-units 'gridgain-datagen-*' --state=active --no-legend --plain | awk '{print $1}'); do systemctl stop "$u"; done
+
+######## sizes after ########
+2026-11-24T16:05:10Z
+  129.40.56.124 archive: 15938 MiB, page store: 2735 MiB
+  129.40.56.120 archive: 15874 MiB, page store: 2704 MiB
+
+######## drift arm done (rc=0) ########
+2026-11-24T16:05:12Z
