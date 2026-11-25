@@ -1,0 +1,423 @@
+
+######## MEMORY-MAPPED WAL -- 8 cores, persistence ON, backups 1, 24 in flight, 900s runs over a 12m window ########
+2026-11-24T18:50:29Z
+
+######## PROVISION 129.40.56.124 ########
+2026-11-24T18:50:29Z
+    WAL in use on this machine: 1282 MiB
+    archive now: 1026 MiB, free on /data: 741734 MiB
+    vpmem: /dev/pmem0 xfs     1.9G rw,relatime,seclabel,attr2,dax=always,inode64,logbufs=8,logbsize=32k,noquota
+
+######## PROVISION 129.40.56.120 ########
+2026-11-24T18:50:32Z
+    WAL in use on this machine: 1282 MiB
+    archive now: 1026 MiB, free on /data: 741712 MiB
+    vpmem: /dev/pmem0 xfs     1.9G rw,relatime,seclabel,attr2,dax=always,inode64,logbufs=8,logbsize=32k,noquota
+
+######## ARM C1: NVMe log, LOG_ONLY, mmap off -- the familiar control -- 900s runs, 12m window ########
+2026-11-24T18:50:36Z
+  lab state unchanged since the baseline
+  node-0: IGNITE_WAL_MMAP already false
+  node-1: IGNITE_WAL_MMAP already false
+  node-2: IGNITE_WAL_MMAP already false
+  node-3: IGNITE_WAL_MMAP already false
+
+######## ARM C1: settle ########
+2026-11-24T18:50:50Z
+  running nodes: 4/4
+
+######## ARM C1: what is actually live ########
+2026-11-24T18:52:02Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM C1: warm-up (DISCARDED) ########
+2026-11-24T18:52:09Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### MMAP-C1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57101 ops/s | flight    24 | mean   0.382 ms | put  0.535 | get  0.230 | rtt  0.013 | srv 5.84/6.21/ | little  10% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,646,615  mean= 0.380  p50= 0.327  p90= 0.528  p99= 0.842  p99.9= 16.511  p99.99= 31.471  max=  81.023
+  => MEDIAN 57,101 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM C1: 24 operations in flight (3 runs x 900s, median) ########
+2026-11-24T18:58:37Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MMAP-C1-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58611 ops/s | flight    23 | mean   0.382 ms | put  0.534 | get  0.230 | rtt  0.013 | srv 5.76/6.29/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 42,448,007  mean= 0.383  p50= 0.329  p90= 0.531  p99= 0.839  p99.9= 17.887  p99.99= 35.711  max=  77.631
+  run 2:     58293 ops/s | flight    23 | mean   0.388 ms | put  0.543 | get  0.233 | rtt  0.013 | srv 5.66/6.23/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 42,182,138  mean= 0.386  p50= 0.328  p90= 0.530  p99= 0.833  p99.9= 17.439  p99.99= 45.247  max=  86.463
+  run 3:     58232 ops/s | flight    24 | mean   0.388 ms | put  0.543 | get  0.233 | rtt  0.013 | srv 5.51/6.07/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 41,752,651  mean= 0.390  p50= 0.328  p90= 0.529  p99= 0.832  p99.9= 18.063  p99.99= 60.063  max=  99.199
+  => MEDIAN 58,293 ops/s  from 3 valid run(s), spread 1%
+
+######## ARM M1: NVMe log, LOG_ONLY, mmap ON -- what GridGain actually ships -- 900s runs, 12m window ########
+2026-11-24T19:47:43Z
+  lab state unchanged since the baseline
+  node-0: IGNITE_WAL_MMAP false -> true
+  node-1: IGNITE_WAL_MMAP false -> true
+  node-2: IGNITE_WAL_MMAP false -> true
+  node-3: IGNITE_WAL_MMAP false -> true
+
+######## ARM M1: settle ########
+2026-11-24T19:47:57Z
+  running nodes: 4/4
+
+######## ARM M1: what is actually live ########
+2026-11-24T19:49:10Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=true
+  node-1: IGNITE_WAL_MMAP=true
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=true
+  node-3: IGNITE_WAL_MMAP=true
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM M1: warm-up (DISCARDED) ########
+2026-11-24T19:49:17Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### MMAP-M1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     70927 ops/s | flight    24 | mean   0.314 ms | put  0.419 | get  0.209 | rtt  0.013 | srv 6.26/6.60/ | little   8% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 12,681,755  mean= 0.315  p50= 0.282  p90= 0.448  p99= 0.647  p99.9= 18.687  p99.99= 38.527  max=  80.767
+  => MEDIAN 70,927 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM M1: 24 operations in flight (3 runs x 900s, median) ########
+2026-11-24T19:55:44Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MMAP-M1-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     68780 ops/s | flight    23 | mean   0.324 ms | put  0.434 | get  0.215 | rtt  0.013 | srv 6.10/6.43/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 49,467,012  mean= 0.325  p50= 0.283  p90= 0.448  p99= 0.645  p99.9= 19.023  p99.99= 51.135  max=  76.415
+  run 2:     66615 ops/s | flight    22 | mean   0.336 ms | put  0.450 | get  0.222 | rtt  0.013 | srv 5.91/6.26/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 48,139,073  mean= 0.334  p50= 0.283  p90= 0.448  p99= 0.645  p99.9= 19.487  p99.99= 66.367  max=  92.287
+  run 3:     64933 ops/s | flight    21 | mean   0.342 ms | put  0.459 | get  0.225 | rtt  0.013 | srv 5.59/6.06/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 47,102,484  mean= 0.342  p50= 0.283  p90= 0.448  p99= 0.646  p99.9= 20.911  p99.99= 80.831  max= 133.887
+  => MEDIAN 66,615 ops/s  from 3 valid run(s), spread 6%
+
+######## ARM V0: vPMEM log (DAX), LOG_ONLY, mmap off -- same-campaign comparator -- 900s runs, 12m window ########
+2026-11-24T20:44:50Z
+  lab state unchanged since the baseline
+
+######## MOVE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem on 129.40.56.124 ########
+2026-11-24T20:44:53Z
+    dest: /dev/pmem0      2.0G  1.4G  595M  71% /mnt/pmem
+  node-0: walPath /data2/gridgain-demo/power-demo/node-0/wal -> /mnt/pmem/node-0/wal
+  node-1: walPath /data2/gridgain-demo/power-demo/node-1/wal -> /mnt/pmem/node-1/wal
+
+######## MOVE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem on 129.40.56.120 ########
+2026-11-24T20:44:58Z
+    dest: /dev/pmem0      2.0G  1.4G  595M  71% /mnt/pmem
+  node-2: walPath /data2/gridgain-demo/power-demo/node-2/wal -> /mnt/pmem/node-2/wal
+  node-3: walPath /data2/gridgain-demo/power-demo/node-3/wal -> /mnt/pmem/node-3/wal
+  node-0: IGNITE_WAL_MMAP true -> false
+  node-1: IGNITE_WAL_MMAP true -> false
+  node-2: IGNITE_WAL_MMAP true -> false
+  node-3: IGNITE_WAL_MMAP true -> false
+
+######## ARM V0: settle ########
+2026-11-24T20:45:14Z
+  running nodes: 4/4
+
+######## ARM V0: what is actually live ########
+2026-11-24T20:46:26Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/mnt/pmem/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/mnt/pmem/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/mnt/pmem/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/mnt/pmem/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM V0: warm-up (DISCARDED) ########
+2026-11-24T20:46:36Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### MMAP-V0-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     64331 ops/s | flight    22 | mean   0.349 ms | put  0.480 | get  0.219 | rtt  0.013 | srv 6.24/6.65/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 11,525,761  mean= 0.349  p50= 0.324  p90= 0.521  p99= 0.783  p99.9=  9.823  p99.99= 37.599  max=  50.335
+  => MEDIAN 64,331 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM V0: 24 operations in flight (3 runs x 900s, median) ########
+2026-11-24T20:53:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MMAP-V0-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     63224 ops/s | flight    24 | mean   0.356 ms | put  0.489 | get  0.222 | rtt  0.013 | srv 6.00/6.51/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 45,471,339  mean= 0.356  p50= 0.325  p90= 0.520  p99= 0.771  p99.9=  9.959  p99.99= 49.055  max=  68.287
+  run 2:     61522 ops/s | flight    23 | mean   0.366 ms | put  0.505 | get  0.228 | rtt  0.013 | srv 5.83/6.39/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 44,499,470  mean= 0.364  p50= 0.325  p90= 0.521  p99= 0.773  p99.9= 12.727  p99.99= 63.807  max= 120.063
+  run 3:     59887 ops/s | flight    24 | mean   0.373 ms | put  0.514 | get  0.232 | rtt  0.013 | srv 5.61/6.25/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 43,478,071  mean= 0.373  p50= 0.326  p90= 0.522  p99= 0.776  p99.9= 17.983  p99.99= 79.807  max= 119.039
+  => MEDIAN 61,522 ops/s  from 3 valid run(s), spread 5%
+
+######## ARM P: vPMEM log (DAX), LOG_ONLY, mmap ON -- appends as stores -- 900s runs, 12m window ########
+2026-11-24T21:42:09Z
+  lab state unchanged since the baseline
+  node-0: IGNITE_WAL_MMAP false -> true
+  node-1: IGNITE_WAL_MMAP false -> true
+  node-2: IGNITE_WAL_MMAP false -> true
+  node-3: IGNITE_WAL_MMAP false -> true
+
+######## ARM P: settle ########
+2026-11-24T21:42:24Z
+  running nodes: 4/4
+
+######## ARM P: what is actually live ########
+2026-11-24T21:43:36Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=true
+  node-1: IGNITE_WAL_MMAP=true
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/mnt/pmem/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/mnt/pmem/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=true
+  node-3: IGNITE_WAL_MMAP=true
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/mnt/pmem/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/mnt/pmem/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM P: warm-up (DISCARDED) ########
+2026-11-24T21:43:45Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### MMAP-P-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     73839 ops/s | flight    19 | mean   0.301 ms | put  0.400 | get  0.203 | rtt  0.013 | srv 6.33/6.85/ | little  15% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,213,442  mean= 0.301  p50= 0.282  p90= 0.449  p99= 0.647  p99.9=  4.027  p99.99= 35.103  max=  51.519
+  => MEDIAN 73,839 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM P: 24 operations in flight (3 runs x 900s, median) ########
+2026-11-24T21:50:12Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MMAP-P-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     72404 ops/s | flight    23 | mean   0.307 ms | put  0.408 | get  0.206 | rtt  0.013 | srv 6.26/6.81/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 52,159,475  mean= 0.307  p50= 0.283  p90= 0.448  p99= 0.642  p99.9=  3.933  p99.99= 42.335  max=  80.319
+  run 2:     72558 ops/s | flight    23 | mean   0.306 ms | put  0.407 | get  0.206 | rtt  0.013 | srv 6.29/6.75/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 52,366,817  mean= 0.305  p50= 0.282  p90= 0.447  p99= 0.640  p99.9=  3.943  p99.99= 41.919  max= 102.655
+  run 3:     72085 ops/s | flight    21 | mean   0.305 ms | put  0.405 | get  0.205 | rtt  0.013 | srv 6.19/6.74/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 52,347,322  mean= 0.305  p50= 0.282  p90= 0.446  p99= 0.638  p99.9=  3.935  p99.99= 41.823  max=  60.639
+  => MEDIAN 72,404 ops/s  from 3 valid run(s), spread 1%
+
+######## ARM PB: vPMEM log (DAX), BACKGROUND, mmap ON -- does BACKGROUND still matter? -- 900s runs, 12m window ########
+2026-11-24T22:39:18Z
+  lab state unchanged since the baseline
+  node-0: set walMode=BACKGROUND
+  node-1: set walMode=BACKGROUND
+  node-0: IGNITE_WAL_MMAP already true
+  node-1: IGNITE_WAL_MMAP already true
+  node-2: set walMode=BACKGROUND
+  node-3: set walMode=BACKGROUND
+  node-2: IGNITE_WAL_MMAP already true
+  node-3: IGNITE_WAL_MMAP already true
+
+######## ARM PB: settle ########
+2026-11-24T22:39:35Z
+  running nodes: 4/4
+
+######## ARM PB: what is actually live ########
+2026-11-24T22:40:47Z
+  node-0: walMode=BACKGROUND
+  node-1: walMode=BACKGROUND
+  node-0: IGNITE_WAL_MMAP=true
+  node-1: IGNITE_WAL_MMAP=true
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/mnt/pmem/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/mnt/pmem/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=BACKGROUND
+  node-3: walMode=BACKGROUND
+  node-2: IGNITE_WAL_MMAP=true
+  node-3: IGNITE_WAL_MMAP=true
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/mnt/pmem/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/mnt/pmem/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM PB: warm-up (DISCARDED) ########
+2026-11-24T22:40:56Z
+  [reset] cache destroyed; region holds 21% of pages (reused, not leaked)
+### MMAP-PB-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     72753 ops/s | flight    18 | mean   0.306 ms | put  0.407 | get  0.204 | rtt  0.013 | srv 6.20/6.77/ | little  19% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,055,739  mean= 0.305  p50= 0.282  p90= 0.449  p99= 0.649  p99.9=  4.139  p99.99= 39.423  max=  52.991
+  => MEDIAN 72,753 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM PB: 24 operations in flight (3 runs x 900s, median) ########
+2026-11-24T22:47:24Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MMAP-PB-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     70687 ops/s | flight    23 | mean   0.315 ms | put  0.419 | get  0.211 | rtt  0.013 | srv 6.14/6.56/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 50,860,514  mean= 0.315  p50= 0.282  p90= 0.447  p99= 0.642  p99.9=  3.975  p99.99= 50.239  max=  91.839
+  run 2:     69493 ops/s | flight    21 | mean   0.321 ms | put  0.427 | get  0.215 | rtt  0.013 | srv 5.94/6.49/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 50,160,051  mean= 0.320  p50= 0.283  p90= 0.448  p99= 0.643  p99.9=  4.251  p99.99= 59.615  max=  81.855
+  run 3:     68294 ops/s | flight    22 | mean   0.324 ms | put  0.431 | get  0.216 | rtt  0.013 | srv 5.71/6.30/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 49,609,074  mean= 0.324  p50= 0.283  p90= 0.447  p99= 0.641  p99.9=  4.139  p99.99= 77.055  max= 126.975
+  => MEDIAN 69,493 ops/s  from 3 valid run(s), spread 3%
+
+######## ARM C2: NVMe log, LOG_ONLY, mmap off -- drift control -- 900s runs, 12m window ########
+2026-11-24T23:36:30Z
+  lab state unchanged since the baseline
+
+######## MOVE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo on 129.40.56.124 ########
+2026-11-24T23:36:33Z
+    dest: /dev/mapper/vg_nvme2-lv_data2  745G   14G  732G   2% /data2
+  node-0: walPath /mnt/pmem/node-0/wal -> /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: walPath /mnt/pmem/node-1/wal -> /data2/gridgain-demo/power-demo/node-1/wal
+
+######## MOVE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo on 129.40.56.120 ########
+2026-11-24T23:36:38Z
+    dest: /dev/mapper/vg_nvme2-lv_data2  745G   14G  732G   2% /data2
+  node-2: walPath /mnt/pmem/node-2/wal -> /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: walPath /mnt/pmem/node-3/wal -> /data2/gridgain-demo/power-demo/node-3/wal
+  node-0: IGNITE_WAL_MMAP true -> false
+  node-1: IGNITE_WAL_MMAP true -> false
+  node-2: IGNITE_WAL_MMAP true -> false
+  node-3: IGNITE_WAL_MMAP true -> false
+
+######## ARM C2: settle ########
+2026-11-24T23:36:53Z
+  running nodes: 4/4
+
+######## ARM C2: what is actually live ########
+2026-11-24T23:38:05Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## ARM C2: warm-up (DISCARDED) ########
+2026-11-24T23:38:12Z
+  [reset] cache destroyed; region holds 20% of pages (reused, not leaked)
+### MMAP-C2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58226 ops/s | flight    23 | mean   0.388 ms | put  0.541 | get  0.235 | rtt  0.013 | srv 5.69/6.06/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,403,942  mean= 0.390  p50= 0.324  p90= 0.522  p99= 0.825  p99.9= 26.575  p99.99= 41.535  max=  63.583
+  => MEDIAN 58,226 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM C2: 24 operations in flight (3 runs x 900s, median) ########
+2026-11-24T23:44:39Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### MMAP-C2-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     56583 ops/s | flight    24 | mean   0.400 ms | put  0.559 | get  0.242 | rtt  0.013 | srv 5.56/5.94/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 40,726,007  mean= 0.400  p50= 0.324  p90= 0.522  p99= 0.828  p99.9= 32.303  p99.99= 50.655  max=  97.599
+  run 2:     55690 ops/s | flight    21 | mean   0.407 ms | put  0.569 | get  0.246 | rtt  0.013 | srv 5.43/5.95/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 40,329,103  mean= 0.404  p50= 0.324  p90= 0.523  p99= 0.824  p99.9= 33.375  p99.99= 59.295  max= 107.263
+  run 3:     55280 ops/s | flight    22 | mean   0.410 ms | put  0.573 | get  0.248 | rtt  0.013 | srv 5.34/5.77/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 39,685,290  mean= 0.412  p50= 0.325  p90= 0.525  p99= 0.839  p99.9= 35.007  p99.99= 76.735  max= 116.735
+  => MEDIAN 55,690 ops/s  from 3 valid run(s), spread 2%
+
+######## memory-mapped WAL campaign done (rc=0) ########
+2026-11-25T00:33:44Z
+
+######## CLEANUP: log mode default, mmap back to the toolkit's false, WAL back on NVMe from /data2/gridgain-demo/power-demo, pmem released ########
+2026-11-25T00:33:44Z
+  node-0: clear walMode
+  node-1: clear walMode
+  node-0: IGNITE_WAL_MMAP already false
+  node-1: IGNITE_WAL_MMAP already false
+  node-0: walPath already /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: walPath already /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: clear walMode
+  node-3: clear walMode
+  node-2: IGNITE_WAL_MMAP already false
+  node-3: IGNITE_WAL_MMAP already false
+  node-2: walPath already /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: walPath already /data2/gridgain-demo/power-demo/node-3/wal
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false

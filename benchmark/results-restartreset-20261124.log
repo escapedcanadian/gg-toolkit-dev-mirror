@@ -1,0 +1,90 @@
+
+######## RESTART RESET -- is the p99.99 climb an uptime artifact? 3 x 900s on the untouched default ########
+2026-11-24T16:12:59Z
+  lab state unchanged since the baseline
+
+######## what is actually live (before the restart) ########
+2026-11-24T16:13:02Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## state carried INTO the restart (the archive is NOT cleared -- that is the point) ########
+2026-11-24T16:13:09Z
+  129.40.56.124 archive: 1025 MiB, page store: 2733 MiB, node-0 up since: Mon 2026-11-23 22:01:11 EST
+  129.40.56.120 archive: 1026 MiB, page store: 2706 MiB, node-0 up since: 
+
+######## restarting all 4 nodes -- no configuration change whatsoever ########
+2026-11-24T16:13:11Z
+  129.40.56.124: gridgain-power-demo-0 gridgain-power-demo-1 
+  129.40.56.120: gridgain-power-demo-2 gridgain-power-demo-3 
+
+######## settle ########
+2026-11-24T16:13:20Z
+  running nodes: 4/4
+
+######## what is actually live (after the restart) ########
+2026-11-24T16:14:32Z
+  node-0: walMode=<ABSENT>
+  node-1: walMode=<ABSENT>
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-0: storagePath=/data/gridgain-demo/power-demo/node-0/storage
+  node-0: walPath=/data2/gridgain-demo/power-demo/node-0/wal
+  node-0: walArchivePath=/data/gridgain-demo/power-demo/node-0/walarchive
+  node-1: storagePath=/data/gridgain-demo/power-demo/node-1/storage
+  node-1: walPath=/data2/gridgain-demo/power-demo/node-1/wal
+  node-1: walArchivePath=/data/gridgain-demo/power-demo/node-1/walarchive
+  node-2: walMode=<ABSENT>
+  node-3: walMode=<ABSENT>
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false
+  node-2: storagePath=/data/gridgain-demo/power-demo/node-2/storage
+  node-2: walPath=/data2/gridgain-demo/power-demo/node-2/wal
+  node-2: walArchivePath=/data/gridgain-demo/power-demo/node-2/walarchive
+  node-3: storagePath=/data/gridgain-demo/power-demo/node-3/storage
+  node-3: walPath=/data2/gridgain-demo/power-demo/node-3/wal
+  node-3: walArchivePath=/data/gridgain-demo/power-demo/node-3/walarchive
+
+######## state the runs START from ########
+2026-11-24T16:14:39Z
+  129.40.56.124 archive: 1025 MiB, page store: 2728 MiB, node-0 up since: Tue 2026-11-24 11:13:17 EST
+  129.40.56.120 archive: 1026 MiB, page store: 2702 MiB, node-0 up since: 
+
+######## 3 runs x 900s, 12m window -- compare run 1 against the drift arm's 44.83 ms p99.99 ########
+2026-11-24T16:14:41Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### RESTART-default-c4-24  (ops=c4.yaml, 3 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     59207 ops/s | flight    21 | mean   0.381 ms | put  0.533 | get  0.229 | rtt  0.013 | srv 5.96/6.38/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 42,564,770  mean= 0.382  p50= 0.330  p90= 0.532  p99= 0.830  p99.9= 18.015  p99.99= 33.247  max= 112.575
+  run 2:     57598 ops/s | flight    24 | mean   0.393 ms | put  0.550 | get  0.236 | rtt  0.013 | srv 5.67/6.11/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 41,669,828  mean= 0.390  p50= 0.331  p90= 0.533  p99= 0.840  p99.9= 19.839  p99.99= 42.367  max=  80.255
+  run 3:     57940 ops/s | flight    23 | mean   0.390 ms | put  0.545 | get  0.235 | rtt  0.013 | srv 5.48/6.01/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 41,622,132  mean= 0.391  p50= 0.330  p90= 0.532  p99= 0.831  p99.9= 20.047  p99.99= 45.119  max= 103.167
+  => MEDIAN 57,940 ops/s  from 3 valid run(s), spread 3%
+
+######## sizes after ########
+2026-11-24T17:03:44Z
+  129.40.56.124 archive: 6018 MiB, page store: 2740 MiB, node-0 up since: Tue 2026-11-24 11:13:17 EST
+  129.40.56.120 archive: 6018 MiB, page store: 2709 MiB, node-0 up since: 
+
+######## restart reset arm done ########
+2026-11-24T17:03:47Z
