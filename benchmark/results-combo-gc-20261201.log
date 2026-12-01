@@ -1,0 +1,358 @@
+
+######## DO THE WAL LEVER AND THE GC LEVER COMPOSE? ########
+2026-12-01T16:09:58Z
+  arm P  (mmap WAL on DAX)   p99.9 -> 4.00 ms,  p99.99 unmoved at 53.25
+  arm G8 (-Xgcthreads8)      p99.9 -> 15.44,    p99.99 39.46 -> 31.01, and +4.8% throughput
+
+  These act on different subsystems at different percentiles. If that is right they compose, and
+  P+G8 gives P's p99.9 with G8's p99.99 in one configuration -- the best tail this campaign can
+  reach, at arm P's durability cost and no more.
+
+  FALSIFIED IF: PG matches P (the GC lever does nothing once the WAL is out of the way, so the two
+  were acting on one mechanism by different routes), or PG is WORSE than either (mmap-on-DAX and 8
+  GC threads contend -- both touch page memory).
+
+  BRACKETED P, PG, P. p99.99 here drifts upward with uptime, so an unbracketed before/after would
+  credit the lever with the drift or be hidden by it.
+
+######## GATE ########
+2026-12-01T16:09:58Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  cluster: Cluster is active
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2721MiB pmem=0MiB up_since=Tue 2026-12-01 11:07:16 EST
+    129.40.56.120 archive=1026MiB store=2695MiB pmem=0MiB up_since=Tue 2026-12-01 11:07:17 EST
+
+######## ONE-TIME SETUP: WAL onto vPMEM, memory-mapping on, GC logging on ########
+2026-12-01T16:10:18Z
+
+######## STOP ALL FOUR NODES (clean shutdown -- the final checkpoint is what makes the WAL disposable) ########
+2026-12-01T16:10:18Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem (moved, never recreated) ########
+2026-12-01T16:10:42Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal, owner gridgain:gridgain:750
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal, owner gridgain:gridgain:750
+  node-2: moved 11 entries -> 11 at /mnt/pmem/node-2/wal, owner gridgain:gridgain:750
+  node-3: moved 11 entries -> 11 at /mnt/pmem/node-3/wal, owner gridgain:gridgain:750
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-01T16:10:49Z
+  node-0: value="/mnt/pmem/node-0/wal"  owner=gridgain:gridgain
+  node-1: value="/mnt/pmem/node-1/wal"  owner=gridgain:gridgain
+  node-2: value="/mnt/pmem/node-2/wal"  owner=gridgain:gridgain
+  node-3: value="/mnt/pmem/node-3/wal"  owner=gridgain:gridgain
+
+######## SET IGNITE_WAL_MMAP=true ########
+2026-12-01T16:10:56Z
+  node-0: IGNITE_WAL_MMAP=true
+  node-1: IGNITE_WAL_MMAP=true
+  node-2: IGNITE_WAL_MMAP=true
+  node-3: IGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING ########
+2026-12-01T16:11:02Z
+  node-0: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-0/gc.log
+  node-1: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-1/gc.log
+  node-2: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-2/gc.log
+  node-3: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-3/gc.log
+
+######## ARM P: vPMEM WAL + mmap ON + -Xgcthreads1 -- reproduce arm P -- the comparison point ########
+2026-12-01T16:11:08Z
+
+######## STOP ALL FOUR NODES (clean shutdown -- the final checkpoint is what makes the WAL disposable) ########
+2026-12-01T16:11:08Z
+Too few arguments.
+Too few arguments.
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET -Xgcthreads1 ########
+2026-12-01T16:11:32Z
+  node-0: -Xgcthreads1
+  node-1: -Xgcthreads1
+  node-2: -Xgcthreads1
+  node-3: -Xgcthreads1
+
+######## START ALL FOUR NODES ########
+2026-12-01T16:11:38Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY BY EFFECT: wal=/mnt/pmem mmap=true gcthreads=1 ########
+2026-12-01T16:12:15Z
+  4/4 nodes running
+  ok   node-0: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=8587B
+  ok   node-1: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=8587B
+  ok   node-2: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=8608B
+  ok   node-3: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=8609B
+  -- state: arm P, before warm-up
+    129.40.56.124 archive=1026MiB store=2721MiB pmem=1281MiB up_since=Tue 2026-12-01 11:11:39 EST
+    129.40.56.120 archive=1026MiB store=2695MiB pmem=1281MiB up_since=Tue 2026-12-01 11:11:40 EST
+
+######## BENCH COMBO-P-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T16:12:44Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### COMBO-P-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     74915 ops/s | flight    23 | mean   0.296 ms | put  0.394 | get  0.199 | rtt  0.013 | srv 6.59/7.15/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,386,178  mean= 0.297  p50= 0.287  p90= 0.456  p99= 0.660  p99.9=  4.061  p99.99= 25.503  max=  37.343
+  => MEDIAN 74,915 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH COMBO-P: 1 x 900s, 12m window ########
+2026-12-01T16:19:13Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-P  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     73669 ops/s | flight    22 | mean   0.301 ms | put  0.401 | get  0.202 | rtt  0.013 | srv 6.39/7.02/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 53,055,168  mean= 0.301  p50= 0.287  p90= 0.454  p99= 0.651  p99.9=  3.833  p99.99= 32.959  max=  61.311
+  => MEDIAN 73,669 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST P ########
+2026-12-01T16:35:46Z
+  P/gc-node-0.log   2682123 bytes
+  P/gc-node-1.log   2615382 bytes
+  P/gc-node-2.log   2728895 bytes
+  P/gc-node-3.log   2984144 bytes
+  -- state: arm P, after
+    129.40.56.124 archive=10370MiB store=2769MiB pmem=1281MiB up_since=Tue 2026-12-01 11:11:39 EST
+    129.40.56.120 archive=10306MiB store=2768MiB pmem=1281MiB up_since=Tue 2026-12-01 11:11:40 EST
+
+######## ARM PG: vPMEM WAL + mmap ON + -Xgcthreads8 -- the composition -- both levers at once ########
+2026-12-01T16:36:03Z
+
+######## STOP ALL FOUR NODES (clean shutdown -- the final checkpoint is what makes the WAL disposable) ########
+2026-12-01T16:36:03Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET -Xgcthreads8 ########
+2026-12-01T16:36:28Z
+  node-0: -Xgcthreads8
+  node-1: -Xgcthreads8
+  node-2: -Xgcthreads8
+  node-3: -Xgcthreads8
+
+######## START ALL FOUR NODES ########
+2026-12-01T16:36:34Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY BY EFFECT: wal=/mnt/pmem mmap=true gcthreads=8 ########
+2026-12-01T16:37:10Z
+  4/4 nodes running
+  ok   node-0: -DIGNITE_WAL_MMAP=true -Xgcthreads8  10 wal segments under /mnt/pmem  gc.log=180410B
+  ok   node-1: -DIGNITE_WAL_MMAP=true -Xgcthreads8  10 wal segments under /mnt/pmem  gc.log=183812B
+  ok   node-2: -DIGNITE_WAL_MMAP=true -Xgcthreads8  10 wal segments under /mnt/pmem  gc.log=177990B
+  ok   node-3: -DIGNITE_WAL_MMAP=true -Xgcthreads8  10 wal segments under /mnt/pmem  gc.log=184098B
+  -- state: arm PG, before warm-up
+    129.40.56.124 archive=1026MiB store=2761MiB pmem=1281MiB up_since=Tue 2026-12-01 11:36:34 EST
+    129.40.56.120 archive=1026MiB store=2734MiB pmem=1281MiB up_since=Tue 2026-12-01 11:36:36 EST
+
+######## BENCH COMBO-PG-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T16:37:39Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-PG-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     74318 ops/s | flight    22 | mean   0.288 ms | put  0.381 | get  0.195 | rtt  0.013 | srv 6.66/7.33/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,761,046  mean= 0.288  p50= 0.283  p90= 0.450  p99= 0.648  p99.9=  4.033  p99.99= 11.871  max=  19.375
+  => MEDIAN 74,318 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH COMBO-PG: 1 x 900s, 12m window ########
+2026-12-01T16:44:08Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-PG  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75596 ops/s | flight    23 | mean   0.290 ms | put  0.384 | get  0.196 | rtt  0.013 | srv 6.53/7.20/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 54,855,838  mean= 0.290  p50= 0.283  p90= 0.448  p99= 0.642  p99.9=  3.979  p99.99= 15.223  max=  37.119
+  => MEDIAN 75,596 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST PG ########
+2026-12-01T17:00:40Z
+  PG/gc-node-0.log   2931056 bytes
+  PG/gc-node-1.log   2872004 bytes
+  PG/gc-node-2.log   2976135 bytes
+  PG/gc-node-3.log   3250083 bytes
+  -- state: arm PG, after
+    129.40.56.124 archive=10626MiB store=2789MiB pmem=1281MiB up_since=Tue 2026-12-01 11:36:34 EST
+    129.40.56.120 archive=10562MiB store=2760MiB pmem=1281MiB up_since=Tue 2026-12-01 11:36:36 EST
+
+######## ARM Pb: vPMEM WAL + mmap ON + -Xgcthreads1 -- arm P again, closing the bracket ########
+2026-12-01T17:00:57Z
+
+######## STOP ALL FOUR NODES (clean shutdown -- the final checkpoint is what makes the WAL disposable) ########
+2026-12-01T17:00:57Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET -Xgcthreads1 ########
+2026-12-01T17:01:22Z
+  node-0: -Xgcthreads1
+  node-1: -Xgcthreads1
+  node-2: -Xgcthreads1
+  node-3: -Xgcthreads1
+
+######## START ALL FOUR NODES ########
+2026-12-01T17:01:28Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY BY EFFECT: wal=/mnt/pmem mmap=true gcthreads=1 ########
+2026-12-01T17:02:05Z
+  4/4 nodes running
+  ok   node-0: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=186776B
+  ok   node-1: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=186717B
+  ok   node-2: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=180373B
+  ok   node-3: -DIGNITE_WAL_MMAP=true -Xgcthreads1  10 wal segments under /mnt/pmem  gc.log=186812B
+  -- state: arm Pb, before warm-up
+    129.40.56.124 archive=1026MiB store=2765MiB pmem=1281MiB up_since=Tue 2026-12-01 12:01:29 EST
+    129.40.56.120 archive=1026MiB store=2745MiB pmem=1281MiB up_since=Tue 2026-12-01 12:01:30 EST
+
+######## BENCH COMBO-Pb-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T17:02:34Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-Pb-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     73711 ops/s | flight    19 | mean   0.301 ms | put  0.400 | get  0.203 | rtt  0.013 | srv 6.27/6.87/ | little  14% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,211,078  mean= 0.302  p50= 0.282  p90= 0.447  p99= 0.644  p99.9=  4.099  p99.99= 36.031  max=  51.999
+  => MEDIAN 73,711 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH COMBO-Pb: 1 x 900s, 12m window ########
+2026-12-01T17:09:02Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### COMBO-Pb  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     72129 ops/s | flight    22 | mean   0.308 ms | put  0.409 | get  0.207 | rtt  0.013 | srv 6.24/6.70/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 51,969,046  mean= 0.308  p50= 0.282  p90= 0.446  p99= 0.639  p99.9=  3.959  p99.99= 46.879  max=  72.191
+  => MEDIAN 72,129 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST Pb ########
+2026-12-01T17:25:34Z
+  Pb/gc-node-0.log   2808621 bytes
+  Pb/gc-node-1.log   2737234 bytes
+  Pb/gc-node-2.log   2843932 bytes
+  Pb/gc-node-3.log   3108584 bytes
+  -- state: arm Pb, after
+    129.40.56.124 archive=10114MiB store=2790MiB pmem=1281MiB up_since=Tue 2026-12-01 12:01:29 EST
+    129.40.56.120 archive=10050MiB store=2745MiB pmem=1281MiB up_since=Tue 2026-12-01 12:01:30 EST
+
+######## RESTORE -- WAL to NVMe, mmap off, -Xgcthreads1, GC logging off ########
+2026-12-01T17:25:51Z
+
+######## STOP ALL FOUR NODES (clean shutdown -- the final checkpoint is what makes the WAL disposable) ########
+2026-12-01T17:25:51Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+  live walPath is on vPMEM -- moving the WAL back
+
+######## MOVE THE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo (moved, never recreated) ########
+2026-12-01T17:26:17Z
+  node-0: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-0/wal, owner gridgain:gridgain:750
+  node-1: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-1/wal, owner gridgain:gridgain:750
+  node-2: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-2/wal, owner gridgain:gridgain:750
+  node-3: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-3/wal, owner gridgain:gridgain:750
+
+######## POINT THE WAL AT /data2/gridgain-demo/power-demo ########
+2026-12-01T17:26:23Z
+  node-0: value="/data2/gridgain-demo/power-demo/node-0/wal"  owner=gridgain:gridgain
+  node-1: value="/data2/gridgain-demo/power-demo/node-1/wal"  owner=gridgain:gridgain
+  node-2: value="/data2/gridgain-demo/power-demo/node-2/wal"  owner=gridgain:gridgain
+  node-3: value="/data2/gridgain-demo/power-demo/node-3/wal"  owner=gridgain:gridgain
+
+######## SET IGNITE_WAL_MMAP=false ########
+2026-12-01T17:26:29Z
+  node-0: IGNITE_WAL_MMAP=false
+  node-1: IGNITE_WAL_MMAP=false
+  node-2: IGNITE_WAL_MMAP=false
+  node-3: IGNITE_WAL_MMAP=false
+
+######## SET -Xgcthreads1 ########
+2026-12-01T17:26:36Z
+  node-0: -Xgcthreads1
+  node-1: -Xgcthreads1
+  node-2: -Xgcthreads1
+  node-3: -Xgcthreads1
+
+######## REVERT GC LOGGING ########
+2026-12-01T17:26:42Z
+  node-0: 0 remain
+  node-1: 0 remain
+  node-2: 0 remain
+  node-3: 0 remain
+
+######## START ALL FOUR NODES ########
+2026-12-01T17:26:48Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+  NOTE: /mnt/pmem is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it.
+
+######## DONE -- artefacts in ./combo-out ########
+2026-12-01T17:27:25Z
+P
+PG
+Pb
+
+./combo-out/P:
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./combo-out/PG:
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./combo-out/Pb:
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+########################################################################
+## ANALYSIS -- pauses inside each arm's measured window
+########################################################################
+================================================================================================
+STOP-THE-WORLD PAUSES INSIDE EACH ARM'S MEASURED WINDOW  (4 nodes pooled, 720 s)
+================================================================================================
+arm                               n    STW ms  %node     p50     p90     p99     max   >40
+P   (vPMEM+mmap, gcthreads1)   1953     42565  1.48%   22.62   32.93   45.40   52.93    75
+PG  (vPMEM+mmap, gcthreads8)   2020     25165  0.87%   12.45   14.80   17.64   18.60     0
+Pb  (vPMEM+mmap, gcthreads1)   1915     64849  2.25%   37.26   47.45   58.79   67.15   603
+
+================================================================================================
+BOTH HALVES OF THE PREDICTION, SIDE BY SIDE
+================================================================================================
+arm                           pause p50  pause p99    2x max  |    ops/s    p99.9   p99.99      max
+P   (vPMEM+mmap, gcthreads1)      22.62      45.40    105.86  |   73,669    3.833   32.959   61.311
+PG  (vPMEM+mmap, gcthreads8)      12.45      17.64     37.20  |   75,596    3.979   15.223   37.119
+Pb  (vPMEM+mmap, gcthreads1)      37.26      58.79    134.31  |   72,129    3.959   46.879   72.191
+
+------------------------------------------------------------------------------------------------
+DID THE BRACKET CLOSE?
+------------------------------------------------------------------------------------------------
+  p99.9   controls      3.833 and      3.959 (spread   3.3%)   G8      3.979  -> outside both
+  p99.99  controls     32.959 and     46.879 (spread  42.2%)   G8     15.223  -> outside both
+  ops/s   controls 73,669.000 and 72,129.000 (spread   2.1%)   G8 75,596.000  -> outside both
+
+  gc types seen (gc-start): scavenge=3828
