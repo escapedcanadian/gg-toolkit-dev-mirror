@@ -1,0 +1,287 @@
+
+######## DOES -Xgcthreads MOVE p99.99?  The first test of a NON-WAL lever. ########
+2026-11-30T23:07:00Z
+  The screening run established that the 40-75 ms events are JVM scavenge pauses, not the WAL:
+  in the measured window, pause p50 25.02 ms sat against p99.9 of 20.56, pause p99 45.50 against
+  p99.99 of 40.19, and TWICE the longest pause (99.80) against a measured max of 101.12 -- the
+  last being what FULL_SYNC predicts, since an operation waits for primary AND backup.
+
+  Every pause was a `scavenge`. Scavenges parallelise, and this cluster pins -Xgcthreads1 on a
+  machine with 8 physical cores and 63 otherwise idle logical CPUs.
+
+  PREDICTION: raising -Xgcthreads shortens the pauses, and p99.99 falls with them. If it does,
+  this is the first lever in the whole campaign to move p99.99, and it costs nothing in
+  durability -- unlike every WAL lever, which trades it.
+
+  FALSIFIED IF: pauses shorten and p99.99 does not follow (then the correspondence was a
+  coincidence and the mechanism is elsewhere), or pauses do not shorten at all (then OpenJ9
+  ignored the flag, which is why GC logging stays on for every arm).
+
+  BRACKETED A-B-A. Arm G1b repeats the control last. Two identical controls that disagree mean
+  the campaign measured the clock, not the lever -- which has happened here before.
+
+######## GATE ########
+2026-11-30T23:07:00Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  cluster: Cluster is active
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2721MiB up_since=Mon 2026-11-30 17:56:44 EST
+    129.40.56.120 archive=1026MiB store=2694MiB up_since=Mon 2026-11-30 17:56:46 EST
+
+######## ENABLE GC LOGGING ########
+2026-11-30T23:07:22Z
+  node-0: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-0/gc.log
+  node-1: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-1/gc.log
+  node-2: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-2/gc.log
+  node-3: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-3/gc.log
+
+######## ARM G1: -Xgcthreads1 -- the shipped configuration -- today's control ########
+2026-11-30T23:07:28Z
+
+######## SET -Xgcthreads1 ON ALL FOUR NODES ########
+2026-11-30T23:07:28Z
+  node-0: -Xgcthreads1
+  node-1: -Xgcthreads1
+  node-2: -Xgcthreads1
+  node-3: -Xgcthreads1
+
+######## RESTART ALL FOUR NODES ########
+2026-11-30T23:07:34Z
+  running nodes: 4/4  (0s)
+
+######## VERIFY GC LOGGING BY EFFECT (not by the flag being accepted) ########
+2026-11-30T23:08:09Z
+  ok   node-0: gc.log 8601 bytes
+  ok   node-1: gc.log 8586 bytes
+  ok   node-2: gc.log 8582 bytes
+  ok   node-3: gc.log 8633 bytes
+  -- state: arm G1, before warm-up
+    129.40.56.124 archive=1026MiB store=2721MiB up_since=Mon 2026-11-30 18:07:35 EST
+    129.40.56.120 archive=1026MiB store=2694MiB up_since=Mon 2026-11-30 18:07:36 EST
+
+######## BENCH GCT-G1-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-11-30T23:08:19Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### GCT-G1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58815 ops/s | flight    22 | mean   0.384 ms | put  0.538 | get  0.230 | rtt  0.013 | srv 5.75/6.19/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,534,592  mean= 0.384  p50= 0.328  p90= 0.531  p99= 0.856  p99.9= 17.743  p99.99= 33.503  max=  72.895
+  => MEDIAN 58,815 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH GCT-G1: 1 x 900s, 12m window ########
+2026-11-30T23:14:47Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCT-G1  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     57969 ops/s | flight    22 | mean   0.390 ms | put  0.546 | get  0.234 | rtt  0.013 | srv 5.66/6.09/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 41,720,211  mean= 0.390  p50= 0.329  p90= 0.530  p99= 0.841  p99.9= 23.103  p99.99= 39.455  max=  91.519
+  => MEDIAN 57,969 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST G1 ########
+2026-11-30T23:31:19Z
+  G1/gc-node-0.log   2218365 bytes
+  G1/gc-node-1.log   2173968 bytes
+  G1/gc-node-2.log   2251456 bytes
+  G1/gc-node-3.log   2464394 bytes
+  -- state: arm G1, after
+    129.40.56.124 archive=8450MiB store=2754MiB up_since=Mon 2026-11-30 18:07:35 EST
+    129.40.56.120 archive=8322MiB store=2732MiB up_since=Mon 2026-11-30 18:07:36 EST
+
+######## ARM G8: -Xgcthreads8 -- one GC thread per physical core ########
+2026-11-30T23:31:36Z
+
+######## SET -Xgcthreads8 ON ALL FOUR NODES ########
+2026-11-30T23:31:36Z
+  node-0: -Xgcthreads8
+  node-1: -Xgcthreads8
+  node-2: -Xgcthreads8
+  node-3: -Xgcthreads8
+
+######## RESTART ALL FOUR NODES ########
+2026-11-30T23:31:43Z
+  running nodes: 4/4  (0s)
+
+######## VERIFY GC LOGGING BY EFFECT (not by the flag being accepted) ########
+2026-11-30T23:32:17Z
+  ok   node-0: gc.log 150066 bytes
+  ok   node-1: gc.log 150006 bytes
+  ok   node-2: gc.log 147847 bytes
+  ok   node-3: gc.log 149945 bytes
+  -- state: arm G8, before warm-up
+    129.40.56.124 archive=1026MiB store=2734MiB up_since=Mon 2026-11-30 18:31:44 EST
+    129.40.56.120 archive=1026MiB store=2711MiB up_since=Mon 2026-11-30 18:31:45 EST
+
+######## BENCH GCT-G8-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-11-30T23:32:28Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCT-G8-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     61090 ops/s | flight    23 | mean   0.369 ms | put  0.516 | get  0.223 | rtt  0.013 | srv 5.85/6.35/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,883,281  mean= 0.372  p50= 0.323  p90= 0.522  p99= 0.830  p99.9= 15.087  p99.99= 31.359  max=  66.239
+  => MEDIAN 61,090 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH GCT-G8: 1 x 900s, 12m window ########
+2026-11-30T23:38:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCT-G8  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60749 ops/s | flight    23 | mean   0.371 ms | put  0.518 | get  0.224 | rtt  0.013 | srv 5.88/6.44/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 43,734,115  mean= 0.371  p50= 0.324  p90= 0.521  p99= 0.810  p99.9= 15.439  p99.99= 31.007  max=  96.831
+  => MEDIAN 60,749 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST G8 ########
+2026-11-30T23:55:28Z
+  G8/gc-node-0.log   2442458 bytes
+  G8/gc-node-1.log   2404137 bytes
+  G8/gc-node-2.log   2480305 bytes
+  G8/gc-node-3.log   2706742 bytes
+  -- state: arm G8, after
+    129.40.56.124 archive=8834MiB store=2762MiB up_since=Mon 2026-11-30 18:31:44 EST
+    129.40.56.120 archive=8706MiB store=2715MiB up_since=Mon 2026-11-30 18:31:45 EST
+
+######## ARM G1b: -Xgcthreads1 -- the control again, closing the bracket ########
+2026-11-30T23:55:46Z
+
+######## SET -Xgcthreads1 ON ALL FOUR NODES ########
+2026-11-30T23:55:46Z
+  node-0: -Xgcthreads1
+  node-1: -Xgcthreads1
+  node-2: -Xgcthreads1
+  node-3: -Xgcthreads1
+
+######## RESTART ALL FOUR NODES ########
+2026-11-30T23:55:52Z
+  running nodes: 4/4  (0s)
+
+######## VERIFY GC LOGGING BY EFFECT (not by the flag being accepted) ########
+2026-11-30T23:56:26Z
+  ok   node-0: gc.log 152733 bytes
+  ok   node-1: gc.log 152699 bytes
+  ok   node-2: gc.log 150305 bytes
+  ok   node-3: gc.log 159283 bytes
+  -- state: arm G1b, before warm-up
+    129.40.56.124 archive=1026MiB store=2742MiB up_since=Mon 2026-11-30 18:55:53 EST
+    129.40.56.120 archive=1026MiB store=2710MiB up_since=Mon 2026-11-30 18:55:54 EST
+
+######## BENCH GCT-G1b-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-11-30T23:56:37Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCT-G1b-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     55649 ops/s | flight    21 | mean   0.387 ms | put  0.540 | get  0.233 | rtt  0.013 | srv 5.57/6.15/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,397,877  mean= 0.390  p50= 0.324  p90= 0.523  p99= 0.854  p99.9= 24.495  p99.99= 39.999  max=  66.239
+  => MEDIAN 55,649 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH GCT-G1b: 1 x 900s, 12m window ########
+2026-12-01T00:03:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCT-G1b  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     56600 ops/s | flight    21 | mean   0.396 ms | put  0.556 | get  0.240 | rtt  0.013 | srv 5.58/6.05/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 40,964,139  mean= 0.397  p50= 0.324  p90= 0.522  p99= 0.823  p99.9= 26.111  p99.99= 49.599  max=  97.855
+  => MEDIAN 56,600 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST G1b ########
+2026-12-01T00:19:36Z
+  G1b/gc-node-0.log   2325032 bytes
+  G1b/gc-node-1.log   2272576 bytes
+  G1b/gc-node-2.log   2355283 bytes
+  G1b/gc-node-3.log   2563625 bytes
+  -- state: arm G1b, after
+    129.40.56.124 archive=8258MiB store=2763MiB up_since=Mon 2026-11-30 18:55:53 EST
+    129.40.56.120 archive=8194MiB store=2731MiB up_since=Mon 2026-11-30 18:55:54 EST
+
+######## RESTORE ########
+2026-12-01T00:19:52Z
+
+######## SET -Xgcthreads1 ON ALL FOUR NODES ########
+2026-12-01T00:19:52Z
+  node-0: -Xgcthreads1
+  node-1: -Xgcthreads1
+  node-2: -Xgcthreads1
+  node-3: -Xgcthreads1
+
+######## REVERT GC LOGGING ########
+2026-12-01T00:19:59Z
+  node-0: 0 verbosegclog option(s) remain
+  node-1: 0 verbosegclog option(s) remain
+  node-2: 0 verbosegclog option(s) remain
+  node-3: 0 verbosegclog option(s) remain
+
+######## RESTART ALL FOUR NODES ########
+2026-12-01T00:20:05Z
+  running nodes: 4/4  (0s)
+
+######## DONE -- artefacts in ./gcscreen-out ########
+2026-12-01T00:20:39Z
+G1
+G1b
+G8
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcscreen-out/G1:
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcscreen-out/G1b:
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcscreen-out/G8:
+cp-node-0.txt
+cp-node-1.txt
+cp-node-2.txt
+cp-node-3.txt
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+
+########################################################################
+## ANALYSIS -- pauses inside each arm's measured window (gcarms.py)
+########################################################################
+================================================================================================
+STOP-THE-WORLD PAUSES INSIDE EACH ARM'S MEASURED WINDOW  (4 nodes pooled, 720 s)
+================================================================================================
+arm                               n    STW ms  %node     p50     p90     p99     max   >40
+G1  (gcthreads1, control)      1615     40001  1.39%   24.92   35.35   43.91   50.76    71
+G8  (gcthreads8)               1690     16636  0.58%    9.20   14.24   17.44   18.90     0
+G1b (gcthreads1, control)      1589     59185  2.06%   37.88   48.50   57.51   64.77   561
+
+================================================================================================
+BOTH HALVES OF THE PREDICTION, SIDE BY SIDE
+================================================================================================
+arm                           pause p50  pause p99    2x max  |    ops/s    p99.9   p99.99      max
+G1  (gcthreads1, control)         24.92      43.91    101.52  |   57,969   23.103   39.455   91.519
+G8  (gcthreads8)                   9.20      17.44     37.80  |   60,749   15.439   31.007   96.831
+G1b (gcthreads1, control)         37.88      57.51    129.54  |   56,600   26.111   49.599   97.855
+
+------------------------------------------------------------------------------------------------
+DID THE BRACKET CLOSE?
+------------------------------------------------------------------------------------------------
+  p99.9   controls     23.103 and     26.111 (spread  13.0%)   G8     15.439  -> outside both
+  p99.99  controls     39.455 and     49.599 (spread  25.7%)   G8     31.007  -> outside both
+  ops/s   controls 57,969.000 and 56,600.000 (spread   2.4%)   G8 60,749.000  -> outside both
+
+  gc types seen (gc-start): scavenge=3189

@@ -1,0 +1,125 @@
+
+######## GC AND CHECKPOINT SCREENING -- what produces the 40-75 ms events ########
+2026-11-30T22:32:07Z
+  control configuration: NVMe WAL, LOG_ONLY, mmap off, 24 in flight, 1 KB values, 50/50
+
+######## GATE ########
+2026-11-30T22:32:07Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  cluster: Cluster is active
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2MiB up_since=Mon 2026-11-30 16:38:39 EST
+    129.40.56.120 archive=1026MiB store=2MiB up_since=Mon 2026-11-30 16:38:40 EST
+
+######## ENABLE GC LOGGING ########
+2026-11-30T22:32:29Z
+  node-0: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-0/gc.log
+  node-1: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-1/gc.log
+  node-2: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-2/gc.log
+  node-3: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-3/gc.log
+
+######## RESTART ALL FOUR NODES ########
+2026-11-30T22:32:35Z
+  running nodes: 4/4  (0s)
+
+######## VERIFY GC LOGGING BY EFFECT (not by the flag being accepted) ########
+2026-11-30T22:33:09Z
+  ok   node-0: gc.log 5339 bytes
+  ok   node-1: gc.log 5339 bytes
+  ok   node-2: gc.log 5339 bytes
+  ok   node-3: gc.log 5339 bytes
+  -- state: after restart, before warm-up
+    129.40.56.124 archive=1026MiB store=2MiB up_since=Mon 2026-11-30 17:32:36 EST
+    129.40.56.120 archive=1026MiB store=2MiB up_since=Mon 2026-11-30 17:32:37 EST
+
+######## BENCH GCSCREEN-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-11-30T22:33:20Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### GCSCREEN-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     60323 ops/s | flight    21 | mean   0.374 ms | put  0.521 | get  0.226 | rtt  0.013 | srv 5.84/6.14/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 10,628,886  mean= 0.381  p50= 0.325  p90= 0.525  p99= 0.842  p99.9= 17.119  p99.99= 31.279  max=  74.239
+  => MEDIAN 60,323 ops/s  from 1 valid run(s), spread 0%
+
+######## BENCH GCSCREEN: 1 x 900s, 12m window ########
+2026-11-30T22:39:47Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCSCREEN  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     58636 ops/s | flight    22 | mean   0.385 ms | put  0.539 | get  0.232 | rtt  0.013 | srv 5.66/6.11/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 42,153,493  mean= 0.386  p50= 0.326  p90= 0.525  p99= 0.829  p99.9= 20.559  p99.99= 40.191  max= 101.119
+  => MEDIAN 58,636 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST ########
+2026-11-30T22:56:21Z
+  gc-node-0.log   2233154 bytes
+  cp-node-0.txt        10 checkpoints
+  gc-node-1.log   2187413 bytes
+  cp-node-1.txt        10 checkpoints
+  gc-node-2.log   2269258 bytes
+  cp-node-2.txt        10 checkpoints
+  gc-node-3.log   2481051 bytes
+  cp-node-3.txt        10 checkpoints
+  -- state: after the measured run
+    129.40.56.124 archive=8578MiB store=2749MiB up_since=Mon 2026-11-30 17:32:36 EST
+    129.40.56.120 archive=8514MiB store=2747MiB up_since=Mon 2026-11-30 17:32:37 EST
+
+######## REVERT GC LOGGING ########
+2026-11-30T22:56:37Z
+  node-0: 0 verbosegclog option(s) remain
+  node-1: 0 verbosegclog option(s) remain
+  node-2: 0 verbosegclog option(s) remain
+  node-3: 0 verbosegclog option(s) remain
+
+######## RESTART ALL FOUR NODES ########
+2026-11-30T22:56:43Z
+  running nodes: 4/4  (0s)
+
+######## DONE -- artefacts in ./gcscreen-out ########
+2026-11-30T22:57:18Z
+total 25120
+drwxr-xr-x@ 10 davidbrown  wheel      320 Nov 30 13:29 .
+drwx------@  9 davidbrown  wheel      288 Nov 30 14:31 ..
+-rw-r--r--@  1 davidbrown  wheel     3467 Nov 30 14:56 cp-node-0.txt
+-rw-r--r--@  1 davidbrown  wheel     3469 Nov 30 14:56 cp-node-1.txt
+-rw-r--r--@  1 davidbrown  wheel     3471 Nov 30 14:56 cp-node-2.txt
+-rw-r--r--@  1 davidbrown  wheel     3470 Nov 30 14:56 cp-node-3.txt
+-rw-r--r--@  1 davidbrown  wheel  2233154 Nov 30 14:56 gc-node-0.log
+-rw-r--r--@  1 davidbrown  wheel  2187413 Nov 30 14:56 gc-node-1.log
+-rw-r--r--@  1 davidbrown  wheel  2269258 Nov 30 14:56 gc-node-2.log
+-rw-r--r--@  1 davidbrown  wheel  2481051 Nov 30 14:56 gc-node-3.log
+
+########################################################################
+## ANALYSIS -- pauses bucketed by campaign phase (gcwindow.py)
+########################################################################
+parsed 2911 pauses; 156 fell outside every phase boundary
+==============================================================================
+STOP-THE-WORLD PAUSES BY PHASE  (all four nodes pooled)
+==============================================================================
+phase        secs      n    STW ms  % wall     p50     p99     max    >20   >40
+settle         44      0         0   0.00%        --      --      --
+warm-up       387    773     14817   0.96%   17.07   37.39   75.15    262     8
+run lead      200    350      7493   0.94%   21.98   40.39   46.57    224     6
+WINDOW        720   1632     37910   1.32%   25.02   45.50   49.90    984    82
+
+==============================================================================
+DOES GC EXPLAIN THE MEASURED TAIL?
+==============================================================================
+  measured in this window: p99.9 20.559 ms, p99.99 40.191 ms, max 101.119 ms, n=42,153,493
+  pauses in window: 1632, total 37,910 ms, occupancy 1.316% of node-time
+  longest pause in window: 49.90 ms   p50 25.02   p99 45.50 ms
+  pauses > 40 ms in window: 82
+
+  lower bound: ~5.5 ops/pause -> 8,976 ops = 0.0213% = everything above p99.979
+  upper bound: ~22.0 ops/pause -> 35,904 ops = 0.0852% = everything above p99.915
+
+  CORRESPONDENCES WITH THE MEASURED DISTRIBUTION:
+    pause p50  25.02 ms   vs measured p99.9  20.559 ms
+    pause p99  45.50 ms   vs measured p99.99 40.191 ms
+    2 x pause max  99.80 ms vs measured max    101.119 ms
+    -- the last one matters: at backups:1 with FULL_SYNC an operation waits for the
+       primary AND the backup, so meeting a pause on both is the worst case, and twice
+       the longest pause lands within 1.3% of the measured maximum.
