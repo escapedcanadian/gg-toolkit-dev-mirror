@@ -9,12 +9,22 @@
 # regions incrementally, to a pause TARGET -- so it is the first thing tried that could remove the
 # uptime climb rather than tune around it.
 #
-# ⚠️ THE DEFAULT THREAD COUNT IS A TRAP, AND IT GETS ITS OWN ARM. HotSpot sizes its collector off
-# LOGICAL CPUs: on these LPARs it picks ParallelGCThreads=43 and ConcGCThreads=11 for 8 PHYSICAL
-# cores. Every campaign on this lab has found thread pools want physical cores -- the striped pool
-# lost 8x when oversubscribed, and OpenJ9 at 16 GC threads on 8 cores tripled its stall for no gain.
-# Measuring only the default would slander G1; measuring only the tuned one would hide what a user
-# actually gets by switching JVM. Both are measured.
+# ⚠️ THE DEFAULT THREAD COUNT GETS ITS OWN ARM -- BUT IT IS NOT THE NUMBER THIS FILE FIRST CLAIMED.
+# HotSpot sizes its collector off LOGICAL CPUs, and a bare `java` on these LPARs does pick
+# ParallelGCThreads=43, ConcGCThreads=11 from 64 logical CPUs. The NODES do not see 64. Each node
+# unit is pinned (systemd CPUAffinity: node-0 to 0-15, node-1 to 16-31, and so on), so its JVM sees
+# 16 logical CPUs -- 2 physical cores -- and picks ParallelGCThreads=13, 3 marking threads. Measured
+# off the running node, not computed: "Using 13 workers of 13 for evacuation".
+#
+# So the default is 13 against 2 physical cores, not 43 against 8, and the gap to a tuned 8 is 1.6x
+# rather than 5.4x. Every campaign on this lab has found thread pools want physical cores -- the
+# striped pool lost 8x when oversubscribed, and OpenJ9 at 16 GC threads tripled its stall for no
+# gain -- but at 13-vs-8 that effect has far less room to show. Both are still measured: the default
+# is what a user actually gets by switching JVM, and the tuned one is the fair comparison.
+#
+# ⚠️ THE AFFINITY ALSO SETS THE SCALE OF EVERY OTHER NUMBER HERE. Per NODE there are 2 physical
+# cores, so the OJ9 reference's -Xgcthreads8 is 8 collector threads on 2 cores, and ZGC's concurrent
+# tracing gets 2 cores to keep up with 318 MiB/s of allocation. Reason per node, never per machine.
 #
 # ⚠️ VERIFY BY EFFECT, AND THE TWO VMs FAIL IN OPPOSITE WAYS. HotSpot REFUSES to start on OpenJ9's
 # -Xgcthreads1 (loud, safe). OpenJ9 ACCEPTS -XX:+UseG1GC and silently ignores it (quiet, and it
@@ -474,11 +484,13 @@ cat <<'EOF'
   THE REFERENCE is the best configuration this lab has measured: 4 GiB heap, 1 GiB nursery, 8
   collector threads, on a vPMEM DAX log with memory-mapping on -- 77,076 ops/s, p99.9 ~1.5 ms.
 
-  ⚠️ THE DEFAULT THREAD COUNT GETS ITS OWN ARM. HotSpot sizes its collector off LOGICAL CPUs and
-  picks ParallelGCThreads=43, ConcGCThreads=11 for 8 PHYSICAL cores. Every campaign here has found
-  thread pools want physical cores: the striped pool lost 8x oversubscribed, and OpenJ9 at 16 GC
-  threads on 8 cores tripled its stall for nothing. Measuring only the default would slander G1;
-  measuring only the tuned one would hide what a user actually gets by switching JVM.
+  ⚠️ EACH NODE IS PINNED TO 2 PHYSICAL CORES, AND THAT SETS EVERY THREAD NUMBER BELOW. The node
+  units carry a systemd CPUAffinity of 16 logical CPUs each (node-0 0-15, node-1 16-31, ...), so a
+  node's JVM sees 16 CPUs, not the machine's 64. HotSpot sizes its collector off what it sees and
+  picks ParallelGCThreads=13 with 3 marking threads -- measured on the running node, not computed.
+  A bare `java` on the same host does report 43/11; the nodes never get that. The default arm is
+  therefore 13 workers against 2 cores, and the gap to a tuned 8 is 1.6x, not 5.4x. The default is
+  still worth an arm, because it is what a user actually gets by switching JVM.
 
   WHY NOT G1 ALONE. The evidence says our problem is PAUSE DURATION, not GC throughput:
   throughput varies only 3% (75.5k-78.0k) across every GC setting ever tried here, and p50/p90/p99
@@ -493,13 +505,25 @@ cat <<'EOF'
   ⚠️ THE NUMBER THAT DECIDES ZGC: 318 MiB/s of allocation per node, derived two independent ways
   from the long-run campaign (512m and 1g nursery arms agree to 0.1%). A 4 GiB heap fills every
   12.9 s at that rate. ZGC on JDK 17 is NON-GENERATIONAL, so it must trace the whole heap each
-  cycle to keep up -- on 8 physical cores that are already the bottleneck. If ZGC loses, this is
+  cycle to keep up -- on the 2 physical cores this node is pinned to, which are already the
+  bottleneck. That is a harder budget than it first looked. If ZGC loses, this is
   the most likely reason, and the answer would be Generational ZGC on JDK 21, which traces only
   the young generation. java-21-openjdk is in the same repo and GG8 supports it from 8.9.10.
 
+  ALREADY MEASURED, first attempt of this campaign (same day, same bracket):
+    OJ9  77,267 ops/s   p99 0.649   p99.9 1.535   p99.99 10.135   max 18.687
+    PAR  78,703 ops/s   p99 0.629   p99.9 1.282   p99.99  4.655   max 21.167
+  That attempt then aborted at the G1D gate -- correctly, on a gate assertion that was itself
+  wrong (it wanted 43 evacuation workers; the pinned node gives 13). Nothing was measured under a
+  wrong label. PAR's numbers already refute prediction 4 below: HotSpot's throughput collector beat
+  the tuned OpenJ9 reference on BOTH tails, and its only Full collections were metadata-triggered
+  at startup, not the heap-exhaustion pauses that prediction expected to own p99.99.
+
   FIVE PREDICTIONS, all falsifiable:
-    1. G1D (defaults, 43 workers) is WORSE than G18 (8 workers). If not, collector threads behave
-       unlike every other pool measured on this machine.
+    1. G1D (defaults, 13 workers) is WORSE than G18 (8 workers). If not, collector threads behave
+       unlike every other pool measured on this machine. Weakened since it was written: the default
+       turned out to be 13, not 43, so this now tests a 1.6x oversubscription, not a 5.4x one, and
+       a null result here says much less than it would have.
     2. ZGC and Shenandoah beat every stop-the-world collector on p99.9, because their pause does
        not scale with copy volume and ours is 86% fixed cost.
     3. ZGC costs throughput, and may show allocation stalls, for the 318 MiB/s reason above.
@@ -610,7 +634,11 @@ arm(){
 #    name vm    flags                                                                        effect-a                       effect-b  note
 arm  OJ9  oj9  "-Xms4g -Xmx4g -Xmn1g -Xgcthreads8"                                           "1073741824"                   "8"  "the reference -- best configuration this lab has measured; opens the bracket"
 arm  PAR  hs   "-Xms4g -Xmx4g -XX:+UseParallelGC -XX:ParallelGCThreads=8"                    "Using Parallel"               ""   "the throughput collector: the closest HotSpot analogue to OpenJ9 gencon, and the only arm that will show what a FULL old-generation collection costs here -- gencon never ran one"
-arm  G1D  hs   "-Xms4g -Xmx4g -XX:+UseG1GC"                                                  "Using G1"                     "43" "G1 exactly as a user gets it: 43 evacuation workers and 11 concurrent, sized off 64 LOGICAL CPUs"
+# ⚠️ G1D asserts NO worker count. It sets no thread flag, so the only honest check is that G1 is
+# in force; asserting an ergonomic number means asserting our own arithmetic, and that is exactly
+# what aborted the first attempt (predicted 43 from 64 logical CPUs, got 13 from the node's pinned
+# 16). The count is still printed on the verify line, so a change in it is visible rather than fatal.
+arm  G1D  hs   "-Xms4g -Xmx4g -XX:+UseG1GC"                                                  "Using G1"                     ""   "G1 exactly as a user gets it: whatever the pinned 16 logical CPUs make ergonomics choose -- measured at 13 evacuation workers and 3 marking"
 arm  G18  hs   "-Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2"      "Using G1"                     "8"  "G1 with the collector sized to PHYSICAL cores, as every other pool on this machine wants"
 arm  SHEN hs   "-Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2" "Using Shenandoah"          ""   "concurrent compaction: pause does NOT scale with what is copied, which is the one thing our pause model says would help"
 arm  ZGC  hs   "-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2"       "Using The Z Garbage Collector" ""  "the strongest theoretical fit AND the biggest risk: sub-millisecond pauses, but non-generational on JDK 17, so it must trace the WHOLE heap every cycle against 318 MiB/s/node of allocation -- watch for allocation stalls and a throughput drop"

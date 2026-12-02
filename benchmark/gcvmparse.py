@@ -25,7 +25,7 @@ import os
 import re
 import sys
 
-ARMS = ["OJ9", "G1D", "G18", "G1P", "OJ92"]
+ARMS = ["OJ9", "PAR", "G1D", "G18", "SHEN", "ZGC", "OJ92"]
 NODES = ["gc-node-0.log", "gc-node-1.log", "gc-node-2.log", "gc-node-3.log"]
 
 BUCKET_SECONDS = 900.0
