@@ -1,0 +1,800 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------------------------
+# GENERATIONAL ZGC ON JAVA 25 -- AND A CLEAN CONTROL FOR THE TWO THINGS THAT MOVED WITH IT.
+#
+# Derived from gcvm.sh, which compared seven collectors on GridGain 8.9.33 and OpenJ9/HotSpot 17.
+# That campaign settled the direction: every HotSpot collector beat the tuned OpenJ9 reference on
+# both tails, ZGC owned the far tail at 4.115 ms p99.99 against the reference's 10.135, and the
+# pause itself turned out to be a MINOR term in p99.9 -- a 130x shorter stop-the-world window
+# bought only 18% there. The far tail is what is left to win, and tails outrank throughput here.
+#
+# ⚠️ THREE THINGS MOVE AT ONCE AND ONLY CONTROLS SEPARATE THEM. GridGain 8.9.33 -> 8.10.2 (Java 25
+# support starts at 8.10.0), JDK 17 -> 25, and non-generational -> generational ZGC. Measure only
+# ZGC25 and a win is unattributable. So: PAR17 repeats the 8.9.33 Parallel arm to price the
+# GridGain upgrade, and PAR25 holds the collector fixed while only the JDK moves to price Java 25.
+# Whatever ZGC25 shows beyond those two is the collector.
+#
+# ⚠️ ON JDK 25 THERE IS NO GENERATIONAL FLAG. Non-generational ZGC was removed in JDK 24 and
+# -XX:+ZGenerational went with it, so -XX:+UseZGC simply IS generational and the startup banner
+# reads identically either way. Nothing on the command line distinguishes them. The proof is the
+# log: generational ZGC logs "Minor Collection" and "Major Collection" where the old one logged a
+# single "Garbage Collection". Each ZGC arm asserts its own form and aborts rather than report a
+# number under the wrong label -- see verify_effect's want_log.
+#
+# ⚠️ THE NODES SEE 16 LOGICAL CPUs, NOT 64. Each node unit is pinned (systemd CPUAffinity: node-0
+# to 0-15, node-1 to 16-31, ...), so a node's JVM sees 2 physical cores and sizes every ergonomic
+# default off that. A bare `java` on the same host reports the 64-CPU numbers and will mislead you;
+# read the running node's GC log instead. It also sets the scale of ZGC's problem: whole-heap
+# tracing against 318 MiB/s per node of allocation on 2 cores is what generational ZGC should fix.
+#
+# ⚠️ NOTHING HERE IS COMPARABLE TO AN OLDER NUMBER. The GridGain version changed underneath. That
+# is a deliberate choice -- the headline figures get re-measured at the settled configuration --
+# but it means the bracket is the only reference, never a figure from another campaign.
+#
+# ⚠️ VERIFY BY EFFECT, AND THE TWO VMs FAIL IN OPPOSITE WAYS. HotSpot REFUSES to start on OpenJ9's
+# -Xgcthreads1 (loud, safe). OpenJ9 ACCEPTS -XX:+UseG1GC and silently ignores it (quiet, and it
+# would record a control under a treatment's name). So every arm is checked twice: the flags on the
+# JVM's own command line, AND -- read out of the GC log after the warm-up -- the collector actually
+# in use and the evacuation worker count actually employed.
+#
+# ⚠️ THE RETURN PATH IS A VERBATIM SNAPSHOT, NOT AN UNDO. restore() puts back the bytes of each
+# node.env captured by `jvmswitch.sh save openj9-baseline` and points the JDK symlink back at
+# Semeru. Nothing here tries to sed HotSpot flags out of a file; a half-matching sed would leave a
+# node running under flags nobody chose.
+#
+# Base for every arm: WAL on vPMEM in DAX mode with memory-mapping ON (the best storage result this
+# lab has), 4 GiB heap, 24 operations in flight, 1 KB values, 50/50, backups 1, persistence on.
+#
+# Usage: gcvm25.sh [gate|upgrade|preflight|screen|deep] [arm ...]
+#          gate       -- check the lab is quiet, on the right version, with a way back; changes
+#                        nothing. Every other mode runs it first.
+#          upgrade    -- ONCE, before anything else: install JDK 25, move the cluster to 8.10.2,
+#                        re-apply the WAL/mmap base a redeploy wipes, take the return snapshot.
+#          preflight  -- prove 8.10.2 runs on Java 25 with generational ZGC and an mmap WAL on
+#                        vPMEM, with one short bench, then restore. ~12 minutes. Run this SECOND.
+#          screen     -- all six arms, ONE measured run each. ~2 h 25 m. The default.
+#          deep       -- four consecutive runs per arm, for the uptime climb. ~69 min per arm,
+#                        so name the arms: gcvm25.sh deep OJ9 ZGC25 PAR25 OJ92
+# ---------------------------------------------------------------------------------------------
+set -uo pipefail
+
+BENCH="$HOME/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark"
+ENVF="$BENCH/lab.env.lpar-arme"
+. "$ENVF"
+
+SRV1=129.40.56.124
+SRV2=129.40.56.120
+CONF=/opt/gridgain-demo/power-demo/conf
+LOGROOT=/var/log/gridgain-demo/power-demo
+NVME_WAL=/data2/gridgain-demo/power-demo
+PMEM=/mnt/pmem
+SVCUSER=gridgain
+JDKROOT=/opt/gridgain-demo/jdk
+JDK_OJ9=17.0.20.10          # IBM Semeru / OpenJ9 -- what the toolkit ships
+JDK_HS=hotspot-17           # Red Hat build of OpenJDK 17.0.21 -- HotSpot, so G1/Parallel/Z/Shenandoah
+JDK_HS25=hotspot-25         # Red Hat build of OpenJDK 25.0.5 -- where ZGC is GENERATIONAL
+SNAP=gg8102-baseline        # the return path for THIS campaign, taken after the 8.10.2 upgrade
+SNAPROOT=/opt/gridgain-demo/jvm-snapshots
+GG_TAG=8.10.2-openjdk17     # the image tag this campaign upgrades the cluster to
+GG_WANT=8.10.2              # what a running node must report; checked, never assumed
+CFG="src/main/resources/demo-config-lpar-pilot.yaml"
+CLUSTER=power-demo
+GENERATOR=pilot-load-big
+OUT="$(dirname "$0")/gcvm25-out"
+
+# vm kind -> installed JDK directory. The three kinds differ ONLY here and in the log format:
+# hs and hs25 both write -Xlog text, so every HotSpot code path below treats them alike.
+vm_jdk(){
+  case $1 in
+    oj9)  echo "$JDK_OJ9"  ;;
+    hs)   echo "$JDK_HS"   ;;
+    hs25) echo "$JDK_HS25" ;;
+    *) echo "ABORT: unknown vm kind '$1'" >&2; exit 1 ;;
+  esac
+}
+mkdir -p "$OUT"
+
+# ⚠️ [A-Za-z0-9], NOT [A-Za-z]. "G1" has a DIGIT in it, and G1 is the only collector whose name
+# does -- UseZGC, UseParallelGC and UseShenandoahGC all match a letters-only class, so a letters-
+# only pattern looks correct right up until the one collector you are actually testing. It cost a
+# preflight: verify_cmdline could not find -XX:+UseG1GC and aborted, and worse, jvm_set's strip
+# could not REMOVE it, so a later ZGC arm would have run with both collector flags set.
+# The thread flags are spelled out rather than matched as -XX:[A-Za-z]*=, which also swallowed
+# -XX:MaxDirectMemorySize=1g and printed it back truncated.
+GCFLAG_RE='-Xgcthreads[0-9]*\|-Xmn[0-9a-zA-Z]*\|-Xgcpolicy:[a-z]*\|-Xm[sx][0-9a-zA-Z]*\|-XX:[+-]Use[A-Za-z0-9]*GC\|-XX:ParallelGCThreads=[0-9]*\|-XX:ConcGCThreads=[0-9]*\|-XX:MaxGCPauseMillis=[0-9]*'
+
+sshx(){ local h=$1; shift; $LAB_SSH root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
+hdr(){ echo; echo "######## $* ########"; date -u +%Y-%m-%dT%H:%M:%SZ; }
+die(){ echo; echo "ABORT: $*" >&2; exit 1; }
+nodes_on(){ sshx "$1" "systemctl list-units 'gridgain-power-demo-*' --no-legend | awk '{print \$1}'" ; }
+# From the CONFIG dirs, because these run while the nodes are STOPPED, when list-units returns
+# nothing and every loop would silently do nothing.
+nodes_on_files(){ sshx "$1" "ls -d $CONF/node-* 2>/dev/null | sed 's#.*/node-##'" ; }
+
+# --------------------------------------------------------------------------- gate
+check_pmem(){
+  local rc=0
+  for h in "$SRV1" "$SRV2"; do
+    local m; m=$(sshx "$h" "mount | grep ' /mnt/pmem ' || true")
+    case "$m" in
+      *dax=always*) echo "  ok   $h: $PMEM mounted with dax=always" ;;
+      "")           echo "  FAIL $h: $PMEM is NOT MOUNTED -- a WAL written there lands on the root disk"; rc=1 ;;
+      *)            echo "  FAIL $h: $PMEM mounted WITHOUT dax=always ('$m')"; rc=1 ;;
+    esac
+  done
+  return $rc
+}
+
+check_snapshot(){
+  local rc=0 h
+  for h in "$SRV1" "$SRV2"; do
+    if [ "$(sshx "$h" "[ -d $SNAPROOT/$SNAP ] && echo yes || echo no")" = "yes" ]; then
+      echo "  ok   $h: return snapshot '$SNAP' present"
+    else
+      echo "  FAIL $h: no return snapshot '$SNAP' -- run: ./jvmswitch.sh save $SNAP"; rc=1
+    fi
+  done
+  local j
+  for h in "$SRV1" "$SRV2"; do
+    for j in "$JDK_HS" "$JDK_HS25"; do
+      [ "$(sshx "$h" "[ -x $JDKROOT/$j/bin/java ] && echo yes || echo no")" = "yes" ] \
+        || { echo "  FAIL $h: no runnable java at $JDKROOT/$j -- run: ./gcvm25.sh upgrade"; rc=1; }
+    done
+  done
+  return $rc
+}
+
+# The cluster must already BE the version this campaign claims to measure. Read from a running
+# node, never from the config file: the config says what we asked for, and a deploy that skipped
+# on config drift exits 0 having changed nothing.
+check_gg_version(){
+  local rc=0 h v
+  for h in "$SRV1" "$SRV2"; do
+    v=$(sshx "$h" "grep -ho 'ver=8\\.[0-9.]*' $LOGROOT/node-*/ignite-*.log 2>/dev/null | sort -u | tail -1")
+    if [ "$v" = "ver=$GG_WANT" ]; then
+      echo "  ok   $h: running GridGain $GG_WANT"
+    else
+      echo "  FAIL $h: running '${v:-unknown}', want 'ver=$GG_WANT' -- run: ./gcvm25.sh upgrade"; rc=1
+    fi
+  done
+  return $rc
+}
+
+gate(){
+  hdr "GATE"
+  local rc=0
+  for h in "$SRV1" "$SRV2" $LAB_CLIENTS; do
+    local act failed procs
+    act=$(sshx "$h" "systemctl list-units 'gridgain-datagen-*' --no-legend --all | awk '\$3==\"active\"||\$3==\"activating\"' | wc -l")
+    failed=$(sshx "$h" "systemctl list-units 'gridgain-datagen-*' --no-legend --all | awk '\$3==\"failed\"||\$4==\"failed\"' | wc -l")
+    procs=$(sshx "$h" "pgrep -c -f 'data-generator-gg[89]' 2>/dev/null; true" | head -1 | tr -cd '0-9')
+    procs=${procs:-0}
+    if [ "${act:-0}" != "0" ] || [ "${procs:-0}" != "0" ]; then
+      echo "  FAIL $h: $act active datagen unit(s), $procs live generator process(es) -- a leaked run"; rc=1
+    elif [ "${failed:-0}" != "0" ]; then
+      sshx "$h" "systemctl reset-failed 'gridgain-datagen-*' 2>/dev/null; true" >/dev/null
+      echo "  ok   $h: cleared $failed failed datagen unit record(s), no live processes"
+    else
+      echo "  ok   $h: no datagen units"
+    fi
+  done
+  for h in "$SRV1" "$SRV2"; do
+    local c; c=$(nodes_on "$h" | wc -l | tr -d ' ')
+    [ "$c" = "2" ] || { echo "  FAIL $h: $c node units running, expected 2"; rc=1; }
+  done
+  local st
+  st=$(sshx "$SRV1" "JAVA_HOME=$JDKROOT/current $LAB_CONTROL --host $SRV1 --port $LAB_CONTROL_PORT --state 2>/dev/null | grep -i '^Cluster is' | head -1")
+  echo "  cluster: ${st:-<no answer>}"
+  case "$st" in
+    *[Ii]nactive*|*[Rr]ead-only*) echo "  FAIL: cluster is not ACTIVE ('$st')"; rc=1 ;;
+    *[Aa]ctive*)                  : ;;
+    *)                            echo "  FAIL: could not read cluster state ('$st')"; rc=1 ;;
+  esac
+  check_pmem || rc=1
+  # In upgrade mode these two are the things being CREATED, so requiring them would make the
+  # upgrade impossible to run. Every other mode demands them: they are what proves the arms are
+  # measuring the stack they claim, with a way back.
+  if [ "${SKIP_STACK_CHECKS:-0}" = "1" ]; then
+    echo "  --   upgrade mode: snapshot and version checks skipped; this run creates both"
+  else
+    check_snapshot || rc=1
+    check_gg_version || rc=1
+  fi
+  [ $rc -eq 0 ] || { echo; echo "GATE FAILED -- nothing was run, nothing changed."; exit 1; }
+  echo "  gate passed"
+}
+
+state(){
+  echo "  -- state: $1"
+  for h in "$SRV1" "$SRV2"; do
+    local u; u=$(nodes_on "$h" | head -1)
+    sshx "$h" "echo \"    $h archive=\$(du -sm /data/gridgain-demo/power-demo/node-*/walarchive 2>/dev/null | awk '{s+=\$1} END{print s+0}')MiB store=\$(du -sm /data/gridgain-demo/power-demo/node-*/storage 2>/dev/null | awk '{s+=\$1} END{print s+0}')MiB up_since=\$(systemctl show $u -p ActiveEnterTimestamp --value)\""
+  done
+}
+
+stop_nodes(){
+  hdr "STOP ALL FOUR NODES (clean shutdown)"
+  for h in "$SRV1" "$SRV2"; do
+    sshx "$h" "systemctl stop \$(systemctl list-units 'gridgain-power-demo-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
+  done
+  sleep 20
+  for h in "$SRV1" "$SRV2"; do echo "  $h: $(nodes_on "$h" | wc -l | tr -d ' ') node units still running"; done
+}
+
+start_nodes(){
+  hdr "START ALL FOUR NODES"
+  # list-unit-FILES: the nodes are stopped, so list-units returns nothing and `systemctl start`
+  # would be handed an empty argument list -- starting nothing and exiting 0.
+  for h in "$SRV1" "$SRV2"; do
+    sshx "$h" "systemctl start \$(systemctl list-unit-files 'gridgain-power-demo-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
+  done
+  local waited=0
+  while [ $waited -lt 300 ]; do
+    local up=0
+    for h in "$SRV1" "$SRV2"; do up=$(( up + $(nodes_on "$h" | wc -l | tr -d ' ') )); done
+    echo "  running nodes: $up/4  (${waited}s)"
+    [ "$up" = "4" ] && break
+    sleep 15; waited=$(( waited + 15 ))
+  done
+  sleep 30
+  # ⚠️ RE-CHECK AFTER THE SETTLE. systemd reports a unit active the instant the process forks, so
+  # the loop above has reported 4/4 for four nodes that then died 2 s later.
+  local up=0
+  for h in "$SRV1" "$SRV2"; do up=$(( up + $(nodes_on "$h" | wc -l | tr -d ' ') )); done
+  echo "  running nodes after settle: $up/4"
+  if [ "$up" != "4" ]; then
+    echo "  FAIL: $up/4 alive after the settle -- they started and died. Recent errors:"
+    for h in "$SRV1" "$SRV2"; do
+      sshx "$h" "journalctl -u 'gridgain-power-demo-*' --since '-3 min' --no-pager 2>/dev/null | grep -i 'Caused by\|Permission denied\|Unrecognized\|Error occurred during initialization' | tail -4 | sed 's#^#    '$h': #'"
+    done
+    return 1
+  fi
+}
+
+# --------------------------------------------------------------------------- WAL (move, never wipe)
+# ⚠️ The page store records the WAL pointer of its last checkpoint. Pointed at an EMPTY WAL
+# directory GG8 refuses to start ("Failed to read checkpoint record from WAL"). A clean stop does
+# NOT make the WAL disposable. Move it; never recreate it.
+wal_move(){
+  local src=$1 dest=$2
+  hdr "MOVE THE WAL $src -> $dest (moved, never recreated)"
+  local rc=0
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      local out
+      out=$(sshx "$h" "
+        set -e
+        src=$src/node-$n/wal; dst=$dest/node-$n/wal
+        before=\$(find \$src -mindepth 1 2>/dev/null | wc -l)
+        if [ \"\$before\" -eq 0 ]; then echo \"  node-$n: SOURCE EMPTY (\$src)\"; exit 9; fi
+        rm -rf \$dst; mkdir -p $dest/node-$n; mv \$src \$dst; mkdir -p \$src
+        chown -R $SVCUSER:$SVCUSER $dest/node-$n \$src; chmod 750 \$dst \$src
+        after=\$(find \$dst -mindepth 1 | wc -l)
+        if [ \"\$after\" -lt \"\$before\" ]; then echo \"  node-$n: MOVE INCOMPLETE \$before -> \$after\"; exit 8; fi
+        echo \"  node-$n: moved \$before entries -> \$after at \$dst\"
+      ")
+      echo "$out"
+      case "$out" in *"SOURCE EMPTY"*|*"MOVE INCOMPLETE"*) rc=1 ;; esac
+    done
+  done
+  return $rc
+}
+
+# walPath is COLUMN-ALIGNED in the rendered XML; a single-space regex reads a present property as
+# absent. Match by name, rewrite only the value.
+wal_set(){
+  local dest=$1
+  hdr "POINT THE WAL AT $dest"
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      sshx "$h" "
+        f=$CONF/node-$n/ignite-node-cfg.xml
+        sed -i -E 's#(<property name=\"walPath\"[[:space:]]+value=\")[^\"]*(\")#\1$dest/node-$n/wal\2#' \$f
+        mkdir -p $dest/node-$n/wal; chown -R $SVCUSER:$SVCUSER $dest/node-$n; chmod 750 $dest/node-$n/wal
+        echo \"  node-$n: \$(grep -oE '<property name=\"walPath\"[[:space:]]+value=\"[^\"]*\"' \$f | grep -oE 'value=\"[^\"]*\"')\"
+      "
+    done
+  done
+}
+
+# IGNITE_WAL_MMAP is a JVM SYSTEM PROPERTY inside JVM_OPTS, not a bare environment variable.
+mmap_set(){
+  local v=$1
+  hdr "SET -DIGNITE_WAL_MMAP=$v"
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      sshx "$h" "
+        f=$CONF/node-$n/node.env
+        if grep -q -- '-DIGNITE_WAL_MMAP' \$f; then
+          sed -i 's#-DIGNITE_WAL_MMAP=[a-zA-Z]*#-DIGNITE_WAL_MMAP=$v#' \$f
+        else
+          sed -i 's#^\(JVM_OPTS=.*\)\$#\1 -DIGNITE_WAL_MMAP=$v#' \$f
+        fi
+        echo \"  node-$n: \$(grep -o -- '-DIGNITE_WAL_MMAP=[a-zA-Z]*' \$f | head -1)\"
+      "
+    done
+  done
+}
+
+# --------------------------------------------------------------------------- the JDK behind the nodes
+jdk_use(){
+  local which=$1
+  hdr "SWITCH JDK -> $which"
+  for h in "$SRV1" "$SRV2"; do
+    sshx "$h" "ln -sfn $JDKROOT/$which $JDKROOT/current" >/dev/null
+    echo "  $h: $(sshx "$h" "$JDKROOT/current/bin/java -version 2>&1 | sed -n 2p")"
+  done
+}
+
+# --------------------------------------------------------------------------- the GC flags under test
+# ⚠️ Strips BOTH VMs' flags, not just the one in use. An arm that left -Xgcthreads8 behind would
+# stop HotSpot from starting at all, and an arm that left -XX:+UseG1GC behind would be silently
+# ignored by OpenJ9 -- the second is the dangerous one, because it still produces a number.
+# -XX:MaxDirectMemorySize is deliberately NOT stripped: it is required, and it is not under test.
+jvm_set(){
+  local flags=$1
+  hdr "SET GC FLAGS: ${flags:-<none>}"
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      sshx "$h" "
+        f=$CONF/node-$n/node.env
+        sed -i -E 's#[ ]*-Xgcthreads[0-9]+##g; s#[ ]*-Xmn[0-9]+[kKmMgG]?##g; s#[ ]*-Xgcpolicy:[a-zA-Z]+##g; s#[ ]*-Xmx[0-9]+[kKmMgG]?##g; s#[ ]*-Xms[0-9]+[kKmMgG]?##g; s#[ ]*-XX:[+-]Use[A-Za-z0-9]+GC##g; s#[ ]*-XX:(ParallelGCThreads|ConcGCThreads|MaxGCPauseMillis|G1HeapRegionSize|G1NewSizePercent|G1MaxNewSizePercent|ZCollectionInterval|ShenandoahGCHeuristics)=[0-9A-Za-z]+##g' \$f
+        sed -i 's#^\(JVM_OPTS=.*\)\$#\1 $flags#' \$f
+        echo \"  node-$n: \$(grep -o -- '$GCFLAG_RE' \$f | tr '\n' ' ')\"
+      "
+    done
+  done
+}
+
+# ⚠️ The two VMs have completely different GC logging flags and completely different log FORMATS.
+# OpenJ9 writes XML that gcdecomp.py/gctrend.py parse; HotSpot writes -Xlog text that they cannot.
+# The analysis for HotSpot arms is a separate parser -- do not point the OpenJ9 scripts at them.
+gclog_set(){
+  local vm=$1 flag
+  hdr "ENABLE GC LOGGING ($vm)"
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      if [ "$vm" = "oj9" ]; then
+        flag="-Xverbosegclog:$LOGROOT/node-$n/gc.log"
+      else
+        # Deliberately NOT gc*: that pulls in gc+ergo and friends and writes hundreds of MiB an
+        # hour. These selectors carry the pause, its CPU, the worker count the arm is verified
+        # against, and the full stop-the-world window.
+        #
+        # ⚠️ gc+phases is here because of what the 8.9.33 campaign lost. At gc=info ZGC prints ONLY
+        # its cycle summary -- its stop-the-world phases live at gc+phases -- so the ZGC arm came
+        # back with zero pause records and the parser skipped it in silence. Its pauses had to be
+        # reconstructed from the safepoint log. ZGC is the lead candidate here, so log its phases.
+        flag="-Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=$LOGROOT/node-$n/gc.log:time,uptime,level,tags"
+      fi
+      sshx "$h" "
+        f=$CONF/node-$n/node.env
+        sed -i 's#[ ]*-Xverbosegclog:[^ ]*##g; s#[ ]*-Xlog:[^ ]*##g' \$f
+        sed -i 's#^\(JVM_OPTS=.*\)\$#\1 $flag#' \$f
+        rm -f $LOGROOT/node-$n/gc.log
+        echo \"  node-$n: \$(grep -o -- '-Xverbosegclog:[^ ]*\|-Xlog:[^ ]*' \$f)\"
+      "
+    done
+  done
+}
+
+gclog_reset(){
+  # Fresh log per arm, so the verification below reads THIS arm and not the one before it.
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do sshx "$h" "rm -f $LOGROOT/node-$n/gc.log" >/dev/null; done
+  done
+}
+
+# --------------------------------------------------------------------------- verification
+# Stage 1: the flag is on the JVM's own command line. Proves the edit landed.
+verify_cmdline(){
+  local flags=$1
+  hdr "VERIFY STAGE 1 -- the flags on the JVM command line"
+  local rc=0 n_up=0
+  for h in "$SRV1" "$SRV2"; do n_up=$(( n_up + $(nodes_on "$h" | wc -l | tr -d ' ') )); done
+  # ⚠️ An empty loop is not a pass. With no nodes running every check below would print nothing,
+  # rc would stay 0 and the campaign would benchmark a cluster that does not exist.
+  if [ "$n_up" != "4" ]; then
+    echo "  FAIL: $n_up/4 nodes running -- nothing to verify."; restore; exit 1
+  fi
+  for h in "$SRV1" "$SRV2"; do
+    for u in $(nodes_on "$h"); do
+      local n=${u##*-}; n=${n%%.service}
+      local pid cmd mm wal gclog jdk ok="ok  "
+      pid=$(sshx "$h" "systemctl show $u -p MainPID --value")
+      # MainPID is the ignite.sh bash wrapper; the JVM is its child.
+      cmd=$(sshx "$h" "c=\$(pgrep -P $pid | head -1); tr '\0' ' ' < /proc/\$c/cmdline 2>/dev/null | grep -o -- '$GCFLAG_RE' | tr '\n' ' '")
+      # ⚠️ The JDK the process is actually running, not the symlink's current target. A node that
+      # survived a failed arm could be running the other VM entirely.
+      jdk=$(sshx "$h" "c=\$(pgrep -P $pid | head -1); readlink -f /proc/\$c/exe 2>/dev/null")
+      mm=$(sshx "$h" "c=\$(pgrep -P $pid | head -1); tr '\0' ' ' < /proc/\$c/cmdline 2>/dev/null | grep -o -- '-DIGNITE_WAL_MMAP=[a-zA-Z]*' | head -1")
+      wal=$(sshx "$h" "find $PMEM/node-$n/wal -name '*.wal' 2>/dev/null | wc -l" | tr -cd '0-9')
+      gclog=$(sshx "$h" "stat -c %s $LOGROOT/node-$n/gc.log 2>/dev/null || echo 0" | tr -cd '0-9')
+      for want in $flags; do
+        case "$cmd" in *"$want"*) : ;; *) ok="FAIL"; rc=1 ;; esac
+      done
+      [ "${mm:-}" = "-DIGNITE_WAL_MMAP=true" ] || { ok="FAIL"; rc=1; }
+      [ "${wal:-0}" -gt 0 ] 2>/dev/null || { ok="FAIL"; rc=1; }
+      [ "${gclog:-0}" -ge 200 ] 2>/dev/null || { ok="FAIL"; rc=1; }
+      echo "  $ok node-$n: [$cmd] $mm  ${wal} wal segments on pmem  gc.log=${gclog}B"
+      echo "       jvm: $jdk"
+    done
+  done
+  [ $rc -eq 0 ] || { echo; echo "FLAGS NOT LIVE -- restoring, nothing measured."; restore; exit 1; }
+}
+
+# Stage 2: what the VM actually DID, read out of the GC log after the warm-up. This is the one that
+# matters -- a flag on a command line proves sed worked, nothing more.
+#   oj9 arms: nursery total, tenure total, activeThreads (OpenJ9 XML)
+#   hs  arms: the collector named in the log, and the evacuation worker count actually used
+verify_effect(){
+  local arm=$1 vm=$2 want_a=$3 want_b=$4 want_log=$5
+  hdr "VERIFY STAGE 2 -- what $vm did with the flags (arm $arm)"
+  local rc=0
+  for h in "$SRV1" "$SRV2"; do
+    for u in $(nodes_on "$h"); do
+      local n=${u##*-}; n=${n%%.service}
+      local ok="ok  " line
+      if [ "$vm" = "oj9" ]; then
+        local nursery threads types
+        nursery=$(sshx "$h" "grep -o 'type=\"nursery\" free=\"[0-9]*\" total=\"[0-9]*\"' $LOGROOT/node-$n/gc.log 2>/dev/null | tail -1 | grep -o 'total=\"[0-9]*\"' | tr -cd '0-9'")
+        threads=$(sshx "$h" "grep -o 'activeThreads=\"[0-9]*\"' $LOGROOT/node-$n/gc.log 2>/dev/null | tail -1 | tr -cd '0-9'")
+        types=$(sshx "$h" "grep -o '<gc-start[^>]*type=\"[a-z ]*\"' $LOGROOT/node-$n/gc.log 2>/dev/null | grep -o 'type=\"[a-z ]*\"' | sort | uniq -c | tr '\n' ' '")
+        [ -n "$want_a" ] && { [ "${nursery:-0}" = "$want_a" ] || { ok="FAIL"; rc=1; }; }
+        [ -n "$want_b" ] && { [ "${threads:-0}" = "$want_b" ] || { ok="FAIL"; rc=1; }; }
+        line="nursery=${nursery:-?} (want ${want_a:-any})  gcThreads=${threads:-?} (want ${want_b:-any})  types: $types"
+      else
+        local collector workers kinds
+        # ⚠️ Matched against the known collector banners, not a loose 'Using ...'. The log also
+        # carries "Using 8 workers of 8 for evacuation" and may carry "Using Transparent Huge
+        # Pages"; a loose match would pick one of those and abort the campaign over a log line.
+        collector=$(sshx "$h" "grep -o 'Using G1\|Using Serial\|Using Parallel\|Using Shenandoah\|Using The Z Garbage Collector' $LOGROOT/node-$n/gc.log 2>/dev/null | head -1")
+        workers=$(sshx "$h" "grep -o 'Using [0-9]* workers of [0-9]* for evacuation' $LOGROOT/node-$n/gc.log 2>/dev/null | tail -1 | grep -o 'of [0-9]*' | tr -cd '0-9'")
+        kinds=$(sshx "$h" "grep -o 'Pause [A-Za-z()]* *[A-Za-z()]*' $LOGROOT/node-$n/gc.log 2>/dev/null | sort | uniq -c | sort -rn | head -4 | tr '\n' ' '")
+        case "$collector" in *"$want_a"*) : ;; *) ok="FAIL"; rc=1 ;; esac
+        [ -n "$want_b" ] && { [ "${workers:-0}" = "$want_b" ] || { ok="FAIL"; rc=1; }; }
+        line="collector='${collector:-?}' (want '$want_a')  evacWorkers=${workers:-?} (want ${want_b:-any})  pauses: $kinds"
+      fi
+      # ⚠️ The ONLY honest test that ZGC on JDK 25 is GENERATIONAL. The banner is the same string
+      # on both ("Using The Z Garbage Collector"), and -XX:+ZGenerational no longer exists -- it
+      # was removed with non-generational ZGC in JDK 24 -- so there is no flag to read back and
+      # nothing on the command line distinguishes them. Generational ZGC splits its work into
+      # "Minor Collection" and "Major Collection"; the non-generational one logs a single
+      # undifferentiated "Garbage Collection". Assert the log line, not the flag.
+      if [ -n "$want_log" ]; then
+        local hits
+        hits=$(sshx "$h" "grep -c '$want_log' $LOGROOT/node-$n/gc.log 2>/dev/null" | tr -cd '0-9')
+        [ "${hits:-0}" -gt 0 ] || { ok="FAIL"; rc=1; }
+        line="$line  '$want_log' x${hits:-0}"
+      fi
+      echo "  $ok node-$n: $line"
+    done
+  done
+  if [ $rc -ne 0 ]; then
+    echo
+    echo "ABORT: $vm did not honour the flags for arm '$arm'. Measuring would record something"
+    echo "other than this arm under this arm's name, which is worse than measuring nothing."
+    restore; exit 1
+  fi
+}
+
+# --------------------------------------------------------------------------- run
+# ABSOLUTE ops path (bench.sh cd's to LAB_PROJECT first) and ops-bounded/ not ops/ -- the latter
+# has no key_space, so reads MISS and it is a different workload that still reports a number.
+run_bench(){
+  local label=$1 runs=$2 secs=$3 win=$4
+  hdr "BENCH $label: $runs x ${secs}s, $win window"
+  local out
+  out=$( cd "$BENCH" && ./bench.sh "$ENVF" "$label" "$BENCH/ops-bounded/c4.yaml" "$runs" "$secs" "$win" 2>&1 )
+  echo "$out"
+  # Check the OUTPUT, never the exit code: bench.sh returns 0 having discarded every run.
+  case "$out" in
+    *"NO VALID RUNS"*|*"FAILED TO START"*)
+      echo; echo "ABORT: '$label' produced no valid runs. Restoring."; restore; exit 1 ;;
+  esac
+}
+
+harvest(){
+  local arm=$1
+  hdr "HARVEST $arm"
+  mkdir -p "$OUT/$arm"
+  for h in "$SRV1" "$SRV2"; do
+    for u in $(nodes_on "$h"); do
+      local n=${u##*-}; n=${n%%.service}
+      $LAB_SSH root@"$h" "cat $LOGROOT/node-$n/gc.log" > "$OUT/$arm/gc-node-$n.log" 2>/dev/null
+      echo "  $arm/gc-node-$n.log  $(wc -c < "$OUT/$arm/gc-node-$n.log") bytes"
+    done
+  done
+}
+
+# --------------------------------------------------------------------------- restore
+# ⚠️ Restores the node.env BYTES captured by jvmswitch.sh, rather than trying to sed this
+# campaign's flags back out. The WAL path lives in the XML, not node.env, so it is moved back
+# separately and first.
+snap_restore(){
+  for h in "$SRV1" "$SRV2"; do
+    local want; want=$(sshx "$h" "cat $SNAPROOT/$SNAP/jdk.target")
+    sshx "$h" "ln -sfn $want $JDKROOT/current" >/dev/null
+    for n in $(nodes_on_files "$h"); do
+      sshx "$h" "cp -p $SNAPROOT/$SNAP/node-$n.env $CONF/node-$n/node.env" >/dev/null
+    done
+    echo "  $h: node.env restored verbatim, jdk -> $want"
+  done
+}
+
+restore(){
+  hdr "RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot '$SNAP'"
+  stop_nodes
+  local live
+  live=$(sshx "$SRV1" "grep -oE '<property name=\"walPath\"[[:space:]]+value=\"[^\"]*\"' $CONF/node-0/ignite-node-cfg.xml")
+  case "$live" in
+    *"$PMEM"*) echo "  live walPath is on vPMEM -- moving the WAL back"
+               wal_move "$PMEM" "$NVME_WAL" || echo "  WARNING: move back reported a problem; inspect before running anything" ;;
+    *)         echo "  live walPath is already on the NVMe ($live) -- nothing to move" ;;
+  esac
+  wal_set "$NVME_WAL"
+  snap_restore
+  start_nodes
+  echo "  NOTE: $PMEM is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it."
+}
+
+# --------------------------------------------------------------------------- main
+hdr "DOES GENERATIONAL ZGC ON JAVA 25 BEAT WHAT WE HAVE?"
+cat <<'EOF'
+
+  THE STACK MOVED. This campaign runs on GridGain 8.10.2, not the 8.9.33 everything before it was
+  measured on. Nothing here is comparable to an older number and no attempt is made to pretend
+  otherwise -- the headline figures get re-measured at the settled configuration afterwards.
+
+  WHERE WE ARE. Seven collectors were compared on 8.9.33. Every HotSpot collector beat the tuned
+  OpenJ9 reference on both tails. The far-tail order was ZGC 4.115 ms, Parallel 4.655, against the
+  reference's 10.135. The decisive negative result: ZGC's stop-the-world window is 0.06 ms median
+  against gencon's 7.84 -- about 130x shorter -- and it bought only 18% of application p99.9. So
+  the GC pause is a MINOR term in p99.9, roughly 1.2 ms of floor belongs to something else, and
+  what is left to win is the far tail.
+
+  THE CHOICE THIS CAMPAIGN SERVES. Latency tails are worth more than throughput here, so ZGC's
+  5.1% throughput cost is acceptable and its best-in-campaign p99.99 is what we want. Generational
+  ZGC should reduce that cost: the 5.1% is the price of tracing the WHOLE 4 GiB heap every cycle
+  against 318 MiB/s per node of allocation on 2 physical cores. Tracing mostly young should give
+  most of it back while keeping the 0.06 ms pause.
+
+  ⚠️ ON JDK 25 THERE IS NO GENERATIONAL FLAG TO SET, AND NONE TO READ BACK. Non-generational ZGC
+  was removed in JDK 24 and -XX:+ZGenerational went with it, so -XX:+UseZGC simply IS generational.
+  The startup banner is the same string in both. The only honest proof is the log: generational ZGC
+  splits its work into "Minor Collection" and "Major Collection" where the old one logged a single
+  "Garbage Collection". Each ZGC arm asserts its own form, so an arm that quietly ran the other
+  collector aborts instead of reporting a number.
+
+  ⚠️ PAR25 IS NOT PADDING. Without it, 17 -> 25 and non-generational -> generational move together
+  and a ZGC25 win cannot be told apart from "Java 25 is faster". PAR25 holds the collector fixed
+  while the JDK moves, so its gap to PAR17 is the JDK effect, and whatever ZGC25 shows beyond that
+  is the collector. PAR17 plays the same role for the GridGain upgrade: same arm as the 8.9.33
+  campaign, so its shift is 8.9.33 -> 8.10.2 and nothing else.
+
+  FIVE THINGS THIS CAN SHOW, all falsifiable:
+    1. ZGC25 recovers most of ZGC17's throughput deficit. If it does not, generational tracing is
+       not what was costing us and the 5.1% is somewhere else entirely.
+    2. ZGC25 holds or improves ZGC17's p99.99 of 4.115 ms. A worse far tail would mean the young
+       collection's own pauses cost more than whole-heap tracing did.
+    3. PAR25 ties PAR17. A gap here is a pure JDK effect and every other comparison has to be
+       corrected by it before it means anything.
+    4. PAR17 ties the 8.9.33 Parallel arm (78,703 ops/s, p99.9 1.282, p99.99 4.655). A gap is the
+       GridGain upgrade, and worth knowing on its own.
+    5. p99.9 stays near 1.2 ms whatever wins, because the pause is already a minor term in it. If
+       something here breaks 1.0 ms, that model is wrong and the floor is not where we think.
+
+  BRACKETED OJ9 ... OJ92, because the far tail on this lab drifts with campaign time. Arms are
+  compared to the bracket, never to a number from another day.
+EOF
+[ "${1:-}" = "upgrade" ] && SKIP_STACK_CHECKS=1
+gate
+state "before"
+
+[ "${1:-}" = "gate" ] && { echo; echo "gate-only mode: nothing changed, nothing measured."; exit 0; }
+# ⚠️ The `upgrade` and `preflight` dispatches are NOT here, they are below their own definitions.
+# bash executes this file as it reads it, so a call placed above the function it names fails with
+# "command not found" -- after the gate has already run and said everything was fine.
+
+# ---- one-time: the WAL moves ONCE, not per arm. After the first move the NVMe source is empty,
+# so a per-arm move would find nothing and abort.
+hdr "ONE-TIME SETUP: WAL onto vPMEM, memory-mapping on"
+stop_nodes
+if ! wal_move "$NVME_WAL" "$PMEM"; then
+  echo; echo "ABORT: the WAL could not be moved onto vPMEM. Restoring."; restore; exit 1
+fi
+wal_set "$PMEM"
+mmap_set true
+
+# --------------------------------------------------------------------------- upgrade
+# Moves the lab to GridGain $GG_WANT and installs the JDK 25 this campaign needs. Run ONCE, before
+# any arm. It tears the cluster down and redeploys, so every runtime edit the previous campaign
+# made -- WAL path, mmap, JVM flags -- is wiped and has to be re-applied here.
+#
+# ⚠️ The generator caches are destroyed by this and that is fine: they hold generated rows, no real
+# data. The first warm-up run after it repopulates them.
+upgrade(){
+  hdr "UPGRADE -- JDK 25 on the hosts, GridGain -> $GG_WANT"
+  local h
+
+  hdr "INSTALL JDK 25 (from the RHEL ppc64le repos, the way hotspot-17 was set up)"
+  local d v
+  for h in "$SRV1" "$SRV2"; do
+    # ⚠️ Assigned, not piped into `while read`. A `while` on the right of a pipe runs in a SUBSHELL,
+    # so an `exit` or a `die` inside it kills only that subshell and the upgrade carries on with no
+    # JDK 25 installed -- failing later, somewhere unrelated.
+    sshx "$h" "dnf -y -q install java-25-openjdk-devel" >/dev/null 2>&1
+    d=$(sshx "$h" "ls -d /usr/lib/jvm/java-25-openjdk-25* 2>/dev/null | head -1")
+    [ -n "$d" ] || die "$h: java-25-openjdk-devel did not install, and no Java 25 is present"
+    sshx "$h" "ln -sfn $d $JDKROOT/$JDK_HS25" >/dev/null
+    v=$(sshx "$h" "$JDKROOT/$JDK_HS25/bin/java -version 2>&1 | sed -n 1p")
+    # Verify the JDK by what it REPORTS, not by the directory name that happened to match a glob.
+    case "$v" in
+      *\"25*) echo "  ok   $h: $JDK_HS25 -> $d"; echo "       $v" ;;
+      *)      die "$h: $JDKROOT/$JDK_HS25 does not report Java 25: ${v:-no output}" ;;
+    esac
+  done
+
+  hdr "TEARDOWN cluster and generator (caches are generated data -- disposable)"
+  ( cd "$LAB_PROJECT" || exit 1
+    ./gradlew -q teardownDataGenerator -PdataGeneratorName=$GENERATOR -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -2
+    ./gradlew -q teardownCluster       -PclusterName=$CLUSTER         -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -2 )
+
+  hdr "POINT THE CONFIG AT $GG_TAG"
+  # Narrow anchor: only the gridgain8 image tag moves. A bare s/8.9.33/8.10.2/ would also rewrite
+  # prose, comments and any other element that happens to name the old version.
+  python3 - "$LAB_PROJECT/$CFG" "$GG_TAG" <<'EOPY'
+import re, sys
+path, tag = sys.argv[1], sys.argv[2]
+src = open(path).read()
+new, n = re.subn(r"(?s)(\n  gridgain8:\n(?:.*?\n)??    tag: )[^\n]+", r"\g<1>" + tag, src, count=1)
+if n != 1:
+    sys.exit(f"ABORT: expected exactly one images.gridgain8 tag, replaced {n}")
+open(path, "w").write(new)
+print(f"  images.gridgain8.tag -> {tag}")
+EOPY
+  [ $? -eq 0 ] || die "config edit failed -- nothing deployed"
+
+  hdr "VALIDATE AND DEPLOY"
+  ( cd "$LAB_PROJECT" || exit 1
+    ./gradlew -q validateDemoConfiguration -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅|🙈|❌" | tail -3
+    ./gradlew -q deployCluster       -PclusterName=$CLUSTER   -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅|⚠️|❌" | tail -4
+    ./gradlew -q deployDataGenerator -PgeneratorName=$GENERATOR -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅|❌" | tail -2 )
+
+  # ⚠️ THE EXIT CODE ABOVE IS NOT THE TEST. A deploy that decides the config has drifted prints a
+  # skip and exits 0, leaving the OLD version running -- which would quietly make every arm below
+  # an 8.9.33 measurement wearing an 8.10.2 label.
+  hdr "VERIFY THE RUNNING VERSION (not the exit code)"
+  check_gg_version || die "the cluster is not running $GG_WANT -- fix the deploy before measuring"
+
+  # ⚠️ SNAPSHOT FIRST, THEN CHANGE THINGS. The snapshot is what `restore` puts back, and restore
+  # also moves the WAL to the NVMe. Taking it AFTER the lines below would capture a node.env that
+  # says memory-mapping is on, and restore would then pair that with an NVMe WAL -- a combination
+  # nobody chose and no arm measured. Taken here it captures the clean 8.10.2 deploy, which is a
+  # coherent state to come back to.
+  #
+  # The old 8.9.33 snapshot is not a way back from here: it describes node.env files for a cluster
+  # that no longer exists.
+  hdr "TAKE THE RETURN SNAPSHOT '$SNAP' -- the clean $GG_WANT deploy, before any tuning"
+  "$BENCH/jvmswitch.sh" save "$SNAP" || die "could not save the return snapshot -- do not run arms without one"
+
+  hdr "RE-APPLY THE MEASUREMENT BASE (the redeploy wiped it)"
+  stop_nodes
+  wal_move "$NVME_WAL" "$PMEM"
+  wal_set "$PMEM"
+  mmap_set true
+  start_nodes || die "nodes did not return after the WAL move"
+  echo
+  echo "UPGRADE COMPLETE. Now run: ./gcvm25.sh screen"
+}
+
+# ⚠️ PREFLIGHT probes THIS campaign's expensive unknown, which is no longer "does HotSpot work" --
+# that was answered on 8.9.33. It is whether GridGain 8.10.2 runs on JAVA 25 at all, on ppc64le,
+# with a memory-mapped WAL on DAX, and whether ZGC there is really generational. Every one of those
+# is a yes/no that costs twelve minutes here and seventy minutes' wasted campaign if left to chance.
+#
+# It deliberately runs the ZGC25 arm's exact flags: a preflight on a configuration nobody will
+# measure proves nothing about the one everybody will.
+preflight(){
+  hdr "PREFLIGHT -- GridGain $GG_WANT on Java 25, generational ZGC, mmap WAL on vPMEM"
+  jdk_use "$JDK_HS25"
+  jvm_set "-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2"
+  gclog_set hs25
+  gclog_reset
+  if ! start_nodes; then
+    echo; echo "PREFLIGHT FAILED: nodes did not come up on Java 25. Restoring."; restore; exit 1
+  fi
+  verify_cmdline "-Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8"
+  run_bench "GCVM25-PREFLIGHT" 1 240 2m
+  # "Minor Collection" is the generational proof. If this fails on a JDK that reports 25, the
+  # assumption that UseZGC implies generational there is wrong and the arm table needs rethinking
+  # BEFORE five arms run under labels that would then be lies.
+  verify_effect "PREFLIGHT" hs25 "Using The Z Garbage Collector" "" "Minor Collection"
+  echo
+  echo "  PREFLIGHT PASSED -- GridGain $GG_WANT runs on Java 25 here, ZGC is generational"
+  echo "  (Minor/Major collections in the log), and the mmap WAL on DAX is fine."
+  restore
+}
+
+[ "${1:-}" = "upgrade" ]   && { upgrade; exit 0; }
+[ "${1:-}" = "preflight" ] && { preflight; hdr "PREFLIGHT DONE -- lab restored"; exit 0; }
+
+# ⚠️ TWO MODES, because ranking five collectors and measuring the uptime climb are different jobs
+# with different costs.
+#
+#   screen -- ONE measured 15-minute run per arm, seven arms, about 2 h 50 m. Enough to rank:
+#             p99.9 was flat across all five runs of every arm in the long-run campaign, so one run
+#             settles it, and one run is thousands of pauses per node in the GC log. What it CANNOT
+#             answer is the uptime climb, which needs consecutive runs.
+#   deep   -- FOUR consecutive measured runs per arm, nodes NOT restarted between them, so uptime
+#             accumulates to ~65 min and each run reports its own percentiles. Run on the two or
+#             three collectors the screen leaves standing. About 69 min per arm.
+#
+# bench.sh tears down only the generator between runs, which is what lets uptime accumulate.
+MODE=${1:-screen}
+case "$MODE" in
+  screen) RUNS_PER_ARM=1 ;;
+  deep)   RUNS_PER_ARM=4 ;;
+  *) echo "usage: gcvm25.sh [gate|upgrade|preflight|screen|deep] [arm ...]"; exit 1 ;;
+esac
+shift || true
+ONLY="$*"          # optional: run only these arms, by name
+
+want_arm(){ [ -z "$ONLY" ] && return 0; case " $ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+# arm <name> <vm: oj9|hs|hs25> <flags> <effect-a> <effect-b> <effect-log> <note>
+#   oj9       : effect-a = expected nursery bytes, effect-b = expected GC threads
+#   hs / hs25 : effect-a = expected collector banner, effect-b = expected evacuation workers
+#   effect-log: a string that MUST appear in the GC log, "" to skip. This is the only way to tell
+#               generational ZGC from the old one, since they share a banner and have no flag.
+arm(){
+  local name=$1 vm=$2 flags=$3 want_a=$4 want_b=$5 want_log=$6 note=$7
+  want_arm "$name" || { echo; echo "---- skipping arm $name (not in '$ONLY')"; return 0; }
+  hdr "ARM $name ($vm): $flags -- $note"
+  stop_nodes
+  jdk_use "$(vm_jdk "$vm")"
+  jvm_set "$flags"
+  gclog_set "$vm"
+  gclog_reset
+  if ! start_nodes; then
+    echo; echo "ABORT: arm $name never reached 4 live nodes. Restoring."; restore; exit 1
+  fi
+  verify_cmdline "$flags"
+  state "arm $name, before warm-up"
+  run_bench "GCVM25-$name-WARMUP-DISCARDED" 1 300 3m
+  # Only after the warm-up has produced collections can the EFFECT be read.
+  verify_effect "$name" "$vm" "$want_a" "$want_b" "$want_log"
+  run_bench "GCVM25-$name" "$RUNS_PER_ARM" 900 12m
+  harvest "$name"
+  state "arm $name, after"
+}
+
+# ⚠️ Every arm states -Xms/-Xmx explicitly. jvm_set strips them along with the GC flags, so an arm
+# that omitted them would run on the VM's default heap -- a different experiment under this name.
+# Both VMs get 4 GiB, so heap is held constant across the whole comparison.
+#
+# ⚠️ effect-b (the evacuation worker count) is a G1 line. Parallel, Shenandoah and ZGC do not log
+# "Using N workers of M for evacuation" at all, so asserting it would abort those arms over a log
+# line they never write. For them the collector banner IS the effect check, and the thread count is
+# covered by the command-line check in stage 1.
+#
+#    name   vm    flags                                                                      effect-a                        effect-b  effect-log            note
+arm  OJ9    oj9  "-Xms4g -Xmx4g -Xmn1g -Xgcthreads8"                                         "1073741824"                    "8"  ""                    "the shipped VM on the new stack -- opens the bracket"
+arm  PAR17  hs   "-Xms4g -Xmx4g -XX:+UseParallelGC -XX:ParallelGCThreads=8"                  "Using Parallel"                ""   ""                    "Parallel on Java 17: the SAME arm as the 8.9.33 campaign, so a difference here is the GridGain upgrade and nothing else"
+arm  ZGC17  hs   "-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2"     "Using The Z Garbage Collector" ""   "Garbage Collection"  "non-generational ZGC on Java 17 -- the current far-tail winner, and the thing generational ZGC has to beat"
+arm  PAR25  hs25 "-Xms4g -Xmx4g -XX:+UseParallelGC -XX:ParallelGCThreads=8"                  "Using Parallel"                ""   ""                    "⚠️ THE CONTROL THAT MAKES THIS CAMPAIGN MEAN ANYTHING. Same collector, only the JDK moves 17 -> 25. Without it, a ZGC25 win cannot be told apart from 'Java 25 is simply faster'"
+arm  ZGC25  hs25 "-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2"     "Using The Z Garbage Collector" ""   "Minor Collection"    "generational ZGC -- on JDK 25 UseZGC IS generational, there is no flag to set and none to read back, so the Minor/Major split in the log is the only proof. Expected to recover most of ZGC17's 5.1% throughput cost by tracing mostly young"
+arm  OJ92   oj9  "-Xms4g -Xmx4g -Xmn1g -Xgcthreads8"                                         "1073741824"                    "8"  ""                    "the reference again, closing the bracket"
+
+# Not in the screen, deliberately:
+#   Serial      -- effectively already measured. One collector thread was the shipped setting and
+#                  read p99.9 23.10 against 15.44 for eight; there is nothing left to learn.
+#   G1 + 50 ms pause target -- held back for the deep stage, and predicted to LOSE. G1 hits a pause
+#                  target by collecting less per pause, i.e. by shrinking young. We measured that
+#                  exact trade on OpenJ9: halving the nursery made p99.9 2.2x WORSE, because 86% of
+#                  the pause is fixed cost no amount of shrinking reaches. Our own data says G1's
+#                  headline lever backfires on this workload.
+
+restore
+hdr "DONE -- artefacts in $OUT"
+ls -R "$OUT" | head -40
