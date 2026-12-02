@@ -339,7 +339,10 @@ verify_cmdline(){
 # the command line proves only that sed worked. Nursery size, GC thread count and collection type
 # are the effects; if they do not match, the arm would have measured the control under a label.
 verify_effect(){
-  local arm=$1 want_nursery=$2 want_threads=$3 want_tenure=$4
+  # ⚠️ Order matches the call site AND the arm table's columns: nursery, tenure, threads. The
+  # first draft declared threads third and tenure fourth while the call passed tenure third, so
+  # every arm compared the thread count against a tenure size and aborted on arm 1.
+  local arm=$1 want_nursery=$2 want_tenure=$3 want_threads=$4
   hdr "VERIFY STAGE 2 -- what OpenJ9 did with them (arm $arm)"
   local rc=0
   for h in "$SRV1" "$SRV2"; do
@@ -422,7 +425,7 @@ restore(){
 }
 
 # --------------------------------------------------------------------------- main
-hdr "IS THE SCAVENGE PAUSE FIXED-COST?"
+hdr "DOES THE WINNING NURSERY SURVIVE A LONG RUN?"
 cat <<'EOF'
 
   DOES THE WINNING NURSERY SURVIVE A LONG RUN? -- and is tenure filling the uptime climb?
