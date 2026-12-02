@@ -1,0 +1,556 @@
+
+######## IS THE SCAVENGE PAUSE FIXED-COST? ########
+2026-12-01T22:00:48Z
+  Measured on the best configuration (vPMEM log, mmap on, -Xgcthreads8): a scavenge consumes
+  ~481 MB of allocation and copies 1.2 MiB. Survival 0.25%. usertime 61 ms over 8 threads, wall
+  11.9 ms, stalltime 6.4 ms. Copying 1.2 MiB cannot cost 12 ms, so the pause is dominated by
+  fixed per-scavenge work rather than by collection volume.
+
+  PREDICTION, falsifiable in both directions:
+    larger nursery  -> proportionally FEWER scavenges -> BETTER p99.99, duration ~flat
+    smaller nursery -> proportionally MORE  scavenges -> WORSE  p99.99, duration ~flat
+  If duration instead scales with nursery size, the pause is volume-bound and the model is wrong.
+
+  ⚠️ This is the counter-intuitive direction: the instinct is to SHRINK the nursery to shorten
+  pauses. At 0.25% survival that shortens nothing and multiplies how many there are.
+
+  Two further arms probe the other two candidates: -Xgcthreads16, because 6.4 ms of every 11.9 ms
+  pause is GC threads stalled rather than working; and -Xgcpolicy:balanced, a region-based
+  collector whose pauses are bounded by design.
+
+  BRACKETED C1 ... C2. p99.99 on this lab drifts upward with uptime -- measured at 42% across one
+  campaign -- so a single before/after would credit a lever with the drift, or be hidden by it.
+
+######## GATE ########
+2026-12-01T22:00:48Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  cluster: Cluster is active
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2721MiB up_since=Tue 2026-12-01 12:26:49 EST
+    129.40.56.120 archive=1026MiB store=2695MiB up_since=Tue 2026-12-01 12:26:50 EST
+
+######## ONE-TIME SETUP: WAL onto vPMEM, memory-mapping on, GC logging on ########
+2026-12-01T22:01:08Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-01T22:01:08Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem (moved, never recreated) ########
+2026-12-01T22:01:32Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal
+  node-2: moved 11 entries -> 11 at /mnt/pmem/node-2/wal
+  node-3: moved 11 entries -> 11 at /mnt/pmem/node-3/wal
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-01T22:01:40Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+  node-2: value="/mnt/pmem/node-2/wal"
+  node-3: value="/mnt/pmem/node-3/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-01T22:01:46Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING ########
+2026-12-01T22:01:52Z
+  node-0: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-0/gc.log
+  node-1: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-1/gc.log
+  node-2: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-2/gc.log
+  node-3: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-3/gc.log
+
+######## ARM C1: -Xgcthreads8 -- control -- the best known configuration ########
+2026-12-01T22:01:58Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-01T22:01:58Z
+Too few arguments.
+Too few arguments.
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET GC FLAGS: -Xgcthreads8 ########
+2026-12-01T22:02:22Z
+  node-0: -Xgcthreads8 
+  node-1: -Xgcthreads8 
+  node-2: -Xgcthreads8 
+  node-3: -Xgcthreads8 
+
+######## START ALL FOUR NODES ########
+2026-12-01T22:02:35Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-01T22:03:11Z
+  ok   node-0: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8588B
+  ok   node-1: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8600B
+  ok   node-2: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8637B
+  ok   node-3: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8610B
+  -- state: arm C1, before warm-up
+    129.40.56.124 archive=1026MiB store=2721MiB up_since=Tue 2026-12-01 17:02:36 EST
+    129.40.56.120 archive=1026MiB store=2695MiB up_since=Tue 2026-12-01 17:02:37 EST
+
+######## BENCH GCD-C1-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T22:03:41Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### GCD-C1-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77294 ops/s | flight    21 | mean   0.286 ms | put  0.379 | get  0.193 | rtt  0.013 | srv 6.66/7.36/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,772,579  mean= 0.288  p50= 0.287  p90= 0.457  p99= 0.659  p99.9=  3.923  p99.99=  8.519  max=  23.951
+  => MEDIAN 77,294 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what OpenJ9 did with them (arm C1) ########
+2026-12-01T22:10:09Z
+  ok   node-0: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     218 type="scavenge" 
+  ok   node-1: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     213 type="scavenge" 
+  ok   node-2: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     222 type="scavenge" 
+  ok   node-3: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     242 type="scavenge" 
+
+######## BENCH GCD-C1: 1 x 900s, 12m window ########
+2026-12-01T22:10:24Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-C1  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77142 ops/s | flight    24 | mean   0.287 ms | put  0.381 | get  0.193 | rtt  0.013 | srv 6.66/7.22/ | little   9% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 55,578,411  mean= 0.286  p50= 0.286  p90= 0.453  p99= 0.650  p99.9=  3.703  p99.99=  9.375  max=  33.407
+  => MEDIAN 77,142 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST C1 ########
+2026-12-01T22:26:56Z
+  C1/gc-node-0.log   2734032 bytes
+  C1/gc-node-1.log   2667067 bytes
+  C1/gc-node-2.log   2785348 bytes
+  C1/gc-node-3.log   3046764 bytes
+  -- state: arm C1, after
+    129.40.56.124 archive=10754MiB store=2796MiB up_since=Tue 2026-12-01 17:02:36 EST
+    129.40.56.120 archive=10626MiB store=2748MiB up_since=Tue 2026-12-01 17:02:37 EST
+
+######## ARM S: -Xgcthreads8 -Xmn256m -- HALF the nursery -- predicts ~2x the scavenges and a WORSE p99.99 ########
+2026-12-01T22:27:10Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-01T22:27:10Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET GC FLAGS: -Xgcthreads8 -Xmn256m ########
+2026-12-01T22:27:34Z
+  node-0: -Xgcthreads8 -Xmn256m 
+  node-1: -Xgcthreads8 -Xmn256m 
+  node-2: -Xgcthreads8 -Xmn256m 
+  node-3: -Xgcthreads8 -Xmn256m 
+
+######## START ALL FOUR NODES ########
+2026-12-01T22:27:47Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-01T22:28:23Z
+  ok   node-0: [-Xgcthreads8 -Xmn256m ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=363102B
+  ok   node-1: [-Xgcthreads8 -Xmn256m ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=362858B
+  ok   node-2: [-Xgcthreads8 -Xmn256m ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=350372B
+  ok   node-3: [-Xgcthreads8 -Xmn256m ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=366156B
+  -- state: arm S, before warm-up
+    129.40.56.124 archive=1026MiB store=2745MiB up_since=Tue 2026-12-01 17:27:47 EST
+    129.40.56.120 archive=1026MiB store=2717MiB up_since=Tue 2026-12-01 17:27:48 EST
+
+######## BENCH GCD-S-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T22:28:52Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-S-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75754 ops/s | flight    20 | mean   0.292 ms | put  0.387 | get  0.197 | rtt  0.013 | srv 6.62/7.07/ | little  10% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,551,344  mean= 0.293  p50= 0.283  p90= 0.449  p99= 0.653  p99.9=  7.715  p99.99= 10.519  max=  18.671
+  => MEDIAN 75,754 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what OpenJ9 did with them (arm S) ########
+2026-12-01T22:35:20Z
+  ok   node-0: nursery=268435456 (want 268435456)  gcThreads=8 (want 8)  types:     583 type="scavenge" 
+  ok   node-1: nursery=268435456 (want 268435456)  gcThreads=8 (want 8)  types:     572 type="scavenge" 
+  ok   node-2: nursery=268435456 (want 268435456)  gcThreads=8 (want 8)  types:     586 type="scavenge" 
+  ok   node-3: nursery=268435456 (want 268435456)  gcThreads=8 (want 8)  types:     637 type="scavenge" 
+
+######## BENCH GCD-S: 1 x 900s, 12m window ########
+2026-12-01T22:35:35Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-S  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     74932 ops/s | flight    18 | mean   0.296 ms | put  0.392 | get  0.200 | rtt  0.013 | srv 6.51/7.15/ | little  19% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 53,985,223  mean= 0.295  p50= 0.283  p90= 0.447  p99= 0.647  p99.9=  8.415  p99.99= 14.991  max=  35.519
+  => MEDIAN 74,932 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST S ########
+2026-12-01T22:52:07Z
+  S/gc-node-0.log   5879749 bytes
+  S/gc-node-1.log   5755094 bytes
+  S/gc-node-2.log   5961993 bytes
+  S/gc-node-3.log   6511739 bytes
+  -- state: arm S, after
+    129.40.56.124 archive=10498MiB store=2791MiB up_since=Tue 2026-12-01 17:27:47 EST
+    129.40.56.120 archive=10434MiB store=2772MiB up_since=Tue 2026-12-01 17:27:48 EST
+
+######## ARM L: -Xgcthreads8 -Xmn1g -- DOUBLE the nursery -- predicts ~half the scavenges and a BETTER p99.99 ########
+2026-12-01T22:52:21Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-01T22:52:21Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET GC FLAGS: -Xgcthreads8 -Xmn1g ########
+2026-12-01T22:52:46Z
+  node-0: -Xgcthreads8 -Xmn1g 
+  node-1: -Xgcthreads8 -Xmn1g 
+  node-2: -Xgcthreads8 -Xmn1g 
+  node-3: -Xgcthreads8 -Xmn1g 
+
+######## START ALL FOUR NODES ########
+2026-12-01T22:52:58Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-01T22:53:34Z
+  ok   node-0: [-Xgcthreads8 -Xmn1g ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=98655B
+  ok   node-1: [-Xgcthreads8 -Xmn1g ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=102542B
+  ok   node-2: [-Xgcthreads8 -Xmn1g ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=98885B
+  ok   node-3: [-Xgcthreads8 -Xmn1g ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=102298B
+  -- state: arm L, before warm-up
+    129.40.56.124 archive=1026MiB store=2759MiB up_since=Tue 2026-12-01 17:52:59 EST
+    129.40.56.120 archive=1026MiB store=2714MiB up_since=Tue 2026-12-01 17:53:00 EST
+
+######## BENCH GCD-L-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T22:54:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-L-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78091 ops/s | flight    23 | mean   0.283 ms | put  0.374 | get  0.192 | rtt  0.013 | srv 6.73/7.30/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,990,526  mean= 0.283  p50= 0.282  p90= 0.447  p99= 0.640  p99.9=  1.557  p99.99= 12.423  max=  19.615
+  => MEDIAN 78,091 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what OpenJ9 did with them (arm L) ########
+2026-12-01T23:00:32Z
+  ok   node-0: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     147 type="scavenge" 
+  ok   node-1: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     144 type="scavenge" 
+  ok   node-2: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     148 type="scavenge" 
+  ok   node-3: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     160 type="scavenge" 
+
+######## BENCH GCD-L: 1 x 900s, 12m window ########
+2026-12-01T23:00:46Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-L  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78007 ops/s | flight    22 | mean   0.283 ms | put  0.374 | get  0.192 | rtt  0.013 | srv 6.67/7.27/ | little   0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 56,188,727  mean= 0.283  p50= 0.282  p90= 0.446  p99= 0.636  p99.9=  1.522  p99.99= 13.567  max=  30.095
+  => MEDIAN 78,007 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST L ########
+2026-12-01T23:17:18Z
+  L/gc-node-0.log   1492483 bytes
+  L/gc-node-1.log   1458937 bytes
+  L/gc-node-2.log   1508641 bytes
+  L/gc-node-3.log   1642987 bytes
+  -- state: arm L, after
+    129.40.56.124 archive=10818MiB store=2783MiB up_since=Tue 2026-12-01 17:52:59 EST
+    129.40.56.120 archive=10754MiB store=2782MiB up_since=Tue 2026-12-01 17:53:00 EST
+
+######## ARM T16: -Xgcthreads16 -- one GC thread per SMT pair -- 6.4 ms of each pause is stall ########
+2026-12-01T23:17:31Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-01T23:17:31Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET GC FLAGS: -Xgcthreads16 ########
+2026-12-01T23:17:55Z
+  node-0: -Xgcthreads16 
+  node-1: -Xgcthreads16 
+  node-2: -Xgcthreads16 
+  node-3: -Xgcthreads16 
+
+######## START ALL FOUR NODES ########
+2026-12-01T23:18:08Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-01T23:18:44Z
+  ok   node-0: [-Xgcthreads16 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=189611B
+  ok   node-1: [-Xgcthreads16 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=189340B
+  ok   node-2: [-Xgcthreads16 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=186575B
+  ok   node-3: [-Xgcthreads16 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=193249B
+  -- state: arm T16, before warm-up
+    129.40.56.124 archive=1026MiB store=2772MiB up_since=Tue 2026-12-01 18:18:08 EST
+    129.40.56.120 archive=1026MiB store=2722MiB up_since=Tue 2026-12-01 18:18:09 EST
+
+######## BENCH GCD-T16-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T23:19:13Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-T16-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77620 ops/s | flight    22 | mean   0.285 ms | put  0.378 | get  0.192 | rtt  0.013 | srv 6.71/7.18/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,864,570  mean= 0.286  p50= 0.283  p90= 0.450  p99= 0.649  p99.9=  4.363  p99.99=  9.279  max=  15.231
+  => MEDIAN 77,620 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what OpenJ9 did with them (arm T16) ########
+2026-12-01T23:25:41Z
+  ok   node-0: nursery=536870912 (want 536870912)  gcThreads=16 (want 16)  types:     295 type="scavenge" 
+  ok   node-1: nursery=536870912 (want 536870912)  gcThreads=16 (want 16)  types:     289 type="scavenge" 
+  ok   node-2: nursery=536870912 (want 536870912)  gcThreads=16 (want 16)  types:     297 type="scavenge" 
+  ok   node-3: nursery=536870912 (want 536870912)  gcThreads=16 (want 16)  types:     322 type="scavenge" 
+
+######## BENCH GCD-T16: 1 x 900s, 12m window ########
+2026-12-01T23:25:56Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-T16  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77148 ops/s | flight    23 | mean   0.287 ms | put  0.380 | get  0.194 | rtt  0.013 | srv 6.75/7.35/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 55,563,710  mean= 0.286  p50= 0.283  p90= 0.447  p99= 0.641  p99.9=  3.925  p99.99= 11.399  max=  20.767
+  => MEDIAN 77,148 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST T16 ########
+2026-12-01T23:42:28Z
+  T16/gc-node-0.log   2980468 bytes
+  T16/gc-node-1.log   2910000 bytes
+  T16/gc-node-2.log   3025303 bytes
+  T16/gc-node-3.log   3305982 bytes
+  -- state: arm T16, after
+    129.40.56.124 archive=10754MiB store=2810MiB up_since=Tue 2026-12-01 18:18:08 EST
+    129.40.56.120 archive=10562MiB store=2746MiB up_since=Tue 2026-12-01 18:18:09 EST
+
+######## ARM B: -Xgcpolicy:balanced -Xgcthreads8 -- region-based collector, bounded pauses by design ########
+2026-12-01T23:42:42Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-01T23:42:42Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET GC FLAGS: -Xgcpolicy:balanced -Xgcthreads8 ########
+2026-12-01T23:43:06Z
+  node-0: -Xgcpolicy:balanced -Xgcthreads8 
+  node-1: -Xgcpolicy:balanced -Xgcthreads8 
+  node-2: -Xgcpolicy:balanced -Xgcthreads8 
+  node-3: -Xgcpolicy:balanced -Xgcthreads8 
+
+######## START ALL FOUR NODES ########
+2026-12-01T23:43:18Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-01T23:43:55Z
+  ok   node-0: [-Xgcpolicy:balanced -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=140097B
+  ok   node-1: [-Xgcpolicy:balanced -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=146514B
+  ok   node-2: [-Xgcpolicy:balanced -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=143312B
+  ok   node-3: [-Xgcpolicy:balanced -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=146482B
+  -- state: arm B, before warm-up
+    129.40.56.124 archive=1026MiB store=2761MiB up_since=Tue 2026-12-01 18:43:19 EST
+    129.40.56.120 archive=1026MiB store=2719MiB up_since=Tue 2026-12-01 18:43:20 EST
+
+######## BENCH GCD-B-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-01T23:44:24Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-B-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75873 ops/s | flight    21 | mean   0.292 ms | put  0.388 | get  0.196 | rtt  0.013 | srv 6.73/7.34/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,605,285  mean= 0.292  p50= 0.288  p90= 0.457  p99= 0.658  p99.9=  1.631  p99.99= 25.071  max=  38.975
+  => MEDIAN 75,873 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what OpenJ9 did with them (arm B) ########
+2026-12-01T23:50:53Z
+  ok   node-0: nursery=? (want any)  gcThreads=8 (want any)  types:     158 type="partial gc" 
+  ok   node-1: nursery=? (want any)  gcThreads=8 (want any)  types:     156 type="partial gc" 
+  ok   node-2: nursery=? (want any)  gcThreads=8 (want any)  types:     159 type="partial gc" 
+  ok   node-3: nursery=? (want any)  gcThreads=8 (want any)  types:     172 type="partial gc" 
+
+######## BENCH GCD-B: 1 x 900s, 12m window ########
+2026-12-01T23:51:07Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-B  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75929 ops/s | flight    21 | mean   0.292 ms | put  0.387 | get  0.196 | rtt  0.013 | srv 6.68/7.28/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 54,654,042  mean= 0.291  p50= 0.289  p90= 0.457  p99= 0.653  p99.9=  1.438  p99.99= 24.895  max=  33.439
+  => MEDIAN 75,929 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST B ########
+2026-12-02T00:07:40Z
+  B/gc-node-0.log   1439681 bytes
+  B/gc-node-1.log   1478690 bytes
+  B/gc-node-2.log   1477178 bytes
+  B/gc-node-3.log   1575578 bytes
+  -- state: arm B, after
+    129.40.56.124 archive=10690MiB store=2767MiB up_since=Tue 2026-12-01 18:43:19 EST
+    129.40.56.120 archive=10562MiB store=2766MiB up_since=Tue 2026-12-01 18:43:20 EST
+
+######## ARM C2: -Xgcthreads8 -- control again, closing the bracket ########
+2026-12-02T00:07:52Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T00:07:52Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SET GC FLAGS: -Xgcthreads8 ########
+2026-12-02T00:08:17Z
+  node-0: -Xgcthreads8 
+  node-1: -Xgcthreads8 
+  node-2: -Xgcthreads8 
+  node-3: -Xgcthreads8 
+
+######## START ALL FOUR NODES ########
+2026-12-02T00:08:29Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T00:09:06Z
+  ok   node-0: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=186718B
+  ok   node-1: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=186520B
+  ok   node-2: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=184221B
+  ok   node-3: [-Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=186587B
+  -- state: arm C2, before warm-up
+    129.40.56.124 archive=1026MiB store=2766MiB up_since=Tue 2026-12-01 19:08:30 EST
+    129.40.56.120 archive=1026MiB store=2737MiB up_since=Tue 2026-12-01 19:08:31 EST
+
+######## BENCH GCD-C2-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-02T00:09:35Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-C2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77467 ops/s | flight    21 | mean   0.285 ms | put  0.377 | get  0.193 | rtt  0.013 | srv 6.70/7.22/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,840,575  mean= 0.286  p50= 0.283  p90= 0.448  p99= 0.645  p99.9=  4.021  p99.99= 10.863  max=  17.487
+  => MEDIAN 77,467 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what OpenJ9 did with them (arm C2) ########
+2026-12-02T00:16:03Z
+  ok   node-0: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     293 type="scavenge" 
+  ok   node-1: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     287 type="scavenge" 
+  ok   node-2: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     295 type="scavenge" 
+  ok   node-3: nursery=536870912 (want 536870912)  gcThreads=8 (want 8)  types:     320 type="scavenge" 
+
+######## BENCH GCD-C2: 1 x 900s, 12m window ########
+2026-12-02T00:16:17Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCD-C2  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77377 ops/s | flight    23 | mean   0.286 ms | put  0.378 | get  0.193 | rtt  0.013 | srv 6.70/7.20/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 55,700,760  mean= 0.285  p50= 0.282  p90= 0.446  p99= 0.638  p99.9=  3.887  p99.99= 13.487  max=  20.127
+  => MEDIAN 77,377 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST C2 ########
+2026-12-02T00:32:50Z
+  C2/gc-node-0.log   2983330 bytes
+  C2/gc-node-1.log   2909078 bytes
+  C2/gc-node-2.log   3010874 bytes
+  C2/gc-node-3.log   3296218 bytes
+  -- state: arm C2, after
+    129.40.56.124 archive=10818MiB store=2785MiB up_since=Tue 2026-12-01 19:08:30 EST
+    129.40.56.120 archive=10690MiB store=2762MiB up_since=Tue 2026-12-01 19:08:31 EST
+
+######## RESTORE -- WAL to NVMe, mmap off, -Xgcthreads1, no -Xmn/-Xgcpolicy, GC logging off ########
+2026-12-02T00:33:03Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T00:33:03Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+  live walPath is on vPMEM -- moving the WAL back
+
+######## MOVE THE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo (moved, never recreated) ########
+2026-12-02T00:33:29Z
+  node-0: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-3/wal
+
+######## POINT THE WAL AT /data2/gridgain-demo/power-demo ########
+2026-12-02T00:33:35Z
+  node-0: value="/data2/gridgain-demo/power-demo/node-0/wal"
+  node-1: value="/data2/gridgain-demo/power-demo/node-1/wal"
+  node-2: value="/data2/gridgain-demo/power-demo/node-2/wal"
+  node-3: value="/data2/gridgain-demo/power-demo/node-3/wal"
+
+######## SET -DIGNITE_WAL_MMAP=false ########
+2026-12-02T00:33:41Z
+  node-0: -DIGNITE_WAL_MMAP=false
+  node-1: -DIGNITE_WAL_MMAP=false
+  node-2: -DIGNITE_WAL_MMAP=false
+  node-3: -DIGNITE_WAL_MMAP=false
+
+######## SET GC FLAGS: -Xgcthreads1 ########
+2026-12-02T00:33:47Z
+  node-0: -Xgcthreads1 
+  node-1: -Xgcthreads1 
+  node-2: -Xgcthreads1 
+  node-3: -Xgcthreads1 
+
+######## REVERT GC LOGGING ########
+2026-12-02T00:33:54Z
+  node-0: 0 remain
+  node-1: 0 remain
+  node-2: 0 remain
+  node-3: 0 remain
+
+######## START ALL FOUR NODES ########
+2026-12-02T00:34:00Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+  NOTE: /mnt/pmem is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it.
+
+######## DONE -- artefacts in ./gcdiag-out ########
+2026-12-02T00:34:36Z
+B
+C1
+C2
+L
+S
+T16
+
+./gcdiag-out/B:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcdiag-out/C1:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcdiag-out/C2:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcdiag-out/L:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcdiag-out/S:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcdiag-out/T16:
+gc-node-0.log
+gc-node-1.log
