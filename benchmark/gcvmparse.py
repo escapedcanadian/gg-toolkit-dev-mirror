@@ -41,6 +41,10 @@ PAUSE = re.compile(r'GC\((\d+)\)\s+(Pause .+?)\s+(\d+)M->(\d+)M\((\d+)M\)\s+([\d
 # campaign exists to evaluate.
 PAUSE_BARE = re.compile(r'GC\((\d+)\)\s+(Pause [A-Za-z()\- ]+?)\s+([\d.]+)ms\s*$')
 CONCUR = re.compile(r'GC\((\d+)\)\s+(Concurrent .+?)\s+([\d.]+)ms')
+# ⚠️ Shenandoah appends a heap delta to SOME concurrent phases ("Concurrent cleanup 3558M->3556M
+# (4096M) 0.1ms") and not others. Left in the name, one phase becomes dozens of near-identical rows
+# in the kinds table -- it looks like a collector doing many different things when it is doing one.
+CONCUR_HEAP = re.compile(r'\s+\d+M->\d+M\(\d+M\)$')
 # ZGC reports occupancy on its own cycle-summary line rather than on a pause line:
 #   GC(3) Garbage Collection (Allocation Rate) 2048M(50%)->512M(12%)
 ZHEAP = re.compile(r'GC\((\d+)\)\s+Garbage Collection \([^)]*\)\s+(\d+)M\(\d+%\)->(\d+)M\(\d+%\)')
@@ -130,7 +134,8 @@ def read_node(path):
 
             c = CONCUR.search(msg)
             if c:
-                concurrents.append({"at": uptime, "kind": c.group(2).strip(),
+                concurrents.append({"at": uptime,
+                                    "kind": CONCUR_HEAP.sub("", c.group(2).strip()),
                                     "ms": float(c.group(3))})
                 continue
 
@@ -185,7 +190,26 @@ def main():
     print("=" * 118)
     for arm in arms:
         ev, sp, cc, _ = load(root, arm)
+        # ⚠️ `not ev` is NOT "this arm is missing". At -Xlog:gc=info ZGC prints only its cycle
+        # summary; its stop-the-world phases are at gc+phases, which this campaign did not enable.
+        # So ZGC has zero GC pause events and a full safepoint log, and skipping on `not ev` drops
+        # the single most interesting arm in silence. Safepoints are the better measure anyway --
+        # they are the whole STW window, which is what the application actually feels.
+        if not ev and not sp:
+            continue
         if not ev:
+            names = {}
+            for s in sp:
+                names[s["name"]] = names.get(s["name"], 0) + 1
+            conc = {}
+            for c in cc:
+                conc[c["kind"]] = conc.get(c["kind"], 0) + 1
+            print(f"\n  {arm}: no GC pause lines (gc+phases not logged) -- "
+                  f"{len(sp)} safepoints, read as the STW record")
+            for k, v in sorted(names.items(), key=lambda kv: -kv[1])[:6]:
+                print(f"      {v:>7}  [safepoint] {k}")
+            for k, v in sorted(conc.items(), key=lambda kv: -kv[1]):
+                print(f"      {v:>7}  [concurrent] {k}")
             continue
         kinds = {}
         for e in ev:
@@ -210,13 +234,16 @@ def main():
     print("=" * 118)
     for arm in arms:
         ev, sp, _, hp = load(root, arm)
-        if not ev:
+        # Same reason as the kinds table: an arm with safepoints but no GC pause lines (ZGC here)
+        # still has everything the application feels. 'n' then counts safepoints, and the two gc
+        # columns read nan, which is the honest display -- the collector did not log them.
+        if not ev and not sp:
             continue
         heap_mb = max([h["total_mb"] for h in hp] or [0])
         print(f"\n  {arm}  (heap {heap_mb or '?'} MiB)")
         print(f"    {'bucket':<10}{'n':>7}{'heap after MiB':>17}{'gc p50':>9}{'gc p99':>9}"
               f"{'STW p50':>10}{'STW p99':>10}{'reach p99':>11}{'cpu/gc s':>10}")
-        last = max(e["at"] for e in ev)
+        last = max(e["at"] for e in (ev or sp))
         bucket = 0
         while bucket * BUCKET_SECONDS < last:
             lo = bucket * BUCKET_SECONDS
@@ -224,8 +251,8 @@ def main():
             inb = [e for e in ev if lo <= e["at"] < hi]
             insp = [s for s in sp if lo <= s["at"] < hi]
             inhp = [h for h in hp if lo <= h["at"] < hi]
-            if inb:
-                print(f"    {int(lo / 60):>3}-{int(hi / 60):<6}{len(inb):>7}"
+            if inb or insp:
+                print(f"    {int(lo / 60):>3}-{int(hi / 60):<6}{len(inb or insp):>7}"
                       f"{mean([h['after_mb'] for h in inhp]):>17.0f}"
                       f"{pct([e['gc_ms'] for e in inb], 0.50):>9.2f}"
                       f"{pct([e['gc_ms'] for e in inb], 0.99):>9.2f}"

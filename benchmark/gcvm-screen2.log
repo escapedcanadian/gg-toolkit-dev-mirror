@@ -1,0 +1,596 @@
+
+######## DOES A G1 JVM BEAT THE TUNED OPENJ9 ONE? ########
+2026-12-02T14:58:42Z
+
+  Every GC result this lab holds comes from OpenJ9's gencon, because Semeru is what the toolkit
+  ships. The long-run campaign showed gencon never collects the old generation here AT ALL: four
+  arms, 5.5 hours of uptime, not one global collection, tenure only filling -- and the scavenge
+  pause growing 2.3-3.5x in CPU for identical work as it filled. That climb is the one thing no
+  OpenJ9 lever has touched, and more heap did not stop it.
+
+  G1 collects old regions incrementally, to a pause TARGET. So it is the first thing tried that
+  could REMOVE the uptime climb rather than tune around it.
+
+  THE REFERENCE is the best configuration this lab has measured: 4 GiB heap, 1 GiB nursery, 8
+  collector threads, on a vPMEM DAX log with memory-mapping on -- 77,076 ops/s, p99.9 ~1.5 ms.
+
+  ⚠️ EACH NODE IS PINNED TO 2 PHYSICAL CORES, AND THAT SETS EVERY THREAD NUMBER BELOW. The node
+  units carry a systemd CPUAffinity of 16 logical CPUs each (node-0 0-15, node-1 16-31, ...), so a
+  node's JVM sees 16 CPUs, not the machine's 64. HotSpot sizes its collector off what it sees and
+  picks ParallelGCThreads=13 with 3 marking threads -- measured on the running node, not computed.
+  A bare `java` on the same host does report 43/11; the nodes never get that. The default arm is
+  therefore 13 workers against 2 cores, and the gap to a tuned 8 is 1.6x, not 5.4x. The default is
+  still worth an arm, because it is what a user actually gets by switching JVM.
+
+  WHY NOT G1 ALONE. The evidence says our problem is PAUSE DURATION, not GC throughput:
+  throughput varies only 3% (75.5k-78.0k) across every GC setting ever tried here, and p50/p90/p99
+  are flat to three digits across all of them. GC touches this workload at p99.9 and p99.99 only.
+  G1 bounds a pause by collecting LESS per pause -- that is, by shrinking young. We already
+  measured that trade on OpenJ9 and it went the wrong way: halving the nursery made p99.9 2.2x
+  WORSE, because 86% of the pause is fixed cost that no amount of shrinking reaches. So G1's
+  headline lever is the one our own data says backfires. The collectors whose pause does NOT scale
+  with what is copied -- Shenandoah and ZGC, both concurrent-compacting -- are the better fit, and
+  they are in this screen for that reason, not as an afterthought.
+
+  ⚠️ THE NUMBER THAT DECIDES ZGC: 318 MiB/s of allocation per node, derived two independent ways
+  from the long-run campaign (512m and 1g nursery arms agree to 0.1%). A 4 GiB heap fills every
+  12.9 s at that rate. ZGC on JDK 17 is NON-GENERATIONAL, so it must trace the whole heap each
+  cycle to keep up -- on the 2 physical cores this node is pinned to, which are already the
+  bottleneck. That is a harder budget than it first looked. If ZGC loses, this is
+  the most likely reason, and the answer would be Generational ZGC on JDK 21, which traces only
+  the young generation. java-21-openjdk is in the same repo and GG8 supports it from 8.9.10.
+
+  ALREADY MEASURED, first attempt of this campaign (same day, same bracket):
+    OJ9  77,267 ops/s   p99 0.649   p99.9 1.535   p99.99 10.135   max 18.687
+    PAR  78,703 ops/s   p99 0.629   p99.9 1.282   p99.99  4.655   max 21.167
+  That attempt then aborted at the G1D gate -- correctly, on a gate assertion that was itself
+  wrong (it wanted 43 evacuation workers; the pinned node gives 13). Nothing was measured under a
+  wrong label. PAR's numbers already refute prediction 4 below: HotSpot's throughput collector beat
+  the tuned OpenJ9 reference on BOTH tails, and its only Full collections were metadata-triggered
+  at startup, not the heap-exhaustion pauses that prediction expected to own p99.99.
+
+  FIVE PREDICTIONS, all falsifiable:
+    1. G1D (defaults, 13 workers) is WORSE than G18 (8 workers). If not, collector threads behave
+       unlike every other pool measured on this machine. Weakened since it was written: the default
+       turned out to be 13, not 43, so this now tests a 1.6x oversubscription, not a 5.4x one, and
+       a null result here says much less than it would have.
+    2. ZGC and Shenandoah beat every stop-the-world collector on p99.9, because their pause does
+       not scale with copy volume and ours is 86% fixed cost.
+    3. ZGC costs throughput, and may show allocation stalls, for the 318 MiB/s reason above.
+    4. PAR shows the first FULL old-generation collection this lab has ever recorded, and it is
+       long enough to own p99.99 by itself.
+    5. p99.99 stops climbing with uptime under any collector that actually reclaims the old
+       generation. If it climbs everywhere, the uptime process is not the old generation at all
+       and the hunt moves off the JVM entirely. (This one needs `deep`, not `screen`.)
+
+  BRACKETED OJ9 ... OJ92, because the far tail on this lab drifts with campaign time. Arms are
+  compared to the bracket, never to a number from another day.
+
+######## GATE ########
+2026-12-02T14:58:42Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  cluster: Cluster is active
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  ok   129.40.56.124: return snapshot 'openj9-baseline' present
+  ok   129.40.56.120: return snapshot 'openj9-baseline' present
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2714MiB up_since=Wed 2026-12-02 08:27:28 EST
+    129.40.56.120 archive=1026MiB store=2687MiB up_since=Wed 2026-12-02 08:27:30 EST
+
+######## ONE-TIME SETUP: WAL onto vPMEM, memory-mapping on ########
+2026-12-02T14:59:06Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T14:59:06Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem (moved, never recreated) ########
+2026-12-02T14:59:30Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal
+  node-2: moved 11 entries -> 11 at /mnt/pmem/node-2/wal
+  node-3: moved 11 entries -> 11 at /mnt/pmem/node-3/wal
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-02T14:59:38Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+  node-2: value="/mnt/pmem/node-2/wal"
+  node-3: value="/mnt/pmem/node-3/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-02T14:59:44Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+---- skipping arm OJ9 (not in 'G1D G18 SHEN ZGC OJ92')
+
+---- skipping arm PAR (not in 'G1D G18 SHEN ZGC OJ92')
+
+######## ARM G1D (hs): -Xms4g -Xmx4g -XX:+UseG1GC -- G1 exactly as a user gets it: whatever the pinned 16 logical CPUs make ergonomics choose -- measured at 13 evacuation workers and 3 marking ########
+2026-12-02T14:59:50Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T14:59:50Z
+Too few arguments.
+Too few arguments.
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-02T15:00:15Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -XX:+UseG1GC ########
+2026-12-02T15:00:19Z
+  node-0: -Xms4g -Xmx4g -XX:+UseG1GC 
+  node-1: -Xms4g -Xmx4g -XX:+UseG1GC 
+  node-2: -Xms4g -Xmx4g -XX:+UseG1GC 
+  node-3: -Xms4g -Xmx4g -XX:+UseG1GC 
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-02T15:00:25Z
+  node-0: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-02T15:00:38Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T15:01:15Z
+  ok   node-0: [-Xms4g -Xmx4g -XX:+UseG1GC ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=20991B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-Xms4g -Xmx4g -XX:+UseG1GC ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=21350B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-Xms4g -Xmx4g -XX:+UseG1GC ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=19209B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-Xms4g -Xmx4g -XX:+UseG1GC ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=20798B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm G1D, before warm-up
+    129.40.56.124 archive=1026MiB store=2714MiB up_since=Wed 2026-12-02 10:00:39 EST
+    129.40.56.120 archive=1026MiB store=2687MiB up_since=Wed 2026-12-02 10:00:40 EST
+
+######## BENCH GCVM-G1D-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-02T15:01:48Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### GCVM-G1D-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     76304 ops/s | flight    24 | mean   0.279 ms | put  0.367 | get  0.192 | rtt  0.013 | srv 7.87/8.65/ | little  13% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 14,120,256  mean= 0.280  p50= 0.280  p90= 0.447  p99= 0.638  p99.9=  1.342  p99.99=  7.923  max=  15.399
+  => MEDIAN 76,304 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm G1D) ########
+2026-12-02T15:08:15Z
+  ok   node-0: collector='Using G1' (want 'Using G1')  evacWorkers=13 (want any)  pauses:      47 Pause Young (Normal)       3 Pause Young (Concurrent       3 Pause Remark        3 Pause Cleanup  
+  ok   node-1: collector='Using G1' (want 'Using G1')  evacWorkers=13 (want any)  pauses:      46 Pause Young (Normal)       3 Pause Young (Concurrent       3 Pause Remark        3 Pause Cleanup  
+  ok   node-2: collector='Using G1' (want 'Using G1')  evacWorkers=13 (want any)  pauses:      47 Pause Young (Normal)       3 Pause Young (Concurrent       3 Pause Remark        3 Pause Cleanup  
+  ok   node-3: collector='Using G1' (want 'Using G1')  evacWorkers=13 (want any)  pauses:      52 Pause Young (Normal)       3 Pause Young (Concurrent       3 Pause Remark        3 Pause Cleanup  
+
+######## BENCH GCVM-G1D: 1 x 900s, 12m window ########
+2026-12-02T15:08:30Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-G1D  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78701 ops/s | flight    22 | mean   0.281 ms | put  0.369 | get  0.193 | rtt  0.013 | srv 7.91/8.62/ | little   0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 56,702,341  mean= 0.280  p50= 0.281  p90= 0.446  p99= 0.634  p99.9=  1.205  p99.99=  7.207  max=  13.119
+  => MEDIAN 78,701 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST G1D ########
+2026-12-02T15:25:01Z
+  G1D/gc-node-0.log    173540 bytes
+  G1D/gc-node-1.log    174897 bytes
+  G1D/gc-node-2.log    173285 bytes
+  G1D/gc-node-3.log    183353 bytes
+  -- state: arm G1D, after
+    129.40.56.124 archive=10946MiB store=2778MiB up_since=Wed 2026-12-02 10:00:39 EST
+    129.40.56.120 archive=10818MiB store=2770MiB up_since=Wed 2026-12-02 10:00:40 EST
+
+######## ARM G18 (hs): -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 -- G1 with the collector sized to PHYSICAL cores, as every other pool on this machine wants ########
+2026-12-02T15:25:12Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T15:25:12Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-02T15:25:37Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ########
+2026-12-02T15:25:41Z
+  node-0: -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-1: -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-2: -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-3: -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-02T15:25:47Z
+  node-0: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-02T15:26:00Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T15:26:36Z
+  ok   node-0: [-Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=29316B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=31489B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=30677B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=31699B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm G18, before warm-up
+    129.40.56.124 archive=1026MiB store=2765MiB up_since=Wed 2026-12-02 10:26:01 EST
+    129.40.56.120 archive=1026MiB store=2742MiB up_since=Wed 2026-12-02 10:26:02 EST
+
+######## BENCH GCVM-G18-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-02T15:27:10Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-G18-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78500 ops/s | flight    23 | mean   0.281 ms | put  0.369 | get  0.193 | rtt  0.013 | srv 8.00/8.52/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 14,037,650  mean= 0.281  p50= 0.281  p90= 0.448  p99= 0.641  p99.9=  1.399  p99.99=  9.855  max=  14.735
+  => MEDIAN 78,500 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm G18) ########
+2026-12-02T15:33:38Z
+  ok   node-0: collector='Using G1' (want 'Using G1')  evacWorkers=8 (want 8)  pauses:      57 Pause Young (Normal)       4 Pause Young (Concurrent       4 Pause Remark        4 Pause Cleanup  
+  ok   node-1: collector='Using G1' (want 'Using G1')  evacWorkers=8 (want 8)  pauses:      56 Pause Young (Normal)       4 Pause Young (Concurrent       4 Pause Remark        4 Pause Cleanup  
+  ok   node-2: collector='Using G1' (want 'Using G1')  evacWorkers=8 (want 8)  pauses:      59 Pause Young (Normal)       3 Pause Young (Concurrent       3 Pause Remark        3 Pause Cleanup  
+  ok   node-3: collector='Using G1' (want 'Using G1')  evacWorkers=8 (want 8)  pauses:      63 Pause Young (Normal)       4 Pause Young (Concurrent       4 Pause Remark        4 Pause Cleanup  
+
+######## BENCH GCVM-G18: 1 x 900s, 12m window ########
+2026-12-02T15:33:52Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-G18  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78763 ops/s | flight    24 | mean   0.280 ms | put  0.368 | get  0.192 | rtt  0.013 | srv 8.00/8.62/ | little   9% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 56,683,116  mean= 0.280  p50= 0.281  p90= 0.446  p99= 0.634  p99.9=  1.214  p99.99=  8.351  max=  17.679
+  => MEDIAN 78,763 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST G18 ########
+2026-12-02T15:50:23Z
+  G18/gc-node-0.log    182988 bytes
+  G18/gc-node-1.log    177117 bytes
+  G18/gc-node-2.log    176351 bytes
+  G18/gc-node-3.log    189100 bytes
+  -- state: arm G18, after
+    129.40.56.124 archive=10882MiB store=2823MiB up_since=Wed 2026-12-02 10:26:01 EST
+    129.40.56.120 archive=10818MiB store=2794MiB up_since=Wed 2026-12-02 10:26:02 EST
+
+######## ARM SHEN (hs): -Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 -- concurrent compaction: pause does NOT scale with what is copied, which is the one thing our pause model says would help ########
+2026-12-02T15:50:35Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T15:50:35Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-02T15:51:00Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ########
+2026-12-02T15:51:04Z
+  node-0: -Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-1: -Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-2: -Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-3: -Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-02T15:51:10Z
+  node-0: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-02T15:51:23Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T15:51:59Z
+  ok   node-0: [-Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=63634B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=64600B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=60300B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-Xms4g -Xmx4g -XX:+UseShenandoahGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=66544B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm SHEN, before warm-up
+    129.40.56.124 archive=1026MiB store=2770MiB up_since=Wed 2026-12-02 10:51:23 EST
+    129.40.56.120 archive=1026MiB store=2751MiB up_since=Wed 2026-12-02 10:51:24 EST
+
+######## BENCH GCVM-SHEN-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-02T15:52:33Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-SHEN-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75057 ops/s | flight    21 | mean   0.296 ms | put  0.391 | get  0.201 | rtt  0.013 | srv 7.93/8.57/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,450,576  mean= 0.295  p50= 0.295  p90= 0.475  p99= 0.689  p99.9=  1.590  p99.99=  6.575  max=  29.935
+  => MEDIAN 75,057 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm SHEN) ########
+2026-12-02T15:59:00Z
+  ok   node-0: collector='Using Shenandoah' (want 'Using Shenandoah')  evacWorkers=? (want any)  pauses:      44 Pause Init Mark      44 Pause Final Mark      39 Pause Init Update      39 Pause Final Update 
+  ok   node-1: collector='Using Shenandoah' (want 'Using Shenandoah')  evacWorkers=? (want any)  pauses:      43 Pause Init Mark      43 Pause Final Mark      38 Pause Init Update      38 Pause Final Update 
+  ok   node-2: collector='Using Shenandoah' (want 'Using Shenandoah')  evacWorkers=? (want any)  pauses:      44 Pause Init Mark      44 Pause Final Mark      39 Pause Init Update      39 Pause Final Update 
+  ok   node-3: collector='Using Shenandoah' (want 'Using Shenandoah')  evacWorkers=? (want any)  pauses:      48 Pause Init Mark      48 Pause Final Mark      43 Pause Init Update      43 Pause Final Update 
+
+######## BENCH GCVM-SHEN: 1 x 900s, 12m window ########
+2026-12-02T15:59:14Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-SHEN  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75116 ops/s | flight    21 | mean   0.295 ms | put  0.390 | get  0.200 | rtt  0.013 | srv 7.98/8.61/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 54,024,437  mean= 0.295  p50= 0.296  p90= 0.473  p99= 0.682  p99.9=  1.462  p99.99=  6.403  max=  21.759
+  => MEDIAN 75,116 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST SHEN ########
+2026-12-02T16:15:45Z
+  SHEN/gc-node-0.log    608760 bytes
+  SHEN/gc-node-1.log    597859 bytes
+  SHEN/gc-node-2.log    615579 bytes
+  SHEN/gc-node-3.log    671225 bytes
+  -- state: arm SHEN, after
+    129.40.56.124 archive=10434MiB store=2773MiB up_since=Wed 2026-12-02 10:51:23 EST
+    129.40.56.120 archive=10370MiB store=2747MiB up_since=Wed 2026-12-02 10:51:24 EST
+
+######## ARM ZGC (hs): -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 -- the strongest theoretical fit AND the biggest risk: sub-millisecond pauses, but non-generational on JDK 17, so it must trace the WHOLE heap every cycle against 318 MiB/s/node of allocation -- watch for allocation stalls and a throughput drop ########
+2026-12-02T16:15:57Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T16:15:57Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-02T16:16:22Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ########
+2026-12-02T16:16:26Z
+  node-0: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-1: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-2: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-3: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-02T16:16:32Z
+  node-0: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-02T16:16:45Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T16:17:21Z
+  ok   node-0: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=28854B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=30241B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=30454B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=30877B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm ZGC, before warm-up
+    129.40.56.124 archive=1026MiB store=2753MiB up_since=Wed 2026-12-02 11:16:45 EST
+    129.40.56.120 archive=1026MiB store=2717MiB up_since=Wed 2026-12-02 11:16:46 EST
+
+######## BENCH GCVM-ZGC-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-02T16:17:55Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-ZGC-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75155 ops/s | flight    21 | mean   0.295 ms | put  0.390 | get  0.200 | rtt  0.013 | srv 8.14/8.72/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,446,295  mean= 0.295  p50= 0.296  p90= 0.476  p99= 0.687  p99.9=  1.409  p99.99=  4.515  max=  17.007
+  => MEDIAN 75,155 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm ZGC) ########
+2026-12-02T16:24:22Z
+  ok   node-0: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses: 
+  ok   node-1: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses: 
+  ok   node-2: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses: 
+  ok   node-3: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses: 
+
+######## BENCH GCVM-ZGC: 1 x 900s, 12m window ########
+2026-12-02T16:24:37Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-ZGC  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     74703 ops/s | flight    23 | mean   0.294 ms | put  0.389 | get  0.199 | rtt  0.013 | srv 8.26/8.90/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 54,271,316  mean= 0.294  p50= 0.296  p90= 0.475  p99= 0.681  p99.9=  1.254  p99.99=  4.115  max=  27.775
+  => MEDIAN 74,703 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST ZGC ########
+2026-12-02T16:41:08Z
+  ZGC/gc-node-0.log    186878 bytes
+  ZGC/gc-node-1.log    186398 bytes
+  ZGC/gc-node-2.log    189109 bytes
+  ZGC/gc-node-3.log    196088 bytes
+  -- state: arm ZGC, after
+    129.40.56.124 archive=10562MiB store=2762MiB up_since=Wed 2026-12-02 11:16:45 EST
+    129.40.56.120 archive=10498MiB store=2736MiB up_since=Wed 2026-12-02 11:16:46 EST
+
+######## ARM OJ92 (oj9): -Xms4g -Xmx4g -Xmn1g -Xgcthreads8 -- the reference again, closing the bracket ########
+2026-12-02T16:41:20Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T16:41:20Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> 17.0.20.10 ########
+2026-12-02T16:41:45Z
+  129.40.56.124: IBM Semeru Runtime Open Edition 17.0.20.10 (build 17.0.20.1+1)
+  129.40.56.120: IBM Semeru Runtime Open Edition 17.0.20.10 (build 17.0.20.1+1)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -Xmn1g -Xgcthreads8 ########
+2026-12-02T16:41:49Z
+  node-0: -Xms4g -Xmx4g -Xmn1g -Xgcthreads8 
+  node-1: -Xms4g -Xmx4g -Xmn1g -Xgcthreads8 
+  node-2: -Xms4g -Xmx4g -Xmn1g -Xgcthreads8 
+  node-3: -Xms4g -Xmx4g -Xmn1g -Xgcthreads8 
+
+######## ENABLE GC LOGGING (oj9) ########
+2026-12-02T16:41:55Z
+  node-0: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-0/gc.log
+  node-1: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-1/gc.log
+  node-2: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-2/gc.log
+  node-3: -Xverbosegclog:/var/log/gridgain-demo/power-demo/node-3/gc.log
+
+######## START ALL FOUR NODES ########
+2026-12-02T16:42:07Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T16:42:44Z
+  ok   node-0: [-Xms4g -Xmx4g -Xmn1g -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=102223B
+       jvm: /opt/gridgain-demo/jdk/17.0.20.10/bin/java
+  ok   node-1: [-Xms4g -Xmx4g -Xmn1g -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=102306B
+       jvm: /opt/gridgain-demo/jdk/17.0.20.10/bin/java
+  ok   node-2: [-Xms4g -Xmx4g -Xmn1g -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=98915B
+       jvm: /opt/gridgain-demo/jdk/17.0.20.10/bin/java
+  ok   node-3: [-Xms4g -Xmx4g -Xmn1g -Xgcthreads8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=102455B
+       jvm: /opt/gridgain-demo/jdk/17.0.20.10/bin/java
+  -- state: arm OJ92, before warm-up
+    129.40.56.124 archive=1026MiB store=2741MiB up_since=Wed 2026-12-02 11:42:08 EST
+    129.40.56.120 archive=1026MiB store=2718MiB up_since=Wed 2026-12-02 11:42:09 EST
+
+######## BENCH GCVM-OJ92-WARMUP-DISCARDED: 1 x 300s, 3m window ########
+2026-12-02T16:43:18Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-OJ92-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75051 ops/s | flight    21 | mean   0.284 ms | put  0.376 | get  0.192 | rtt  0.013 | srv 6.69/7.26/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 13,920,522  mean= 0.284  p50= 0.284  p90= 0.451  p99= 0.646  p99.9=  1.666  p99.99= 11.847  max=  20.607
+  => MEDIAN 75,051 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what oj9 did with the flags (arm OJ92) ########
+2026-12-02T16:49:46Z
+  ok   node-0: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     146 type="scavenge" 
+  ok   node-1: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     143 type="scavenge" 
+  ok   node-2: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     147 type="scavenge" 
+  ok   node-3: nursery=1073741824 (want 1073741824)  gcThreads=8 (want 8)  types:     160 type="scavenge" 
+
+######## BENCH GCVM-OJ92: 1 x 900s, 12m window ########
+2026-12-02T16:50:01Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### GCVM-OJ92  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     77669 ops/s | flight    23 | mean   0.284 ms | put  0.376 | get  0.192 | rtt  0.013 | srv 6.73/7.34/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 55,925,706  mean= 0.284  p50= 0.283  p90= 0.448  p99= 0.639  p99.9=  1.545  p99.99= 13.799  max=  21.695
+  => MEDIAN 77,669 ops/s  from 1 valid run(s), spread 0%
+
+######## HARVEST OJ92 ########
+2026-12-02T17:06:33Z
+  OJ92/gc-node-0.log   1490641 bytes
+  OJ92/gc-node-1.log   1462068 bytes
+  OJ92/gc-node-2.log   1506872 bytes
+  OJ92/gc-node-3.log   1648947 bytes
+  -- state: arm OJ92, after
+    129.40.56.124 archive=10754MiB store=2793MiB up_since=Wed 2026-12-02 11:42:08 EST
+    129.40.56.120 archive=10690MiB store=2767MiB up_since=Wed 2026-12-02 11:42:09 EST
+
+######## RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot 'openj9-baseline' ########
+2026-12-02T17:06:46Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T17:06:46Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+  live walPath is on vPMEM -- moving the WAL back
+
+######## MOVE THE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo (moved, never recreated) ########
+2026-12-02T17:07:12Z
+  node-0: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-3/wal
+
+######## POINT THE WAL AT /data2/gridgain-demo/power-demo ########
+2026-12-02T17:07:18Z
+  node-0: value="/data2/gridgain-demo/power-demo/node-0/wal"
+  node-1: value="/data2/gridgain-demo/power-demo/node-1/wal"
+  node-2: value="/data2/gridgain-demo/power-demo/node-2/wal"
+  node-3: value="/data2/gridgain-demo/power-demo/node-3/wal"
+  129.40.56.124: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+  129.40.56.120: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+
+######## START ALL FOUR NODES ########
+2026-12-02T17:07:35Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+  NOTE: /mnt/pmem is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it.
+
+######## DONE -- artefacts in ./gcvm-out ########
+2026-12-02T17:08:11Z
+G18
+G1D
+OJ9
+OJ92
+PAR
+SHEN
+ZGC
+
+./gcvm-out/G18:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcvm-out/G1D:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcvm-out/OJ9:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcvm-out/OJ92:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcvm-out/PAR:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./gcvm-out/SHEN:
+gc-node-0.log
