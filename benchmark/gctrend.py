@@ -131,6 +131,12 @@ def load(root, arm):
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "gclong-out"
+    # Arms from the command line, same convention as gcvmparse.py. Without this the module-level
+    # ARMS pins this tool to the long-run campaign, and pointing it at any other output directory
+    # prints "no records" for every arm -- which reads as a parse failure rather than a wrong name.
+    global ARMS
+    if len(sys.argv) > 2:
+        ARMS = sys.argv[2:]
 
     print("=" * 112)
     print("GLOBAL COLLECTIONS -- prediction 1: one appears inside LL (~60 min) and probably CL (~84 min)")
