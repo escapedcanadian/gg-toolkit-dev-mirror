@@ -1,0 +1,152 @@
+
+######## DOES A G1 JVM BEAT THE TUNED OPENJ9 ONE? ########
+2026-12-02T12:14:18Z
+
+  Every GC result this lab holds comes from OpenJ9's gencon, because Semeru is what the toolkit
+  ships. The long-run campaign showed gencon never collects the old generation here AT ALL: four
+  arms, 5.5 hours of uptime, not one global collection, tenure only filling -- and the scavenge
+  pause growing 2.3-3.5x in CPU for identical work as it filled. That climb is the one thing no
+  OpenJ9 lever has touched, and more heap did not stop it.
+
+  G1 collects old regions incrementally, to a pause TARGET. So it is the first thing tried that
+  could REMOVE the uptime climb rather than tune around it.
+
+  THE REFERENCE is the best configuration this lab has measured: 4 GiB heap, 1 GiB nursery, 8
+  collector threads, on a vPMEM DAX log with memory-mapping on -- 77,076 ops/s, p99.9 ~1.5 ms.
+
+  ⚠️ THE DEFAULT THREAD COUNT GETS ITS OWN ARM. HotSpot sizes its collector off LOGICAL CPUs and
+  picks ParallelGCThreads=43, ConcGCThreads=11 for 8 PHYSICAL cores. Every campaign here has found
+  thread pools want physical cores: the striped pool lost 8x oversubscribed, and OpenJ9 at 16 GC
+  threads on 8 cores tripled its stall for nothing. Measuring only the default would slander G1;
+  measuring only the tuned one would hide what a user actually gets by switching JVM.
+
+  THREE PREDICTIONS, all falsifiable:
+    1. G1D (defaults, 43 workers) is WORSE than the OpenJ9 reference on p99.9. If it wins anyway,
+       the physical-core rule does not hold for G1 and that is a finding on its own.
+    2. G18 (8 workers) beats G1D. If it does not, collector threads behave unlike every other pool
+       measured on this machine.
+    3. p99.99 does NOT climb run-over-run within the G1 arms, because G1 actually collects old
+       regions. If it climbs just as it does under OpenJ9, the uptime process is not the old
+       generation at all and the hunt moves off the JVM entirely.
+
+  FOUR CONSECUTIVE MEASURED RUNS PER ARM, nodes NOT restarted between them, so uptime accumulates
+  to ~65 min and each run reports its own percentiles. Prediction 3 needs that shape; a single long
+  run would average the climb away.
+
+  BRACKETED OJ9 ... OJ92, because the far tail on this lab drifts with campaign time. Arms are
+  compared to the bracket, never to a number from another day.
+
+######## GATE ########
+2026-12-02T12:14:18Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  cluster: Cluster is active
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  ok   129.40.56.124: return snapshot 'openj9-baseline' present
+  ok   129.40.56.120: return snapshot 'openj9-baseline' present
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2727MiB up_since=Wed 2026-12-02 07:07:20 EST
+    129.40.56.120 archive=1025MiB store=2701MiB up_since=Wed 2026-12-02 07:07:21 EST
+
+######## ONE-TIME SETUP: WAL onto vPMEM, memory-mapping on ########
+2026-12-02T12:14:42Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T12:14:42Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem (moved, never recreated) ########
+2026-12-02T12:15:07Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal
+  node-2: moved 11 entries -> 11 at /mnt/pmem/node-2/wal
+  node-3: moved 11 entries -> 11 at /mnt/pmem/node-3/wal
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-02T12:15:15Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+  node-2: value="/mnt/pmem/node-2/wal"
+  node-3: value="/mnt/pmem/node-3/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-02T12:15:21Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## PREFLIGHT -- GridGain on HotSpot, mmap WAL on vPMEM, with this -Xlog flag ########
+2026-12-02T12:15:27Z
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-02T12:15:27Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -XX:+UseG1GC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ########
+2026-12-02T12:15:31Z
+  node-0: -XX:MaxDirectMemorySize=1 -Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-1: -XX:MaxDirectMemorySize=1 -Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-2: -XX:MaxDirectMemorySize=1 -Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-3: -XX:MaxDirectMemorySize=1 -Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-02T12:15:37Z
+  node-0: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-02T12:15:50Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-02T12:16:26Z
+  FAIL node-0: [-Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=22157B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  FAIL node-1: [-Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=22137B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  FAIL node-2: [-Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=20775B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  FAIL node-3: [-Xms4g -Xmx4g -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=21793B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+
+FLAGS NOT LIVE -- restoring, nothing measured.
+
+######## RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot 'openj9-baseline' ########
+2026-12-02T12:16:56Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-02T12:16:56Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+  live walPath is on vPMEM -- moving the WAL back
+
+######## MOVE THE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo (moved, never recreated) ########
+2026-12-02T12:17:21Z
+  node-0: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-3/wal
+
+######## POINT THE WAL AT /data2/gridgain-demo/power-demo ########
+2026-12-02T12:17:28Z
+  node-0: value="/data2/gridgain-demo/power-demo/node-0/wal"
+  node-1: value="/data2/gridgain-demo/power-demo/node-1/wal"
+  node-2: value="/data2/gridgain-demo/power-demo/node-2/wal"
+  node-3: value="/data2/gridgain-demo/power-demo/node-3/wal"
+  129.40.56.124: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+  129.40.56.120: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+
+######## START ALL FOUR NODES ########
+2026-12-02T12:17:44Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+  NOTE: /mnt/pmem is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it.

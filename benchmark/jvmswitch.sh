@@ -172,7 +172,7 @@ cmd_status(){
         [ -r /proc/\$pid/cmdline ] || continue
         exe=\$(readlink -f /proc/\$pid/exe); case \"\$exe\" in *java) ;; *) continue ;; esac
         echo \"    pid \$pid  \$exe\"
-        echo \"       flags: \$(tr '\\0' ' ' < /proc/\$pid/cmdline | grep -o -- '-Xm[sx][0-9a-zA-Z]*\\|-Xgc[a-z]*[0-9:a-zA-Z]*\\|-Xmn[0-9a-zA-Z]*\\|-XX:[+-]\\?[A-Za-z]*GC[A-Za-z]*=\\?[0-9]*' | tr '\\n' ' ')\"
+        echo \"       flags: \$(tr '\\0' ' ' < /proc/\$pid/cmdline | grep -o -- '-Xm[sx][0-9a-zA-Z]*\\|-Xgc[a-z]*[0-9:a-zA-Z]*\\|-Xmn[0-9a-zA-Z]*\\|-XX:[+-]Use[A-Za-z0-9]*GC\\|-XX:[A-Za-z]*GCThreads=[0-9]*\\|-XX:MaxGCPauseMillis=[0-9]*' | tr '\\n' ' ')\"
         echo \"       threads named 'GC Thread': \$(ps -L -p \$pid -o comm= | grep -ci 'gc thread') (a HotSpot check -- OpenJ9 names its collector threads differently and reads 0 here)\"
       done"
   done
