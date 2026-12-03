@@ -93,6 +93,21 @@ CLUSTER=power-demo
 GENERATOR=pilot-load-big
 OUT="$(dirname "$0")/gcvm25-out"
 
+# ⚠️ ARMS_FILE makes a campaign DATA rather than a copy of this script. Everything above and below
+# -- gate, the 8.10.2/JDK version checks, the WAL/mmap base, restore, kill_generator, the two
+# verify stages -- is campaign-independent and must not be duplicated to ask a new question. An
+# arms file sets CAMPAIGN_TITLE and OUT and defines campaign_arms(), which calls arm() exactly as
+# the built-in table does. Sourced HERE, before the title is printed, so a Parallel campaign does
+# not write its results under a banner reading "DOES GENERATIONAL ZGC ... BEAT WHAT WE HAVE?" --
+# a mislabelled log is the thing that costs a day three weeks later.
+if [ -n "${ARMS_FILE:-}" ]; then
+  [ -r "$ARMS_FILE" ] || { echo "ABORT: ARMS_FILE '$ARMS_FILE' is not readable."; exit 1; }
+  . "$ARMS_FILE"
+  command -v campaign_arms >/dev/null \
+    || { echo "ABORT: '$ARMS_FILE' defines no campaign_arms() -- nothing would run."; exit 1; }
+fi
+mkdir -p "$OUT"
+
 # vm kind -> installed JDK directory. The three kinds differ ONLY here and in the log format:
 # hs and hs25 both write -Xlog text, so every HotSpot code path below treats them alike.
 vm_jdk(){
@@ -695,7 +710,7 @@ restore(){
 }
 
 # --------------------------------------------------------------------------- main
-hdr "DOES GENERATIONAL ZGC ON JAVA 25 BEAT WHAT WE HAVE?"
+hdr "${CAMPAIGN_TITLE:-DOES GENERATIONAL ZGC ON JAVA 25 BEAT WHAT WE HAVE?}"
 cat <<'EOF'
 
   THE STACK MOVED. This campaign runs on GridGain 8.10.2, not the 8.9.33 everything before it was
@@ -999,6 +1014,7 @@ arm(){
 # line they never write. For them the collector banner IS the effect check, and the thread count is
 # covered by the command-line check in stage 1.
 #
+builtin_arms(){
 #    name   vm    flags                                                                      effect-a                        effect-b  effect-log            note
 arm  OJ9    oj9  "-Xms4g -Xmx4g -Xmn1g -Xgcthreads8"                                         "1073741824"                    "8"  ""                    "the shipped VM on the new stack -- opens the bracket"
 arm  PAR17  hs   "-Xms4g -Xmx4g -XX:+UseParallelGC -XX:ParallelGCThreads=8"                  "Using Parallel"                ""   ""                    "Parallel on Java 17: the SAME arm as the 8.9.33 campaign, so a difference here is the GridGain upgrade and nothing else"
@@ -1015,6 +1031,9 @@ arm  OJ92   oj9  "-Xms4g -Xmx4g -Xmn1g -Xgcthreads8"                            
 #                  exact trade on OpenJ9: halving the nursery made p99.9 2.2x WORSE, because 86% of
 #                  the pause is fixed cost no amount of shrinking reaches. Our own data says G1's
 #                  headline lever backfires on this workload.
+}
+
+if [ -n "${ARMS_FILE:-}" ]; then campaign_arms; else builtin_arms; fi
 
 restore
 hdr "DONE -- artefacts in $OUT"
