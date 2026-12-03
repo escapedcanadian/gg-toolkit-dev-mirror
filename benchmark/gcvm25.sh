@@ -577,9 +577,28 @@ harvest(){
 # ⚠️ Restores the node.env BYTES captured by jvmswitch.sh, rather than trying to sed this
 # campaign's flags back out. The WAL path lives in the XML, not node.env, so it is moved back
 # separately and first.
+# ⚠️ The snapshot must EXIST before this claims to have used it. With a missing snapshot, `cat` of
+# jdk.target returns an error STRING, `ln -sfn <that string> current` fails with "Too few
+# arguments", the cp fails too -- and the old code still printed "node.env restored verbatim",
+# having restored nothing whatsoever. That is what `gcvm25.sh upgrade` did on 2026-12-03: it
+# restored from 'gg8102-baseline' before the upgrade that creates it had ever run.
 snap_restore(){
+  local h n want
   for h in "$SRV1" "$SRV2"; do
-    local want; want=$(sshx "$h" "cat $SNAPROOT/$SNAP/jdk.target")
+    case "$(sshx "$h" "[ -d $SNAPROOT/$SNAP ] && echo __YES__ || echo __NO__")" in
+      *__YES__*) ;;
+      *) echo
+         echo "ABORT: no snapshot '$SNAP' on $h -- NOTHING was restored on this host."
+         echo "       Snapshots present: $(sshx "$h" "ls $SNAPROOT 2>/dev/null | tr '\n' ' '")"
+         return 1 ;;
+    esac
+    want=$(sshx "$h" "cat $SNAPROOT/$SNAP/jdk.target")
+    # An absolute path or nothing: any other answer is an error message wearing a value's clothes.
+    case "$want" in
+      /*) ;;
+      *) echo; echo "ABORT: $h: snapshot '$SNAP' has no usable jdk.target (got: ${want:-<empty>})"
+         return 1 ;;
+    esac
     sshx "$h" "ln -sfn $want $JDKROOT/current" >/dev/null
     for n in $(nodes_on_files "$h"); do
       sshx "$h" "cp -p $SNAPROOT/$SNAP/node-$n.env $CONF/node-$n/node.env" >/dev/null
@@ -622,7 +641,16 @@ restore(){
     *)         echo "  live walPath is already on the NVMe ($live) -- nothing to move" ;;
   esac
   wal_set "$NVME_WAL"
-  snap_restore
+  # A failed snap_restore must not be followed by "START ALL FOUR NODES" and a clean-looking exit:
+  # the nodes would come up on whatever JDK and flags the campaign last set.
+  if ! snap_restore; then
+    echo
+    echo "       The WAL is back on the NVMe, but the JDK and node.env are STILL THIS CAMPAIGN'S."
+    echo "       Nodes left stopped deliberately. Put them back by hand before measuring anything:"
+    echo "         ./jvmswitch.sh list                 # which snapshots exist"
+    echo "         ./jvmswitch.sh restore <tag>"
+    return 1
+  fi
   start_nodes
   echo "  NOTE: $PMEM is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it."
 }
@@ -685,15 +713,43 @@ state "before"
 # bash executes this file as it reads it, so a call placed above the function it names fails with
 # "command not found" -- after the gate has already run and said everything was fine.
 
-# ---- one-time: the WAL moves ONCE, not per arm. After the first move the NVMe source is empty,
-# so a per-arm move would find nothing and abort.
-hdr "ONE-TIME SETUP: WAL onto vPMEM, memory-mapping on"
-stop_nodes
-if ! wal_move "$NVME_WAL" "$PMEM"; then
-  echo; echo "ABORT: the WAL could not be moved onto vPMEM. Restoring."; restore; exit 1
-fi
-wal_set "$PMEM"
-mmap_set true
+# ---- the measurement base: the WAL moves ONCE, not per arm. After the first move the NVMe source
+# is empty, so a second move finds nothing there.
+#
+# ⚠️ IDEMPOTENT ON PURPOSE, and it was not before. The old block treated "the NVMe source is empty"
+# as a hard failure, so applying the base a second time aborted into a restore. That made
+# `gcvm25.sh upgrade` impossible to run: this block sits ABOVE the upgrade dispatch (which has to
+# live below its own definition), so on 2026-12-03 `upgrade` moved nothing, hit SOURCE EMPTY
+# because the WAL was already on vPMEM, and aborted into a restore for the very snapshot the
+# upgrade had not yet taken. `preflight` after `upgrade` would have hit exactly the same wall.
+# "Already where we want it" is success. wal_move's empty-source guard still catches the real
+# case, where NEITHER location holds a WAL.
+apply_base(){
+  hdr "MEASUREMENT BASE: WAL on vPMEM, memory-mapping on"
+  stop_nodes
+  local live
+  live=$(sshx "$SRV1" "grep -oE '<property name=\"walPath\"[[:space:]]+value=\"[^\"]*\"' $CONF/node-0/ignite-node-cfg.xml")
+  case "$live" in
+    *walPath*) ;;
+    *) echo; echo "ABORT: could not read the live walPath from $SRV1. Got: ${live:-<empty>}"
+       echo "       Refusing to move a WAL whose location is unknown."; exit 1 ;;
+  esac
+  case "$live" in
+    *"$PMEM"*) echo "  walPath already points at $PMEM -- base already applied, moving nothing" ;;
+    *) if ! wal_move "$NVME_WAL" "$PMEM"; then
+         echo; echo "ABORT: the WAL could not be moved onto vPMEM. Restoring."; restore; exit 1
+       fi ;;
+  esac
+  wal_set "$PMEM"
+  mmap_set true
+}
+
+# `upgrade` tears the cluster down and redeploys, which wipes this; it applies the base itself at
+# the end. Every other mode needs it applied now.
+case "${1:-}" in
+  upgrade) echo; echo "---- deferring the measurement base: 'upgrade' redeploys first and applies it itself" ;;
+  *)       apply_base ;;
+esac
 
 # --------------------------------------------------------------------------- upgrade
 # Moves the lab to GridGain $GG_WANT and installs the JDK 25 this campaign needs. Run ONCE, before
@@ -768,10 +824,7 @@ EOPY
   "$BENCH/jvmswitch.sh" save "$SNAP" || die "could not save the return snapshot -- do not run arms without one"
 
   hdr "RE-APPLY THE MEASUREMENT BASE (the redeploy wiped it)"
-  stop_nodes
-  wal_move "$NVME_WAL" "$PMEM"
-  wal_set "$PMEM"
-  mmap_set true
+  apply_base
   start_nodes || die "nodes did not return after the WAL move"
   echo
   echo "UPGRADE COMPLETE. Now run: ./gcvm25.sh screen"
