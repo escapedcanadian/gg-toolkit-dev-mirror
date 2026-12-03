@@ -147,14 +147,35 @@ check_snapshot(){
 # The cluster must already BE the version this campaign claims to measure. Read from a running
 # node, never from the config file: the config says what we asked for, and a deploy that skipped
 # on config drift exits 0 having changed nothing.
+# ⚠️ Reads the CURRENT log, not every log in the directory. Teardown deliberately KEEPS the logs
+# ("Logs are kept under /var/log/gridgain-demo/<cluster>"), so that directory accumulates the
+# startup banner of every version ever run on this machine. The old check grepped all of them and
+# took `sort -u | tail -1` -- a LEXICOGRAPHIC sort, in which 8.9.33 sorts AFTER 8.10.2. It
+# therefore reported 8.9.33 against a node that was running 8.10.2, and would just as readily
+# report a version that had not run for months. It is a false NEGATIVE here and a false POSITIVE
+# on any downgrade.
+#
+# Two independent facts, because they fail differently:
+#   jar     -- what is INSTALLED under dist/current
+#   banner  -- what the running JVM actually loaded
+# They disagree exactly when a deploy installed a new version and the nodes were never restarted,
+# which is a real state this campaign has been in and which neither check alone would catch.
 check_gg_version(){
-  local rc=0 h v
+  local rc=0 h jar ver dist="${CONF%/conf}/dist"
   for h in "$SRV1" "$SRV2"; do
-    v=$(sshx "$h" "grep -ho 'ver=8\\.[0-9.]*' $LOGROOT/node-*/ignite-*.log 2>/dev/null | sort -u | tail -1")
-    if [ "$v" = "ver=$GG_WANT" ]; then
-      echo "  ok   $h: running GridGain $GG_WANT"
+    # Strip the whole filename, not a greedy digit class: '[0-9][0-9.]*' on
+    # gridgain-core-8.10.2.jar swallows the dot before "jar" and yields "8.10.2." -- which then
+    # fails to equal "8.10.2" and reports a mismatch against a correct install.
+    jar=$(sshx "$h" "ls $dist/current/libs/ 2>/dev/null | grep -E '^gridgain-core-.*\\.jar$' | head -1 | sed 's/^gridgain-core-//; s/\\.jar$//'")
+    ver=$(sshx "$h" "grep -hoE '>>> ver\\. [0-9][^ #]*' \$(ls -t $LOGROOT/node-*/ignite-*.log 2>/dev/null | head -1) 2>/dev/null | head -1 | awk '{print \$3}'")
+    if [ "$ver" = "$GG_WANT" ] && [ "$jar" = "$GG_WANT" ]; then
+      echo "  ok   $h: running GridGain $GG_WANT (jar and banner agree)"
+    elif [ "$jar" = "$GG_WANT" ]; then
+      echo "  FAIL $h: $GG_WANT is INSTALLED but the running node reports '${ver:-unknown}'"
+      echo "       -- the nodes were never restarted onto it. Restart them, do not redeploy."; rc=1
     else
-      echo "  FAIL $h: running '${v:-unknown}', want 'ver=$GG_WANT' -- run: ./gcvm25.sh upgrade"; rc=1
+      echo "  FAIL $h: installed '${jar:-unknown}', running '${ver:-unknown}', want '$GG_WANT'"
+      echo "       -- run: ./gcvm25.sh upgrade"; rc=1
     fi
   done
   return $rc
@@ -178,25 +199,32 @@ gate(){
       echo "  ok   $h: no datagen units"
     fi
   done
-  for h in "$SRV1" "$SRV2"; do
-    local c; c=$(nodes_on "$h" | wc -l | tr -d ' ')
-    [ "$c" = "2" ] || { echo "  FAIL $h: $c node units running, expected 2"; rc=1; }
-  done
-  local st
-  st=$(sshx "$SRV1" "JAVA_HOME=$JDKROOT/current $LAB_CONTROL --host $SRV1 --port $LAB_CONTROL_PORT --state 2>/dev/null | grep -i '^Cluster is' | head -1")
-  echo "  cluster: ${st:-<no answer>}"
-  case "$st" in
-    *[Ii]nactive*|*[Rr]ead-only*) echo "  FAIL: cluster is not ACTIVE ('$st')"; rc=1 ;;
-    *[Aa]ctive*)                  : ;;
-    *)                            echo "  FAIL: could not read cluster state ('$st')"; rc=1 ;;
-  esac
   check_pmem || rc=1
-  # In upgrade mode these two are the things being CREATED, so requiring them would make the
-  # upgrade impossible to run. Every other mode demands them: they are what proves the arms are
-  # measuring the stack they claim, with a way back.
+  # ⚠️ Four checks, all skipped in upgrade mode, and for one reason: they are preconditions for
+  # MEASURING, not for upgrading. The upgrade tears the cluster down and redeploys it, so a live
+  # 4-node ACTIVE cluster is not something it needs -- it is something it destroys. Demanding it
+  # made the upgrade unrunnable from the one state it most often starts in: a torn-down cluster,
+  # which is also exactly where a failed previous upgrade leaves you. The snapshot and the version
+  # are likewise what this run CREATES.
+  #
+  # Every other mode demands all four: they are what proves an arm measures the stack it claims,
+  # against a live cluster, with a way back.
   if [ "${SKIP_STACK_CHECKS:-0}" = "1" ]; then
-    echo "  --   upgrade mode: snapshot and version checks skipped; this run creates both"
+    echo "  --   upgrade mode: node, cluster-state, snapshot and version checks skipped"
+    echo "       (this run tears the cluster down and rebuilds it, and creates both the others)"
   else
+    for h in "$SRV1" "$SRV2"; do
+      local c; c=$(nodes_on "$h" | wc -l | tr -d ' ')
+      [ "$c" = "2" ] || { echo "  FAIL $h: $c node units running, expected 2"; rc=1; }
+    done
+    local st
+    st=$(sshx "$SRV1" "JAVA_HOME=$JDKROOT/current $LAB_CONTROL --host $SRV1 --port $LAB_CONTROL_PORT --state 2>/dev/null | grep -i '^Cluster is' | head -1")
+    echo "  cluster: ${st:-<no answer>}"
+    case "$st" in
+      *[Ii]nactive*|*[Rr]ead-only*) echo "  FAIL: cluster is not ACTIVE ('$st')"; rc=1 ;;
+      *[Aa]ctive*)                  : ;;
+      *)                            echo "  FAIL: could not read cluster state ('$st')"; rc=1 ;;
+    esac
     check_snapshot || rc=1
     check_gg_version || rc=1
   fi
