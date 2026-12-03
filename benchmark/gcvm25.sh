@@ -45,7 +45,7 @@
 # Base for every arm: WAL on vPMEM in DAX mode with memory-mapping ON (the best storage result this
 # lab has), 4 GiB heap, 24 operations in flight, 1 KB values, 50/50, backups 1, persistence on.
 #
-# Usage: gcvm25.sh [gate|upgrade|preflight|screen|deep] [arm ...]
+# Usage: gcvm25.sh [gate|upgrade|preflight|screen|deep|soak] [arm ...]
 #          gate       -- check the lab is quiet, on the right version, with a way back; changes
 #                        nothing. Every other mode runs it first.
 #          upgrade    -- ONCE, before anything else: install JDK 25, move the cluster to 8.10.2,
@@ -55,8 +55,19 @@
 #          screen     -- all six arms, ONE measured run each. ~2 h 25 m. The default.
 #          deep       -- four consecutive runs per arm, for the uptime climb. ~69 min per arm,
 #                        so name the arms: gcvm25.sh deep OJ9 ZGC25 PAR25 OJ92
+#          soak       -- ONE named arm, 28 consecutive runs on a single JVM (~7 h), to reach the
+#                        first full collection: gcvm25.sh soak PAR25
 # ---------------------------------------------------------------------------------------------
 set -uo pipefail
+
+# ⚠️ FIRST, before anything touches the lab. A soak with no arm named would run EVERY arm for
+# seven hours each -- 42 hours of lab time from a one-word command. The later dispatch is too
+# late to catch it: gate and the WAL/mmap base have both already run by the time it is reached.
+if [ "${1:-}" = soak ] && [ -z "${2:-}" ]; then
+  echo "ABORT: 'soak' runs ~7 h on ONE JVM. Name the arm:  gcvm25.sh soak PAR25"
+  echo "       Unnamed, it would soak all six arms in turn -- about 42 hours."
+  exit 1
+fi
 
 BENCH="$HOME/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark"
 ENVF="$BENCH/lab.env.lpar-arme"
@@ -924,11 +935,28 @@ preflight(){
 #             three collectors the screen leaves standing. About 69 min per arm.
 #
 # bench.sh tears down only the generator between runs, which is what lets uptime accumulate.
+#   soak   -- ONE arm, many consecutive measured runs on a SINGLE JVM, to answer a question no
+#             short run can reach: HotSpot Parallel ran 3925 young collections and ZERO full ones,
+#             its heap climbing ~190 MiB per 15 min from 225 MiB. At that rate a 4 GiB heap fills
+#             in roughly five hours, and the full collection that must then happen is a pause
+#             nothing in this campaign has ever measured. Every number we have is from runs of 15
+#             minutes or less -- far too short to reach it. Until we know what that pause costs and
+#             when it arrives, recommending Parallel for a long-lived cluster is a guess.
+#
+#             28 runs x 900 s is ~7 h of unbroken uptime, with margin over the 5.1 h estimate in
+#             case the fill rate slows as the heap fills. SOAK_RUNS overrides it.
+#
+#             ⚠️ This arm needs NO control. "Did a full collection happen, and how long was it" is
+#             read straight out of the GC log as a 'Pause Full' record, so it is self-evidencing.
+#             Any claim about the throughput TREND across those seven hours would need one, because
+#             the far tail drifts across a campaign -- see the OJ9/OJ92 bracket, which moved 36% on
+#             p99.99 while p99.9 moved 1.8%.
 MODE=${1:-screen}
 case "$MODE" in
   screen) RUNS_PER_ARM=1 ;;
   deep)   RUNS_PER_ARM=4 ;;
-  *) echo "usage: gcvm25.sh [gate|upgrade|preflight|screen|deep] [arm ...]"; exit 1 ;;
+  soak)   RUNS_PER_ARM=${SOAK_RUNS:-28} ;;
+  *) echo "usage: gcvm25.sh [gate|upgrade|preflight|screen|deep|soak] [arm ...]"; exit 1 ;;
 esac
 shift || true
 ONLY="$*"          # optional: run only these arms, by name
