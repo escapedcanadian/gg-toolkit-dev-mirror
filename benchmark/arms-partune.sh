@@ -27,10 +27,16 @@
 # bucket. If an -Xmn arm's collection count matches PBASE's, the flag did not take and the arm is
 # void -- check that before believing any number from it.
 #
+# RULED OUT, not merely deferred:
+#   walMode=BACKGROUND  -- worth +21.7% and composes with vPMEM, and it is STILL OFF THE TABLE.
+#                          Decided 2026-12-03: the recommended config and every headline number
+#                          use fully durable settings. BACKGROUND acknowledges a write before the
+#                          WAL record is forced to the device, so a crash can lose committed data.
+#                          Do not add it to this or any later phase, and do not quote the existing
+#                          BACKGROUND measurements as a recommendation. The vPMEM/DAX MEMORY-MAPPED
+#                          WAL in the base is a different thing and costs no durability; it stays.
+#
 # HELD BACK for later phases, deliberately:
-#   walMode=BACKGROUND  -- +21.7% on OpenJ9 and composes with vPMEM, but it TRADES DURABILITY.
-#                          That is a product decision, not a measurement, so it is not mixed in
-#                          with the pure-JVM levers here.
 #   nodes x cores       -- the topology re-measure. Every result we have, including "4 nodes x 2
 #                          cores over two machines, +16%", ran with -Xgcthreads1, which we now
 #                          know was catastrophic. Needs redeploys; it is its own phase.
