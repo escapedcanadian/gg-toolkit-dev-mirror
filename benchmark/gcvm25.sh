@@ -769,8 +769,19 @@ upgrade(){
     # so an `exit` or a `die` inside it kills only that subshell and the upgrade carries on with no
     # JDK 25 installed -- failing later, somewhere unrelated.
     sshx "$h" "dnf -y -q install java-25-openjdk-devel" >/dev/null 2>&1
-    d=$(sshx "$h" "ls -d /usr/lib/jvm/java-25-openjdk-25* 2>/dev/null | head -1")
-    [ -n "$d" ] || die "$h: java-25-openjdk-devel did not install, and no Java 25 is present"
+    # ⚠️ The ppc64le java-25 package DOES NOT lay out like java-17. Java 17 gives both
+    # /usr/lib/jvm/java-17-openjdk and a versioned java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le;
+    # Java 25 gives ONLY the unversioned /usr/lib/jvm/java-25-openjdk. A glob copied from the 17
+    # layout matches nothing, which is how this died with "no Java 25 is present" against a host
+    # where Java 25 was installed and reporting 25.0.5 perfectly well.
+    #
+    # Test the EXECUTABLE, not the path string: `readlink -f` happily prints a canonical path for
+    # something that does not exist, so it cannot answer "is it installed".
+    d=/usr/lib/jvm/java-25-openjdk
+    case "$(sshx "$h" "[ -x $d/bin/java ] && echo __YES__ || echo __NO__")" in
+      *__YES__*) ;;
+      *) die "$h: java-25-openjdk-devel did not install -- nothing executable at $d/bin/java" ;;
+    esac
     sshx "$h" "ln -sfn $d $JDKROOT/$JDK_HS25" >/dev/null
     v=$(sshx "$h" "$JDKROOT/$JDK_HS25/bin/java -version 2>&1 | sed -n 1p")
     # Verify the JDK by what it REPORTS, not by the directory name that happened to match a glob.
@@ -785,17 +796,29 @@ upgrade(){
     ./gradlew -q teardownDataGenerator -PdataGeneratorName=$GENERATOR -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -2
     ./gradlew -q teardownCluster       -PclusterName=$CLUSTER         -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -2 )
 
-  hdr "POINT THE CONFIG AT $GG_TAG"
-  # Narrow anchor: only the gridgain8 image tag moves. A bare s/8.9.33/8.10.2/ would also rewrite
-  # prose, comments and any other element that happens to name the old version.
-  python3 - "$LAB_PROJECT/$CFG" "$GG_TAG" <<'EOPY'
+  hdr "POINT THE CONFIG AT $GG_TAG (image tag AND media version)"
+  # Narrow anchors: only these two values move. A bare s/8.9.33/8.10.2/ would also rewrite prose,
+  # comments and any other element that happens to name the old version.
+  #
+  # ⚠️ BOTH KEYS, and the second one is the one that actually matters. `images.gridgain8.tag` names
+  # the image the archive is extracted FROM; `media.gg8.version` names the installed distribution,
+  # and it is what the host directory is called (/opt/.../dist/<version>). Teardown deliberately
+  # KEEPS the distribution ("redeploying does not re-download them"), so with only the tag changed
+  # the deploy found dist/8.9.33 already present, re-pointed `current` at it and never looked at
+  # the image at all -- a redeploy that exits 0 having installed nothing. The version check caught
+  # it, which is the entire reason that check reads a running node instead of a build result.
+  python3 - "$LAB_PROJECT/$CFG" "$GG_TAG" "$GG_WANT" <<'EOPY'
 import re, sys
-path, tag = sys.argv[1], sys.argv[2]
+path, tag, ver = sys.argv[1], sys.argv[2], sys.argv[3]
 src = open(path).read()
 new, n = re.subn(r"(?s)(\n  gridgain8:\n(?:.*?\n)??    tag: )[^\n]+", r"\g<1>" + tag, src, count=1)
 if n != 1:
     sys.exit(f"ABORT: expected exactly one images.gridgain8 tag, replaced {n}")
+new, m = re.subn(r"(?s)(\n  gg8:\n(?:.*?\n)??    version: )[^\n]+", r"\g<1>" + ver, new, count=1)
+if m != 1:
+    sys.exit(f"ABORT: expected exactly one media.gg8 version, replaced {m}")
 open(path, "w").write(new)
+print(f"  media.gg8.version  -> {ver}")
 print(f"  images.gridgain8.tag -> {tag}")
 EOPY
   [ $? -eq 0 ] || die "config edit failed -- nothing deployed"
