@@ -212,6 +212,51 @@ state(){
   done
 }
 
+# ⚠️ EVERY probe in this script reads sshx OUTPUT as data, and sshx merges stderr into stdout. So
+# when a host is unreachable the probe returns the SSH ERROR TEXT, which matches none of the
+# expected patterns and silently takes the "nothing to do" branch. On 2026-12-02 that made the
+# restore announce "walPath is already on the NVMe" and "running nodes: 4/4" about two machines it
+# could not reach -- leaving the cluster on ZGC with its WAL on vPMEM while reporting success.
+# Nothing may be DECIDED from a probe until the hosts are proven reachable. This is the proof.
+require_hosts(){
+  local h r bad=0
+  for h in "$@"; do
+    r=$(sshx "$h" "echo __LAB_OK__")
+    case "$r" in
+      *__LAB_OK__*) ;;
+      *) echo "  UNREACHABLE: $h -- ${r:-<no output>}"; bad=1 ;;
+    esac
+  done
+  return $bad
+}
+
+# ⚠️ An aborting run leaves the generator RUNNING on the client. bench.sh tears it down between
+# runs, but not when the abort happens above bench.sh. On 2026-12-02 six datagen JVMs were left
+# hammering the cluster for over three hours after the campaign died -- the exact leak that has
+# previously added 35k ops/s to an unrelated measurement. Abort paths must clear it.
+kill_generator(){
+  local c units
+  for c in $LAB_CLIENTS; do
+    # Reachability FIRST: an unreachable client returns SSH error text, which contains no unit
+    # name and would otherwise read as the reassuring "nothing is running" -- the same bug again.
+    if ! require_hosts "$c"; then
+      echo "  WARNING: cannot reach client $c, so a generator may STILL BE RUNNING there."
+      echo "           Check before trusting any later measurement:"
+      echo "             ssh $c 'systemctl list-units \"gridgain-datagen-*\"'"
+      continue
+    fi
+    units=$(sshx "$c" "systemctl list-units 'gridgain-datagen-*' --no-legend | awk '{print \$1}' | tr '\n' ' '")
+    case "$units" in
+      *gridgain-datagen-*)
+        echo "  stopping stranded generator units on $c: $units"
+        sshx "$c" "systemctl stop $units" >/dev/null
+        sleep 5
+        echo "  $c: $(sshx "$c" "systemctl list-units 'gridgain-datagen-*' --no-legend | wc -l" | tr -d ' ') generator units left" ;;
+      *) echo "  no generator units running on $c" ;;
+    esac
+  done
+}
+
 stop_nodes(){
   hdr "STOP ALL FOUR NODES (clean shutdown)"
   for h in "$SRV1" "$SRV2"; do
@@ -488,9 +533,30 @@ run_bench(){
   out=$( cd "$BENCH" && ./bench.sh "$ENVF" "$label" "$BENCH/ops-bounded/c4.yaml" "$runs" "$secs" "$win" 2>&1 )
   echo "$out"
   # Check the OUTPUT, never the exit code: bench.sh returns 0 having discarded every run.
+  #
+  # ⚠️ These are TWO different conditions and the old gate conflated them. It matched
+  # "FAILED TO START" anywhere in the output, so a single bad run out of four killed the whole
+  # campaign under the message "produced no valid runs" -- printed directly beneath a line reading
+  # "=> MEDIAN 74,981 ops/s from 2 valid run(s)". That cost the deep stage two good ZGC runs AND
+  # the closing bracket arm that measures campaign drift.
   case "$out" in
-    *"NO VALID RUNS"*|*"FAILED TO START"*)
-      echo; echo "ABORT: '$label' produced no valid runs. Restoring."; restore; exit 1 ;;
+    *"NO VALID RUNS"*)
+      echo; echo "ABORT: '$label' produced no valid runs. Restoring."
+      restore; exit 1 ;;
+  esac
+  # Some runs lost, some kept. A flaky run is worth continuing through; a dead lab is not, and the
+  # difference is decided by asking the hosts rather than by the wording of the failure.
+  case "$out" in
+    *"FAILED TO START"*|*DISCARD*)
+      echo
+      echo "  ⚠️  '$label' lost at least one run -- the median above is over FEWER runs than the"
+      echo "      $runs requested, so treat its uptime trend as incomplete."
+      if ! require_hosts "$SRV1" "$SRV2" $LAB_CLIENTS; then
+        echo
+        echo "ABORT: the lab went unreachable during '$label'. Not continuing."
+        restore; exit 1
+      fi
+      echo "      Hosts still reachable -- continuing." ;;
   esac
 }
 
@@ -524,9 +590,32 @@ snap_restore(){
 
 restore(){
   hdr "RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot '$SNAP'"
+  # A restore that cannot reach the lab must say so. The old code went on to "restore" four nodes
+  # over dead SSH and printed a clean bill of health; see require_hosts.
+  if ! require_hosts "$SRV1" "$SRV2"; then
+    echo
+    echo "ABORT: cannot reach the lab, so NOTHING HAS BEEN RESTORED. The cluster is still on this"
+    echo "       campaign's JDK and GC flags, and its WAL may still be on $PMEM."
+    echo "       When the hosts are back:"
+    echo "         ./jvmswitch.sh restore $SNAP"
+    echo "         grep walPath $CONF/node-0/ignite-node-cfg.xml   # then move it back if on $PMEM"
+    return 1
+  fi
+  # Every abort route reaches here, so this is the one place that reliably clears a generator the
+  # campaign left running. Doing it per-abort-site missed the arm-setup and WAL paths entirely.
+  kill_generator
   stop_nodes
   local live
   live=$(sshx "$SRV1" "grep -oE '<property name=\"walPath\"[[:space:]]+value=\"[^\"]*\"' $CONF/node-0/ignite-node-cfg.xml")
+  # ⚠️ Match walPath POSITIVELY before deciding. "does not contain $PMEM" is true of every SSH
+  # error string, so the absence of the pmem path is not evidence that the WAL is on the NVMe.
+  case "$live" in
+    *walPath*) ;;
+    *) echo
+       echo "ABORT: could not read the live walPath from $SRV1. Got: ${live:-<empty>}"
+       echo "       The WAL location is unknown, so moving it either way could lose it."
+       return 1 ;;
+  esac
   case "$live" in
     *"$PMEM"*) echo "  live walPath is on vPMEM -- moving the WAL back"
                wal_move "$PMEM" "$NVME_WAL" || echo "  WARNING: move back reported a problem; inspect before running anything" ;;

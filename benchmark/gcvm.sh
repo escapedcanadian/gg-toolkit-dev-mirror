@@ -418,9 +418,23 @@ run_bench(){
   out=$( cd "$BENCH" && ./bench.sh "$ENVF" "$label" "$BENCH/ops-bounded/c4.yaml" "$runs" "$secs" "$win" 2>&1 )
   echo "$out"
   # Check the OUTPUT, never the exit code: bench.sh returns 0 having discarded every run.
+  #
+  # ⚠️ TWO conditions, not one. Matching "FAILED TO START" anywhere let a single bad run out of
+  # four kill the campaign under the message "produced no valid runs" -- printed directly beneath
+  # "=> MEDIAN 74,981 ops/s from 2 valid run(s)". It cost two good ZGC runs and the closing bracket.
   case "$out" in
-    *"NO VALID RUNS"*|*"FAILED TO START"*)
+    *"NO VALID RUNS"*)
       echo; echo "ABORT: '$label' produced no valid runs. Restoring."; restore; exit 1 ;;
+  esac
+  case "$out" in
+    *"FAILED TO START"*|*DISCARD*)
+      echo
+      echo "  ⚠️  '$label' lost at least one run -- the median above is over FEWER runs than the"
+      echo "      $runs requested, so treat its uptime trend as incomplete."
+      if ! require_hosts "$SRV1" "$SRV2" $LAB_CLIENTS; then
+        echo; echo "ABORT: the lab went unreachable during '$label'. Not continuing."; restore; exit 1
+      fi
+      echo "      Hosts still reachable -- continuing." ;;
   esac
 }
 
@@ -452,11 +466,56 @@ snap_restore(){
   done
 }
 
+# ⚠️ sshx merges stderr into stdout, so an unreachable host returns SSH ERROR TEXT as the probe's
+# answer. That text matches no expected pattern and silently takes the "nothing to do" branch.
+# On 2026-12-02 this restore announced "walPath is already on the NVMe" and "running nodes: 4/4"
+# about two machines it could not reach, left the cluster on ZGC with its WAL on vPMEM, and left
+# six generator JVMs hammering it for three hours. Prove reachability before deciding anything.
+require_hosts(){
+  local h r bad=0
+  for h in "$@"; do
+    r=$(sshx "$h" "echo __LAB_OK__")
+    case "$r" in *__LAB_OK__*) ;; *) echo "  UNREACHABLE: $h -- ${r:-<no output>}"; bad=1 ;; esac
+  done
+  return $bad
+}
+
+kill_generator(){
+  local c units
+  for c in $LAB_CLIENTS; do
+    if ! require_hosts "$c"; then
+      echo "  WARNING: cannot reach client $c -- a generator may STILL BE RUNNING there."
+      continue
+    fi
+    units=$(sshx "$c" "systemctl list-units 'gridgain-datagen-*' --no-legend | awk '{print \$1}' | tr '\n' ' '")
+    case "$units" in
+      *gridgain-datagen-*) echo "  stopping stranded generator units on $c: $units"
+                           sshx "$c" "systemctl stop $units" >/dev/null ;;
+      *) echo "  no generator units running on $c" ;;
+    esac
+  done
+}
+
 restore(){
   hdr "RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot '$SNAP'"
+  if ! require_hosts "$SRV1" "$SRV2"; then
+    echo
+    echo "ABORT: cannot reach the lab, so NOTHING HAS BEEN RESTORED. The cluster is still on this"
+    echo "       campaign's JDK and GC flags, and its WAL may still be on $PMEM."
+    echo "       When the hosts are back:  ./jvmswitch.sh restore $SNAP"
+    return 1
+  fi
+  kill_generator
   stop_nodes
   local live
   live=$(sshx "$SRV1" "grep -oE '<property name=\"walPath\"[[:space:]]+value=\"[^\"]*\"' $CONF/node-0/ignite-node-cfg.xml")
+  # Match walPath POSITIVELY: "does not contain $PMEM" is true of every SSH error string too.
+  case "$live" in
+    *walPath*) ;;
+    *) echo; echo "ABORT: could not read the live walPath from $SRV1. Got: ${live:-<empty>}"
+       echo "       The WAL location is unknown, so moving it either way could lose it."
+       return 1 ;;
+  esac
   case "$live" in
     *"$PMEM"*) echo "  live walPath is on vPMEM -- moving the WAL back"
                wal_move "$PMEM" "$NVME_WAL" || echo "  WARNING: move back reported a problem; inspect before running anything" ;;
