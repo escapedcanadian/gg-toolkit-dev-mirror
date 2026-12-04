@@ -69,6 +69,29 @@ if [ "${1:-}" = soak ] && [ -z "${2:-}" ]; then
   exit 1
 fi
 
+# ⚠️ VALIDATE THE MODE HERE, NOT AT THE DISPATCH. The case statement that rejects an unknown mode
+# sits below gate and apply_base, so until this guard existed `gcvm25.sh wibble` MOVED THE WAL ONTO
+# vPMEM, set mmap on, left the nodes stopped -- and then printed a usage message, looking for all
+# the world like a command that had done nothing. Every typo silently reconfigured the lab, and the
+# next campaign would have started from a base nobody applied on purpose. Found by mutation-testing
+# the stage guard, 2026-12-04.
+case "${1:-screen}" in
+  gate|upgrade|preflight|screen|deep|soak|stage|restore) ;;
+  *) echo "usage: gcvm25.sh [gate|upgrade|preflight|screen|deep|soak|stage|restore] [arm ...]"
+     echo "ABORT: unknown mode '${1:-}' -- nothing has been touched."
+     exit 1 ;;
+esac
+
+# Same trap, and worse: 'stage' LEAVES the lab configured and deliberately skips the restore, so an
+# unnamed one would set up each arm in turn and walk away having left the LAST one applied -- a
+# config nobody chose, under no name, with the restore suppressed.
+if [ "${1:-}" = stage ] && [ -z "${2:-}" ]; then
+  echo "ABORT: 'stage' leaves the lab configured and does NOT restore. Name the arm:"
+  echo "         gcvm25.sh stage PHEAP8"
+  echo "       Unnamed, it would stage every arm in turn and leave the last one applied."
+  exit 1
+fi
+
 BENCH="$HOME/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark"
 ENVF="$BENCH/lab.env.lpar-arme"
 . "$ENVF"
@@ -1058,11 +1081,29 @@ preflight(){
 #             the far tail drifts across a campaign -- see the OJ9/OJ92 bracket, which moved 36% on
 #             p99.99 while p99.9 moved 1.8%.
 MODE=${1:-screen}
+STAGE_ONLY=0
 case "$MODE" in
   screen) RUNS_PER_ARM=1 ;;
   deep)   RUNS_PER_ARM=4 ;;
   soak)   RUNS_PER_ARM=${SOAK_RUNS:-28} ;;
-  *) echo "usage: gcvm25.sh [gate|upgrade|preflight|screen|deep|soak] [arm ...]"; exit 1 ;;
+  # stage -- apply the base and ONE arm, verify it, and stop with the nodes running on it.
+  #
+  # ⚠️ FOR A SOAK ON AN UNRELIABLE LINK. Every mode above drives the whole run from this laptop
+  # over SSH, so a dropped connection kills the campaign mid-run; on a flaky network an 11 h soak
+  # will not survive. But the generator is deployed as SYSTEMD UNITS ON THE HOSTS and runs until
+  # it is torn down -- it does not self-terminate, which is exactly why a leaked one once added
+  # 35k ops/s for 4.5 h. So the soak's real question, "does a full collection happen and what does
+  # it cost", needs no driver at all: stage the arm, start ONE generator, and read the answer out
+  # of the GC log on the hosts afterwards. The laptop can come and go.
+  #
+  # ⚠️ IT DOES NOT RESTORE, and that is the point -- the lab is left on the arm's JDK, GC flags
+  # and vPMEM WAL so load can run against it. Nothing else will put it back:
+  #     ./gcvm25.sh restore
+  # ⚠️ What is LOST versus a real soak: the HDR capture is written on this laptop, so there are no
+  # per-window p99.9/p99.99 figures. Throughput and mean latency survive in Prometheus on the
+  # monitor host. The full-GC pause itself is in the GC log either way.
+  stage)  RUNS_PER_ARM=0; STAGE_ONLY=1 ;;
+  *) echo "usage: gcvm25.sh [gate|upgrade|preflight|screen|deep|soak|stage|restore] [arm ...]"; exit 1 ;;
 esac
 shift || true
 ONLY="$*"          # optional: run only these arms, by name
@@ -1095,6 +1136,22 @@ arm(){
     echo; echo "ABORT: arm $name never reached 4 live nodes. Restoring."; restore; exit 1
   fi
   verify_cmdline "$flags"
+  if [ "$STAGE_ONLY" = 1 ]; then
+    echo
+    echo "  STAGED: the nodes are up on arm $name and the lab is NOT restored."
+    echo "    flags : $flags"
+    echo "    base  : WAL on $PMEM, mmap on, GC logging to $LOGROOT/node-N/gc.log"
+    echo
+    echo "  ⚠️ verify_effect has NOT run. It reads the collector and worker count out of the GC"
+    echo "     log, which needs collections to have happened, and no load has run yet. Check it"
+    echo "     once the generator has been going a few minutes:"
+    echo "       grep -m1 'Using ' $LOGROOT/node-0/gc.log"
+    echo
+    echo "  Next: start ONE generator, give it a host-side stop so it cannot outlive its welcome,"
+    echo "  and when you are done:  ./gcvm25.sh restore"
+    state "arm $name, staged"
+    return 0
+  fi
   state "arm $name, before warm-up"
   run_bench "GCVM25-$name-WARMUP-DISCARDED" 1 300 3m
   # Only after the warm-up has produced collections can the EFFECT be read.
@@ -1133,6 +1190,13 @@ arm  OJ92   oj9  "-Xms4g -Xmx4g -Xmn1g -Xgcthreads8"                            
 }
 
 if [ -n "${ARMS_FILE:-}" ]; then campaign_arms; else builtin_arms; fi
+
+# ⚠️ stage must NOT reach restore -- restoring is precisely what it exists to skip. Reaching here
+# would undo the staging it just did and report success for a lab back on its pristine config.
+if [ "$STAGE_ONLY" = 1 ]; then
+  hdr "STAGED -- lab left configured ON PURPOSE. Put it back with: ./gcvm25.sh restore"
+  exit 0
+fi
 
 restore
 hdr "DONE -- artefacts in $OUT"
