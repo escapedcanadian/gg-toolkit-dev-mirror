@@ -127,7 +127,12 @@ mkdir -p "$OUT"
 # could not REMOVE it, so a later ZGC arm would have run with both collector flags set.
 # The thread flags are spelled out rather than matched as -XX:[A-Za-z]*=, which also swallowed
 # -XX:MaxDirectMemorySize=1g and printed it back truncated.
-GCFLAG_RE='-Xgcthreads[0-9]*\|-Xmn[0-9a-zA-Z]*\|-Xgcpolicy:[a-z]*\|-Xm[sx][0-9a-zA-Z]*\|-XX:[+-]Use[A-Za-z0-9]*GC\|-XX:ParallelGCThreads=[0-9]*\|-XX:ConcGCThreads=[0-9]*\|-XX:MaxGCPauseMillis=[0-9]*'
+# ⚠️ GENERIC, not a whitelist of the flags we happened to use so far. The old version listed
+# individual flag names, so -XX:+AlwaysPreTouch matched nothing, was invisible to the command-line
+# check, and the arm aborted reporting the flag absent when it was very likely present. A
+# verification that can only see flags someone remembered to add is not a verification: it reports
+# "not found" for anything new, which is the same reassuring-absence failure as everywhere else.
+GCFLAG_RE='-Xgcthreads[0-9]*\|-Xgcpolicy:[a-z]*\|-Xm[snx][0-9a-zA-Z]*\|-XX:[+-][A-Za-z0-9]*\|-XX:[A-Za-z0-9]*=[0-9A-Za-z]*'
 
 sshx(){ local h=$1; shift; $LAB_SSH root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
 hdr(){ echo; echo "######## $* ########"; date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -430,17 +435,45 @@ jdk_use(){
 # stop HotSpot from starting at all, and an arm that left -XX:+UseG1GC behind would be silently
 # ignored by OpenJ9 -- the second is the dangerous one, because it still produces a number.
 # -XX:MaxDirectMemorySize is deliberately NOT stripped: it is required, and it is not under test.
+# ⚠️ REBUILDS node.env from the snapshot's pristine bytes, then appends this arm's flags. It used
+# to SUBTRACT instead -- a sed with a hand-maintained list of flag names to strip. Any flag outside
+# that list survived into every later arm: -XX:+AlwaysPreTouch is not in it, so the pretouch arm
+# would have leaked pretouch into the 8 GiB arm AND into the bracket-closing repeat of the
+# baseline, quietly turning the control into a contaminated arm. The whole point of a closing
+# bracket is that it is byte-identical to the opening one.
+#
+# Rebuilding cannot leak: every arm starts from the same bytes whatever the previous arm set.
+# ⚠️ The snapshot predates the measurement base, so it carries NO -DIGNITE_WAL_MMAP. Callers must
+# re-apply mmap_set after this; arm() does, and verify_cmdline fails the arm if it was forgotten.
+# The WAL PATH is safe -- it lives in the cluster XML, not in node.env.
 jvm_set(){
   local flags=$1
-  hdr "SET GC FLAGS: ${flags:-<none>}"
+  hdr "SET GC FLAGS: ${flags:-<none>}  (node.env rebuilt from snapshot '$SNAP')"
   for h in "$SRV1" "$SRV2"; do
+    case "$(sshx "$h" "[ -d $SNAPROOT/$SNAP ] && echo __YES__ || echo __NO__")" in
+      *__YES__*) ;;
+      *) echo "ABORT: $h has no snapshot '$SNAP' to rebuild node.env from."; restore; exit 1 ;;
+    esac
     for n in $(nodes_on_files "$h"); do
-      sshx "$h" "
+      local out
+      out=$(sshx "$h" "
         f=$CONF/node-$n/node.env
-        sed -i -E 's#[ ]*-Xgcthreads[0-9]+##g; s#[ ]*-Xmn[0-9]+[kKmMgG]?##g; s#[ ]*-Xgcpolicy:[a-zA-Z]+##g; s#[ ]*-Xmx[0-9]+[kKmMgG]?##g; s#[ ]*-Xms[0-9]+[kKmMgG]?##g; s#[ ]*-XX:[+-]Use[A-Za-z0-9]+GC##g; s#[ ]*-XX:(ParallelGCThreads|ConcGCThreads|MaxGCPauseMillis|G1HeapRegionSize|G1NewSizePercent|G1MaxNewSizePercent|ZCollectionInterval|ShenandoahGCHeuristics)=[0-9A-Za-z]+##g' \$f
+        s=$SNAPROOT/$SNAP/node-$n.env
+        if [ ! -r \$s ]; then echo \"MISSING_SNAPSHOT_ENV\"; exit 0; fi
+        cp -p \$s \$f || { echo 'COPY_FAILED'; exit 0; }
         sed -i 's#^\(JVM_OPTS=.*\)\$#\1 $flags#' \$f
-        echo \"  node-$n: \$(grep -o -- '$GCFLAG_RE' \$f | tr '\n' ' ')\"
-      "
+        echo \"OK \$(grep -o -- '$GCFLAG_RE' \$f | tr '\n' ' ')\"
+      ")
+      # Match the success token POSITIVELY. A node left un-rebuilt would silently keep the PREVIOUS
+      # arm's flags -- precisely the contamination this function exists to prevent -- and an SSH
+      # error string matches neither token, so it must abort too rather than fall through.
+      case "$out" in
+        OK*) echo "  node-$n: ${out#OK }" ;;
+        *)   echo "  node-$n: FAILED TO REBUILD -- ${out:-<no output>}"
+             echo; echo "ABORT: node.env was not rebuilt, so this arm would run on the previous"
+             echo "       arm's flags under a new name. Restoring."
+             restore; exit 1 ;;
+      esac
     done
   done
 }
@@ -990,6 +1023,11 @@ arm(){
   stop_nodes
   jdk_use "$(vm_jdk "$vm")"
   jvm_set "$flags"
+  # ⚠️ jvm_set rebuilds node.env from the snapshot, which predates the measurement base and so
+  # carries no -DIGNITE_WAL_MMAP. Re-apply it here or every arm silently measures a non-mmap WAL
+  # -- which is not the base this campaign claims to run on, and is worth a large chunk of the
+  # tail. verify_cmdline fails the arm if this line is ever lost.
+  mmap_set true
   gclog_set "$vm"
   gclog_reset
   if ! start_nodes; then
