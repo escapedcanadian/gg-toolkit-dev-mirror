@@ -443,9 +443,26 @@ jdk_use(){
 # bracket is that it is byte-identical to the opening one.
 #
 # Rebuilding cannot leak: every arm starts from the same bytes whatever the previous arm set.
-# ⚠️ The snapshot predates the measurement base, so it carries NO -DIGNITE_WAL_MMAP. Callers must
-# re-apply mmap_set after this; arm() does, and verify_cmdline fails the arm if it was forgotten.
-# The WAL PATH is safe -- it lives in the cluster XML, not in node.env.
+#
+# ⚠️ REBUILDING ALONE IS NOT ENOUGH, and assuming it was nearly cost every HotSpot arm. The
+# snapshot is the PRISTINE shipped config, and the shipped config reads:
+#
+#   JVM_OPTS=-Xms2g -Xmx2g -XX:MaxDirectMemorySize=1g -Xgcthreads1 -DIGNITE_WAL_MMAP=false ...
+#
+# -Xgcthreads1 is an OPENJ9 flag. Appended to a HotSpot arm it is an unrecognised -X option, and
+# HotSpot refuses to start rather than ignoring it -- so every hs/hs25 arm would have died at
+# start_nodes. -Xms2g/-Xmx2g would also have duplicated the arm's own heap flags.
+#
+# So: rebuild, THEN strip, THEN append. The strip list here is a different animal from the one
+# this function used to carry. That one had to anticipate every flag any arm might ever set, which
+# is why -XX:+AlwaysPreTouch escaped it. This one only has to cover what is actually IN the
+# pristine file -- a fixed, short, inspectable set that cannot grow as campaigns add arms.
+# -XX:MaxDirectMemorySize is deliberately KEPT: no arm controls it, and dropping it would quietly
+# change the baseline for every measurement.
+#
+# ⚠️ The snapshot carries -DIGNITE_WAL_MMAP=FALSE, the shipped default, not the measurement base's
+# true. Callers must re-apply mmap_set after this; arm() does, and verify_cmdline fails the arm if
+# it was forgotten. The WAL PATH is safe -- it lives in the cluster XML, not in node.env.
 jvm_set(){
   local flags=$1
   hdr "SET GC FLAGS: ${flags:-<none>}  (node.env rebuilt from snapshot '$SNAP')"
@@ -461,6 +478,14 @@ jvm_set(){
         s=$SNAPROOT/$SNAP/node-$n.env
         if [ ! -r \$s ]; then echo \"MISSING_SNAPSHOT_ENV\"; exit 0; fi
         cp -p \$s \$f || { echo 'COPY_FAILED'; exit 0; }
+        # Strip only what the PRISTINE file itself carries: the VM-specific and heap flags this
+        # campaign controls. -XX:MaxDirectMemorySize and every -D property are left alone.
+        sed -i -E 's#[ ]*-Xgcthreads[0-9]+##g; s#[ ]*-Xgcpolicy:[a-zA-Z]+##g; s#[ ]*-Xm[sxn][0-9]+[kKmMgG]?##g' \$f
+        # Nothing the arm sets may survive from the pristine file. If one did, the arm would run
+        # with two values for the same knob and the VM would silently pick one.
+        if grep -qE 'JVM_OPTS=.*(-Xgcthreads|-Xgcpolicy:|-Xm[sxn][0-9])' \$f; then
+          echo \"STRIP_FAILED \$(grep -o '^JVM_OPTS=.*' \$f)\"; exit 0
+        fi
         sed -i 's#^\(JVM_OPTS=.*\)\$#\1 $flags#' \$f
         echo \"OK \$(grep -o -- '$GCFLAG_RE' \$f | tr '\n' ' ')\"
       ")
