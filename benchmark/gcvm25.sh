@@ -1019,6 +1019,17 @@ preflight(){
 #             28 runs x 900 s is ~7 h of unbroken uptime, with margin over the 5.1 h estimate in
 #             case the fill rate slows as the heap fills. SOAK_RUNS overrides it.
 #
+#             MEASURED 2026-12-04, Phase 1: the old generation fills at ~14 MiB/min and is utterly
+#             indifferent to how the young generation is sized -- PBASE, PMN2G and PHEAP8 all gain
+#             ~350 MiB of post-collection heap over a 25-minute run. Young sizing changes only HOW
+#             OFTEN you collect, never how much tenures. So time-to-first-full-collection is set by
+#             the OLD generation's size alone:
+#                4 GiB heap (old ~2.7 GiB)  ->  ~3.2 h
+#                8 GiB heap (old ~5.4 GiB)  ->  ~6.4 h
+#             ⚠️ Which means -Xmn CUTS the headroom: -Xmn2g on a 4 GiB heap leaves 2 GiB of old gen
+#             and reaches the cliff in ~2.3 h, for 4% of p99.9. Soak at 8 GiB with SOAK_RUNS=36 to
+#             clear the 6.4 h estimate with margin.
+#
 #             ⚠️ This arm needs NO control. "Did a full collection happen, and how long was it" is
 #             read straight out of the GC log as a 'Pause Full' record, so it is self-evidencing.
 #             Any claim about the throughput TREND across those seven hours would need one, because
@@ -1048,10 +1059,13 @@ arm(){
   stop_nodes
   jdk_use "$(vm_jdk "$vm")"
   jvm_set "$flags"
-  # ⚠️ jvm_set rebuilds node.env from the snapshot, which predates the measurement base and so
-  # carries no -DIGNITE_WAL_MMAP. Re-apply it here or every arm silently measures a non-mmap WAL
-  # -- which is not the base this campaign claims to run on, and is worth a large chunk of the
-  # tail. verify_cmdline fails the arm if this line is ever lost.
+  # ⚠️ jvm_set rebuilds node.env from the PRISTINE SHIPPED config, which carries
+  # -DIGNITE_WAL_MMAP=FALSE -- and jvm_set strips only -Xgcthreads/-Xgcpolicy/-Xm[sxn], never a -D
+  # property. So the rebuild does not merely drop the measurement base, it actively reinstates the
+  # opposite of it. Re-apply here or every arm silently measures a non-mmap WAL, which is not the
+  # base this campaign claims to run on and is worth a large chunk of the tail
+  # (mmap-on-DAX is the single biggest p99.9 lever we hold). verify_cmdline fails the arm if this
+  # line is ever lost, and it is the only thing standing between a rebuild and a false base.
   mmap_set true
   gclog_set "$vm"
   gclog_reset
