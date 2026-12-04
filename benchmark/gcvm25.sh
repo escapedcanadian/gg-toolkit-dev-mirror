@@ -768,6 +768,28 @@ restore(){
 }
 
 # --------------------------------------------------------------------------- main
+
+# ⚠️ THE RETURN PATH NEEDS AN ENTRY POINT OF ITS OWN. There is no trap in this script, so a
+# campaign killed from outside -- Ctrl-C, a stopped background task, a laptop going offline --
+# leaves the lab exactly as the running arm had it: WAL on vPMEM, this campaign's JDK and GC
+# flags in node.env, and, worst of all, a GENERATOR STILL LOADING THE CLUSTER from its own
+# systemd units, which nothing on the hosts will ever stop. That happened on 2026-12-03 and
+# stranded six generator JVMs.
+#
+# restore() already does all of it in the right order and refuses to lie about a lab it cannot
+# reach. It was simply unreachable except by finishing a campaign. This gives it a door:
+#
+#     ./gcvm25.sh restore
+#
+# It must sit AFTER the function definitions and BEFORE gate, so that it touches nothing on the
+# way in -- the whole point is to be callable when the lab is in an unknown state.
+if [ "${1:-}" = restore ]; then
+  hdr "RESTORE ONLY -- no gate, no base, no arms"
+  restore || exit 1
+  hdr "RESTORED"
+  exit 0
+fi
+
 hdr "${CAMPAIGN_TITLE:-DOES GENERATIONAL ZGC ON JAVA 25 BEAT WHAT WE HAVE?}"
 cat <<'EOF'
 
