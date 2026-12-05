@@ -1,0 +1,545 @@
+
+######## PARALLEL TUNING, PHASE 2: THE CHECKPOINT INTERVAL ON THE SETTLED JVM ########
+2026-12-05T17:17:00Z
+
+######## GATE ########
+2026-12-05T17:17:00Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  cluster: Cluster is active
+  ok   129.40.56.124: return snapshot 'gg8102-baseline' present
+  ok   129.40.56.120: return snapshot 'gg8102-baseline' present
+  ok   129.40.56.124: running GridGain 8.10.2 (jar and banner agree)
+  ok   129.40.56.120: running GridGain 8.10.2 (jar and banner agree)
+  gate passed
+  -- state: before
+    129.40.56.124 archive=1026MiB store=2729MiB up_since=Sat 2026-12-05 12:09:39 EST
+    129.40.56.120 archive=1026MiB store=2702MiB up_since=Sat 2026-12-05 12:09:40 EST
+
+######## MEASUREMENT BASE: WAL on vPMEM, memory-mapping on ########
+2026-12-05T17:17:36Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-05T17:17:36Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/power-demo -> /mnt/pmem (moved, never recreated) ########
+2026-12-05T17:18:03Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal
+  node-2: moved 11 entries -> 11 at /mnt/pmem/node-2/wal
+  node-3: moved 11 entries -> 11 at /mnt/pmem/node-3/wal
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-05T17:18:12Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+  node-2: value="/mnt/pmem/node-2/wal"
+  node-3: value="/mnt/pmem/node-3/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-05T17:18:19Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## ARM CKBASE (hs): -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 [checkpointFrequency=180000] -- GridGain's default interval, stated explicitly -- opens the bracket and is the number every other arm is judged against ########
+2026-12-05T17:18:27Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-05T17:18:27Z
+Too few arguments.
+Too few arguments.
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-05T17:18:52Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8  (node.env rebuilt from snapshot 'gg8102-baseline') ########
+2026-12-05T17:18:57Z
+  node-0: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-1: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-2: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-3: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+
+######## CLUSTER PROPERTIES: checkpointFrequency=180000 ########
+2026-12-05T17:19:07Z
+  node-0: checkpointFrequency = 180000
+  node-1: checkpointFrequency = 180000
+  node-2: checkpointFrequency = 180000
+  node-3: checkpointFrequency = 180000
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-05T17:19:14Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-05T17:19:22Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-05T17:19:36Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-05T17:20:14Z
+  ok   node-0: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=20296B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=21084B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=19376B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=21110B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm CKBASE, before warm-up
+    129.40.56.124 archive=1026MiB store=2729MiB up_since=Sat 2026-12-05 12:19:38 EST
+    129.40.56.120 archive=1026MiB store=2702MiB up_since=Sat 2026-12-05 12:19:39 EST
+
+######## BENCH WALTUNE-CKBASE-WARMUP-DISCARDED: 1 x 600s, 5m window ########
+2026-12-05T17:20:54Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### WALTUNE-CKBASE-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 600s, 5m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     79618 ops/s | flight    22 | mean   0.277 ms | put  0.362 | get  0.191 | rtt  0.013 | srv 7.77/8.50/ | little   0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 23,898,493  mean= 0.277  p50= 0.278  p90= 0.441  p99= 0.627  p99.9=  1.241  p99.99=  4.535  max=  12.079
+  => MEDIAN 79,618 ops/s  from 1 valid run(s), spread 0%
+
+  ⚠️  'WALTUNE-CKBASE-WARMUP-DISCARDED' lost at least one run -- the median above is over FEWER runs than the
+      1 requested, so treat its uptime trend as incomplete.
+      Hosts still reachable -- continuing.
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm CKBASE) ########
+2026-12-05T17:32:29Z
+  ok   node-0: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      77 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-1: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      75 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-2: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      78 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-3: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      86 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+
+######## BENCH WALTUNE-CKBASE: 1 x 1440s, 20m window ########
+2026-12-05T17:32:46Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WALTUNE-CKBASE  (ops=c4.yaml, 1 runs x 1440s, 20m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78703 ops/s | flight    22 | mean   0.277 ms | put  0.364 | get  0.191 | rtt  0.013 | srv 7.88/8.45/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 95,524,683  mean= 0.277  p50= 0.278  p90= 0.442  p99= 0.627  p99.9=  1.167  p99.99=  4.503  max=  24.927
+  => MEDIAN 78,703 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2b -- the checkpoint interval the nodes actually kept (arm CKBASE) ########
+2026-12-05T17:58:21Z
+  ok   node-0: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+  ok   node-1: median checkpoint interval 179.9s (configured 180s)  reasons: caches stop,timeout
+  ok   node-2: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+  ok   node-3: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+
+######## HARVEST CKBASE ########
+2026-12-05T17:58:29Z
+  CKBASE/gc-node-0.log    206368 bytes
+  CKBASE/gc-node-1.log    200570 bytes
+  CKBASE/gc-node-2.log    201661 bytes
+  CKBASE/gc-node-3.log    218515 bytes
+  -- state: arm CKBASE, after
+    129.40.56.124 archive=11330MiB store=2800MiB up_since=Sat 2026-12-05 12:19:38 EST
+    129.40.56.120 archive=11202MiB store=2780MiB up_since=Sat 2026-12-05 12:19:39 EST
+
+######## ARM CK60 (hs): -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 [checkpointFrequency=60000] -- FALSIFICATION ARM, measured to write the same ~335k pages as the 180 s baseline rather than a third of them -- so it runs the same burst three times as often. Predicted WORSE; if it ties, the saturation reasoning in the header is wrong ########
+2026-12-05T17:58:43Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-05T17:58:43Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-05T17:59:08Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8  (node.env rebuilt from snapshot 'gg8102-baseline') ########
+2026-12-05T17:59:13Z
+  node-0: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-1: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-2: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-3: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+
+######## CLUSTER PROPERTIES: checkpointFrequency=60000 ########
+2026-12-05T17:59:22Z
+  node-0: checkpointFrequency = 60000
+  node-1: checkpointFrequency = 60000
+  node-2: checkpointFrequency = 60000
+  node-3: checkpointFrequency = 60000
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-05T17:59:30Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-05T17:59:38Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-05T17:59:52Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-05T18:00:30Z
+  ok   node-0: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=26138B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=26964B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=27279B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=29707B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm CK60, before warm-up
+    129.40.56.124 archive=1026MiB store=2746MiB up_since=Sat 2026-12-05 12:59:54 EST
+    129.40.56.120 archive=1026MiB store=2731MiB up_since=Sat 2026-12-05 12:59:55 EST
+
+######## BENCH WALTUNE-CK60-WARMUP-DISCARDED: 1 x 600s, 5m window ########
+2026-12-05T18:01:10Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WALTUNE-CK60-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 600s, 5m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     75522 ops/s | flight    21 | mean   0.280 ms | put  0.368 | get  0.192 | rtt  0.013 | srv 8.08/8.71/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 23,702,172  mean= 0.279  p50= 0.279  p90= 0.446  p99= 0.641  p99.9=  1.392  p99.99=  6.519  max=  15.663
+  => MEDIAN 75,522 ops/s  from 1 valid run(s), spread 0%
+
+  ⚠️  'WALTUNE-CK60-WARMUP-DISCARDED' lost at least one run -- the median above is over FEWER runs than the
+      1 requested, so treat its uptime trend as incomplete.
+      Hosts still reachable -- continuing.
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm CK60) ########
+2026-12-05T18:12:46Z
+  ok   node-0: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      92 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-1: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      90 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-2: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      92 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-3: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:     101 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+
+######## BENCH WALTUNE-CK60: 1 x 1440s, 20m window ########
+2026-12-05T18:13:04Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WALTUNE-CK60  (ops=c4.yaml, 1 runs x 1440s, 20m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     78213 ops/s | flight    22 | mean   0.280 ms | put  0.369 | get  0.192 | rtt  0.013 | srv 8.10/8.66/ | little   0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 94,379,623  mean= 0.280  p50= 0.280  p90= 0.447  p99= 0.642  p99.9=  1.365  p99.99=  6.491  max=  53.855
+  => MEDIAN 78,213 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2b -- the checkpoint interval the nodes actually kept (arm CK60) ########
+2026-12-05T18:38:40Z
+  ok   node-0: median checkpoint interval 60.0s (configured 60s)  reasons: timeout
+  ok   node-1: median checkpoint interval 60.0s (configured 60s)  reasons: timeout
+  ok   node-2: median checkpoint interval 60.0s (configured 60s)  reasons: timeout
+  ok   node-3: median checkpoint interval 60.0s (configured 60s)  reasons: timeout
+
+######## HARVEST CK60 ########
+2026-12-05T18:38:49Z
+  CK60/gc-node-0.log    210080 bytes
+  CK60/gc-node-1.log    209546 bytes
+  CK60/gc-node-2.log    213254 bytes
+  CK60/gc-node-3.log    225636 bytes
+  -- state: arm CK60, after
+    129.40.56.124 archive=4354MiB store=2756MiB up_since=Sat 2026-12-05 12:59:54 EST
+    129.40.56.120 archive=4290MiB store=2746MiB up_since=Sat 2026-12-05 12:59:55 EST
+
+######## ARM CK360 (hs): -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 [checkpointFrequency=360000] -- half as often. Now the arm most likely to WIN: if the dirty set is already saturated at 60 s it is saturated at 180 s too, so a longer interval should buy roughly half the checkpoint write amplification for the same burst ########
+2026-12-05T18:39:05Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-05T18:39:05Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-05T18:39:31Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8  (node.env rebuilt from snapshot 'gg8102-baseline') ########
+2026-12-05T18:39:36Z
+  node-0: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-1: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-2: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-3: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+
+######## CLUSTER PROPERTIES: checkpointFrequency=360000 ########
+2026-12-05T18:39:47Z
+  node-0: checkpointFrequency = 360000
+  node-1: checkpointFrequency = 360000
+  node-2: checkpointFrequency = 360000
+  node-3: checkpointFrequency = 360000
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-05T18:39:56Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-05T18:40:04Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-05T18:40:20Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-05T18:40:59Z
+  ok   node-0: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=24009B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=25183B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=25779B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=26772B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm CK360, before warm-up
+    129.40.56.124 archive=1026MiB store=2727MiB up_since=Sat 2026-12-05 13:40:22 EST
+    129.40.56.120 archive=1026MiB store=2703MiB up_since=Sat 2026-12-05 13:40:23 EST
+
+######## BENCH WALTUNE-CK360-WARMUP-DISCARDED: 1 x 600s, 5m window ########
+2026-12-05T18:41:43Z
+  [reset] cache destroyed; region holds 16% of pages (reused, not leaked)
+### WALTUNE-CK360-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 600s, 5m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     80079 ops/s | flight    19 | mean   0.275 ms | put  0.360 | get  0.190 | rtt  0.013 | srv 7.67/8.24/ | little  14% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 24,015,687  mean= 0.275  p50= 0.276  p90= 0.440  p99= 0.624  p99.9=  1.130  p99.99=  4.259  max=  12.687
+  => MEDIAN 80,079 ops/s  from 1 valid run(s), spread 0%
+
+  ⚠️  'WALTUNE-CK360-WARMUP-DISCARDED' lost at least one run -- the median above is over FEWER runs than the
+      1 requested, so treat its uptime trend as incomplete.
+      Hosts still reachable -- continuing.
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm CK360) ########
+2026-12-05T18:53:20Z
+  ok   node-0: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      80 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-1: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      78 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-2: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      81 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-3: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      89 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+
+######## BENCH WALTUNE-CK360: 1 x 1440s, 20m window ########
+2026-12-05T18:53:40Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WALTUNE-CK360  (ops=c4.yaml, 1 runs x 1440s, 20m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     79745 ops/s | flight    23 | mean   0.276 ms | put  0.363 | get  0.190 | rtt  0.013 | srv 7.86/8.47/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 95,678,521  mean= 0.276  p50= 0.278  p90= 0.441  p99= 0.624  p99.9=  1.115  p99.99=  4.215  max=  18.607
+  => MEDIAN 79,745 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2b -- the checkpoint interval the nodes actually kept (arm CK360) ########
+2026-12-05T19:19:16Z
+  ok   node-0: median checkpoint interval 360.0s (configured 360s)  reasons: caches stop,timeout
+  ok   node-1: median checkpoint interval 360.0s (configured 360s)  reasons: caches stop,timeout
+  ok   node-2: median checkpoint interval 359.9s (configured 360s)  reasons: caches stop,timeout
+  ok   node-3: median checkpoint interval 360.0s (configured 360s)  reasons: caches stop,timeout
+
+######## HARVEST CK360 ########
+2026-12-05T19:19:24Z
+  CK360/gc-node-0.log    194505 bytes
+  CK360/gc-node-1.log    192399 bytes
+  CK360/gc-node-2.log    198510 bytes
+  CK360/gc-node-3.log    212964 bytes
+  -- state: arm CK360, after
+    129.40.56.124 archive=11266MiB store=2827MiB up_since=Sat 2026-12-05 13:40:22 EST
+    129.40.56.120 archive=11266MiB store=2755MiB up_since=Sat 2026-12-05 13:40:23 EST
+
+######## ARM CKBASE2 (hs): -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 [checkpointFrequency=180000] -- CKBASE again, closing the bracket. Its gap to CKBASE is this campaign's noise floor -- quote it beside every number above ########
+2026-12-05T19:19:39Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-05T19:19:39Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-05T19:20:04Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8  (node.env rebuilt from snapshot 'gg8102-baseline') ########
+2026-12-05T19:20:10Z
+  node-0: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-1: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-2: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-3: -XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+
+######## CLUSTER PROPERTIES: checkpointFrequency=180000 ########
+2026-12-05T19:20:20Z
+  node-0: checkpointFrequency = 180000
+  node-1: checkpointFrequency = 180000
+  node-2: checkpointFrequency = 180000
+  node-3: checkpointFrequency = 180000
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-05T19:20:28Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-05T19:20:36Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-05T19:20:51Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-05T19:21:29Z
+  ok   node-0: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=26574B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=26544B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-2: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=28273B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-3: [-XX:MaxDirectMemorySize=1g -Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=30507B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  -- state: arm CKBASE2, before warm-up
+    129.40.56.124 archive=1026MiB store=2756MiB up_since=Sat 2026-12-05 14:20:52 EST
+    129.40.56.120 archive=1026MiB store=2735MiB up_since=Sat 2026-12-05 14:20:54 EST
+
+######## BENCH WALTUNE-CKBASE2-WARMUP-DISCARDED: 1 x 600s, 5m window ########
+2026-12-05T19:22:11Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WALTUNE-CKBASE2-WARMUP-DISCARDED  (ops=c4.yaml, 1 runs x 600s, 5m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     79594 ops/s | flight    22 | mean   0.277 ms | put  0.362 | get  0.191 | rtt  0.013 | srv 7.82/8.42/ | little   0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 23,855,056  mean= 0.277  p50= 0.277  p90= 0.441  p99= 0.627  p99.9=  1.217  p99.99=  4.623  max=  10.559
+  => MEDIAN 79,594 ops/s  from 1 valid run(s), spread 0%
+
+  ⚠️  'WALTUNE-CKBASE2-WARMUP-DISCARDED' lost at least one run -- the median above is over FEWER runs than the
+      1 requested, so treat its uptime trend as incomplete.
+      Hosts still reachable -- continuing.
+
+######## VERIFY STAGE 2 -- what hs did with the flags (arm CKBASE2) ########
+2026-12-05T19:33:47Z
+  ok   node-0: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      89 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-1: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      87 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-2: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      89 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+  ok   node-3: collector='Using Parallel' (want 'Using Parallel')  evacWorkers=? (want any)  pauses:      98 Pause Young (Allocation       3 Pause Young (Metadata       3 Pause Full (Metadata 
+
+######## BENCH WALTUNE-CKBASE2: 1 x 1440s, 20m window ########
+2026-12-05T19:34:06Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### WALTUNE-CKBASE2  (ops=c4.yaml, 1 runs x 1440s, 20m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     79715 ops/s | flight    23 | mean   0.276 ms | put  0.362 | get  0.190 | rtt  0.013 | srv 7.89/8.48/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 95,711,348  mean= 0.276  p50= 0.277  p90= 0.440  p99= 0.624  p99.9=  1.156  p99.99=  4.499  max=  14.919
+  => MEDIAN 79,715 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2b -- the checkpoint interval the nodes actually kept (arm CKBASE2) ########
+2026-12-05T19:59:42Z
+  ok   node-0: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+  ok   node-1: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+  ok   node-2: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+  ok   node-3: median checkpoint interval 180.0s (configured 180s)  reasons: caches stop,timeout
+
+######## HARVEST CKBASE2 ########
+2026-12-05T19:59:50Z
+  CKBASE2/gc-node-0.log    204390 bytes
+  CKBASE2/gc-node-1.log    200695 bytes
+  CKBASE2/gc-node-2.log    207186 bytes
+  CKBASE2/gc-node-3.log    219633 bytes
+  -- state: arm CKBASE2, after
+    129.40.56.124 archive=11394MiB store=2797MiB up_since=Sat 2026-12-05 14:20:52 EST
+    129.40.56.120 archive=11266MiB store=2797MiB up_since=Sat 2026-12-05 14:20:54 EST
+
+######## RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot 'gg8102-baseline' ########
+2026-12-05T20:00:05Z
+  no generator units running on 129.40.56.115
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-05T20:00:10Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## CLUSTER PROPERTIES: <none -- shipped defaults> ########
+2026-12-05T20:00:36Z
+  node-0: cleared, shipped defaults
+  node-1: cleared, shipped defaults
+  node-2: cleared, shipped defaults
+  node-3: cleared, shipped defaults
+  live walPath is on vPMEM -- moving the WAL back
+
+######## MOVE THE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo (moved, never recreated) ########
+2026-12-05T20:00:45Z
+  node-0: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-3/wal
+
+######## POINT THE WAL AT /data2/gridgain-demo/power-demo ########
+2026-12-05T20:00:53Z
+  node-0: value="/data2/gridgain-demo/power-demo/node-0/wal"
+  node-1: value="/data2/gridgain-demo/power-demo/node-1/wal"
+  node-2: value="/data2/gridgain-demo/power-demo/node-2/wal"
+  node-3: value="/data2/gridgain-demo/power-demo/node-3/wal"
+  129.40.56.124: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+  129.40.56.120: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+
+######## START ALL FOUR NODES ########
+2026-12-05T20:01:16Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+  NOTE: /mnt/pmem is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it.
+
+######## DONE -- artefacts in ./waltune-out ########
+2026-12-05T20:01:54Z
+CK360
+CK60
+CKBASE
+CKBASE2
+
+./waltune-out/CK360:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./waltune-out/CK60:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./waltune-out/CKBASE:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
+
+./waltune-out/CKBASE2:
+gc-node-0.log
+gc-node-1.log
+gc-node-2.log
+gc-node-3.log
