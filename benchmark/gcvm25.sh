@@ -98,9 +98,25 @@ ENVF="$BENCH/lab.env.lpar-arme"
 
 SRV1=129.40.56.124
 SRV2=129.40.56.120
-CONF=/opt/gridgain-demo/power-demo/conf
-LOGROOT=/var/log/gridgain-demo/power-demo
-NVME_WAL=/data2/gridgain-demo/power-demo
+
+# The deployed cluster's `host_instance_name`, which is what names EVERY path and unit below --
+# /opt/gridgain-demo/<INSTANCE>, /var/log/gridgain-demo/<INSTANCE>, gridgain-<INSTANCE>-N.service.
+#
+# ⚠️ IT DEFAULTS TO power-demo, so every existing invocation of this script is unchanged. Override
+# it only for a campaign that deploys its OWN cluster -- Phase 3's topology arms, which redeploy
+# between arms and cannot all be called power-demo.
+#
+# ⚠️ DO NOT take the instance name from lab.env.*. Those files carry a LAB_CLUSTER (lab.env.lpar-c4
+# says pilot-c4) which is the CONFIG ENTRY name, not the instance name, and the two differ: the
+# live cluster is config entry `power-demo` on template `power-gg8`. Worse, a torn-down instance
+# leaves its /opt/gridgain-demo/<name>/dist tree behind -- teardown keeps the distribution -- so a
+# wrong name can resolve to a real, runnable, STALE control.sh instead of failing loudly.
+INSTANCE=${INSTANCE:-power-demo}
+
+CONF=/opt/gridgain-demo/$INSTANCE/conf
+LOGROOT=/var/log/gridgain-demo/$INSTANCE
+NVME_WAL=/data2/gridgain-demo/$INSTANCE
+DATAROOT=/data/gridgain-demo/$INSTANCE
 PMEM=/mnt/pmem
 SVCUSER=gridgain
 JDKROOT=/opt/gridgain-demo/jdk
@@ -112,7 +128,7 @@ SNAPROOT=/opt/gridgain-demo/jvm-snapshots
 GG_TAG=8.10.2-openjdk17     # the image tag this campaign upgrades the cluster to
 GG_WANT=8.10.2              # what a running node must report; checked, never assumed
 CFG="src/main/resources/demo-config-lpar-pilot.yaml"
-CLUSTER=power-demo
+CLUSTER=$INSTANCE
 GENERATOR=pilot-load-big
 OUT="$(dirname "$0")/gcvm25-out"
 
@@ -180,7 +196,7 @@ GCFLAG_RE='-Xgcthreads[0-9]*\|-Xgcpolicy:[a-z]*\|-Xm[snx][0-9a-zA-Z]*\|-XX:[+-][
 sshx(){ local h=$1; shift; $LAB_SSH root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
 hdr(){ echo; echo "######## $* ########"; date -u +%Y-%m-%dT%H:%M:%SZ; }
 die(){ echo; echo "ABORT: $*" >&2; exit 1; }
-nodes_on(){ sshx "$1" "systemctl list-units 'gridgain-power-demo-*' --no-legend | awk '{print \$1}'" ; }
+nodes_on(){ sshx "$1" "systemctl list-units 'gridgain-$INSTANCE-*' --no-legend | awk '{print \$1}'" ; }
 # From the CONFIG dirs, because these run while the nodes are STOPPED, when list-units returns
 # nothing and every loop would silently do nothing.
 nodes_on_files(){ sshx "$1" "ls -d $CONF/node-* 2>/dev/null | sed 's#.*/node-##'" ; }
@@ -324,7 +340,7 @@ state(){
   echo "  -- state: $1"
   for h in "$SRV1" "$SRV2"; do
     local u; u=$(nodes_on "$h" | head -1)
-    sshx "$h" "echo \"    $h archive=\$(du -sm /data/gridgain-demo/power-demo/node-*/walarchive 2>/dev/null | awk '{s+=\$1} END{print s+0}')MiB store=\$(du -sm /data/gridgain-demo/power-demo/node-*/storage 2>/dev/null | awk '{s+=\$1} END{print s+0}')MiB up_since=\$(systemctl show $u -p ActiveEnterTimestamp --value)\""
+    sshx "$h" "echo \"    $h archive=\$(du -sm $DATAROOT/node-*/walarchive 2>/dev/null | awk '{s+=\$1} END{print s+0}')MiB store=\$(du -sm $DATAROOT/node-*/storage 2>/dev/null | awk '{s+=\$1} END{print s+0}')MiB up_since=\$(systemctl show $u -p ActiveEnterTimestamp --value)\""
   done
 }
 
@@ -376,7 +392,7 @@ kill_generator(){
 stop_nodes(){
   hdr "STOP ALL FOUR NODES (clean shutdown)"
   for h in "$SRV1" "$SRV2"; do
-    sshx "$h" "systemctl stop \$(systemctl list-units 'gridgain-power-demo-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
+    sshx "$h" "systemctl stop \$(systemctl list-units 'gridgain-$INSTANCE-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
   done
   sleep 20
   for h in "$SRV1" "$SRV2"; do echo "  $h: $(nodes_on "$h" | wc -l | tr -d ' ') node units still running"; done
@@ -387,7 +403,7 @@ start_nodes(){
   # list-unit-FILES: the nodes are stopped, so list-units returns nothing and `systemctl start`
   # would be handed an empty argument list -- starting nothing and exiting 0.
   for h in "$SRV1" "$SRV2"; do
-    sshx "$h" "systemctl start \$(systemctl list-unit-files 'gridgain-power-demo-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
+    sshx "$h" "systemctl start \$(systemctl list-unit-files 'gridgain-$INSTANCE-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
   done
   local waited=0
   while [ $waited -lt 300 ]; do
@@ -406,7 +422,7 @@ start_nodes(){
   if [ "$up" != "4" ]; then
     echo "  FAIL: $up/4 alive after the settle -- they started and died. Recent errors:"
     for h in "$SRV1" "$SRV2"; do
-      sshx "$h" "journalctl -u 'gridgain-power-demo-*' --since '-3 min' --no-pager 2>/dev/null | grep -i 'Caused by\|Permission denied\|Unrecognized\|Error occurred during initialization' | tail -4 | sed 's#^#    '$h': #'"
+      sshx "$h" "journalctl -u 'gridgain-$INSTANCE-*' --since '-3 min' --no-pager 2>/dev/null | grep -i 'Caused by\|Permission denied\|Unrecognized\|Error occurred during initialization' | tail -4 | sed 's#^#    '$h': #'"
     done
     return 1
   fi
