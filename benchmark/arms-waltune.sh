@@ -59,20 +59,55 @@
 # campaign's noise floor and anything inside it is a tie. Phase 1's floor was 1.4% throughput,
 # 2.1% p99.9 and 1.1% p99.99 -- tight, but it was measured on a different run length.
 #
-# HELD BACK FROM THIS FILE ON PURPOSE:
+# NOT IN THIS FILE, AND NOW ANSWERED:
 #   walSegmentSize / walSegments
-#       -- the other half of Phase 2, and NOT merely deferred for time. Changing the segment size
-#          changes the on-disk WAL layout, and the existing segments were written at the current
-#          size. The page store records the WAL pointer of its last checkpoint, and GG8 already
-#          refuses to start against a WAL directory it cannot make sense of -- which is why
-#          wal_move MOVES the WAL and never recreates it. Whether GG8 accepts a changed segment
-#          size against an existing WAL is a question with a cluster on the other side of it, so it
-#          gets a single deliberate probe on a stopped cluster BEFORE it gets a campaign:
-#              ARMS_FILE=arms-waltune.sh ./gcvm25.sh stage CKBASE
-#              # then set walSegmentSize by hand on ONE node, start it, and read the log
-#          If it starts, the arms are a two-line addition to this file. If it does not, the answer
-#          is that this knob is not reachable without a rebuild, which is itself worth knowing and
-#          is cheaper to find out on one node than on four.
+#       -- ⛔ NOT REACHABLE AS A PROPERTY CAMPAIGN. Probed 2026-12-05 on node-0 and the answer is
+#          no, in the worst available way. Two independent reasons, either one sufficient:
+#
+#       1. GG8 DOES NOT VALIDATE THE CHANGE -- IT CORRUPTS ITS OWN ARCHIVE AND BLAMES THE DISK.
+#          Staged CKBASE, stopped node-0, set walSegmentSize=33554432 (32 MiB, down from the
+#          default 64 MiB), started it. The property was ACCEPTED -- it reads back in the dumped
+#          IgniteConfiguration -- and the node then resumed logging at
+#              offset=49831586  in  0000000000000006.wal
+#          which is 47.5 MiB into a segment it now believed was 32 MiB. It archived that segment
+#          under the wrong arithmetic and died reading it back:
+#              IgniteCheckedException: WAL tail reached in archive directory,
+#                                      WAL segment file is corrupted.
+#              Expected next state: {Index=102656, Offset=49831586}
+#              Actual state      : {Index=8533877582632154212, Offset=1919510895}
+#              Suppressed: IgniteDataIntegrityViolationException: val 1003352382, crc 1987538039
+#
+#          ⚠️ THE DAMAGE OUTLIVES THE PROPERTY. Removing walSegmentSize and restarting does NOT
+#          recover the node -- it fails identically, because the poisoned ARCHIVE COPY is what
+#          recovery reads. One failed start is enough to do this. Tell the poisoned file by size:
+#          it is exactly 67108864 bytes while every honestly-archived segment is a little short
+#          (67108609, 67108133, ...), because those carry their real content length.
+#
+#          RECOVERY, without wiping the node: the work directory still holds the original segment,
+#          so move the archive copy aside and GG8 falls back to it --
+#              mv .../walarchive/<cid>/0000000000102656.wal{,.POISONED}
+#              systemctl start gridgain-power-demo-0
+#          Verified: topology back to servers=4 state=ACTIVE, and `control.sh --cache idle_verify`
+#          reported no conflicts. Wiping node-0 and rebalancing was the fallback and was not needed.
+#
+#       2. THE pmem REGION CAPS THE SIZE ANYWAY, which kills the direction a campaign would want.
+#          /mnt/pmem is 1,875 MiB usable per machine and TWO nodes share it. At the default 10
+#          segments the WAL is 641 MiB a node, 1,282 MiB for the pair. So:
+#              10 x  64 MiB = 1,282 MiB for the pair   -- what ships, fits
+#              10 x  93 MiB ~ 1,860 MiB for the pair   -- the ceiling
+#              10 x 128 MiB = 2,560 MiB for the pair   -- DOES NOT FIT
+#          Bigger segments (fewer rollovers) is the interesting direction and it is unreachable on
+#          pmem unless walSegments drops too -- 4 x 128 MiB = 1,024 MiB for the pair would fit.
+#          But that is a second layout change against the same existing WAL, so reason 1 applies
+#          to it as well.
+#
+#       WHAT IT WOULD TAKE: a teardown and redeploy, so the WAL is WRITTEN at the size under test.
+#       That is a different harness from this one -- gcvm25.sh discovers nodes with
+#       `ls -d $CONF/node-*` and never deploys -- so it belongs with the topology work, not here.
+#
+#       ⚠️ DO NOT RE-RUN THE PROBE TO "CHECK THE OTHER DIRECTION". Growing the segment might well
+#       behave differently from shrinking it, but reason 2 means a win there cannot be used, and
+#       each attempt costs a poisoned archive and a WAL-recovery restart to undo.
 #
 #   walMode=BACKGROUND
 #       -- RULED OUT, not deferred. Worth +21.7% and it composes with the vPMEM WAL, and it is
