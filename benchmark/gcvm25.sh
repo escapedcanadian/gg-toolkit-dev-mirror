@@ -93,7 +93,12 @@ if [ "${1:-}" = stage ] && [ -z "${2:-}" ]; then
 fi
 
 BENCH="$HOME/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark"
-ENVF="$BENCH/lab.env.lpar-arme"
+
+# ⚠️ OVERRIDABLE for the same reason INSTANCE is: a campaign that deploys its OWN cluster needs a
+# lab.env naming that cluster, because bench.sh reads LAB_CLUSTER/LAB_CONTROL out of this file and
+# would otherwise drive load at, and read the state of, the cluster the LAST campaign deployed.
+# Leave it unset and every existing invocation is unchanged.
+ENVF="${ENVF:-$BENCH/lab.env.lpar-arme}"
 . "$ENVF"
 
 SRV1=129.40.56.124
@@ -113,6 +118,17 @@ SRV2=129.40.56.120
 # wrong name can resolve to a real, runnable, STALE control.sh instead of failing loudly.
 INSTANCE=${INSTANCE:-power-demo}
 
+# How many node units each of the two server machines runs. EVERY node-count check below derives
+# from it: the gate's per-host unit count, start_nodes' target, and verify_cmdline's.
+#
+# ⚠️ IT WAS THE LITERAL 4, IN SIX PLACES, AND THAT IS WHY THIS EXISTS. A 2-node topology arm
+# (1 node per machine) starts both its nodes, waits the full 300 s for a 4 that can never arrive,
+# then reports "FAIL: 2/4 alive after the settle -- they started and died" about two perfectly
+# healthy nodes and aborts the arm. The failure text names the wrong cause, which is the expensive
+# part: it sends you to journalctl for a crash that did not happen.
+NODES_PER_HOST=${NODES_PER_HOST:-2}
+NODES_TOTAL=$(( NODES_PER_HOST * 2 ))
+
 CONF=/opt/gridgain-demo/$INSTANCE/conf
 LOGROOT=/var/log/gridgain-demo/$INSTANCE
 NVME_WAL=/data2/gridgain-demo/$INSTANCE
@@ -123,7 +139,11 @@ JDKROOT=/opt/gridgain-demo/jdk
 JDK_OJ9=17.0.20.10          # IBM Semeru / OpenJ9 -- what the toolkit ships
 JDK_HS=hotspot-17           # Red Hat build of OpenJDK 17.0.21 -- HotSpot, so G1/Parallel/Z/Shenandoah
 JDK_HS25=hotspot-25         # Red Hat build of OpenJDK 25.0.5 -- where ZGC is GENERATIONAL
-SNAP=gg8102-baseline        # the return path for THIS campaign, taken after the 8.10.2 upgrade
+# The return path. ⚠️ OVERRIDABLE, and a campaign that REDEPLOYS must override it: a snapshot is
+# node.env bytes for a specific set of node directories, so gg8102-baseline (taken on power-demo's
+# four nodes) is not a return path for a freshly deployed two-node cluster -- jvm_set would rebuild
+# node.env from another cluster's file. Topology arms take their own, per arm, after deploying.
+SNAP=${SNAP:-gg8102-baseline}
 SNAPROOT=/opt/gridgain-demo/jvm-snapshots
 GG_TAG=8.10.2-openjdk17     # the image tag this campaign upgrades the cluster to
 GG_WANT=8.10.2              # what a running node must report; checked, never assumed
@@ -319,7 +339,7 @@ gate(){
   else
     for h in "$SRV1" "$SRV2"; do
       local c; c=$(nodes_on "$h" | wc -l | tr -d ' ')
-      [ "$c" = "2" ] || { echo "  FAIL $h: $c node units running, expected 2"; rc=1; }
+      [ "$c" = "$NODES_PER_HOST" ] || { echo "  FAIL $h: $c node units running, expected $NODES_PER_HOST"; rc=1; }
     done
     local st
     st=$(sshx "$SRV1" "JAVA_HOME=$JDKROOT/current $LAB_CONTROL --host $SRV1 --port $LAB_CONTROL_PORT --state 2>/dev/null | grep -i '^Cluster is' | head -1")
@@ -390,7 +410,7 @@ kill_generator(){
 }
 
 stop_nodes(){
-  hdr "STOP ALL FOUR NODES (clean shutdown)"
+  hdr "STOP ALL $NODES_TOTAL NODES (clean shutdown)"
   for h in "$SRV1" "$SRV2"; do
     sshx "$h" "systemctl stop \$(systemctl list-units 'gridgain-$INSTANCE-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')"
   done
@@ -399,7 +419,7 @@ stop_nodes(){
 }
 
 start_nodes(){
-  hdr "START ALL FOUR NODES"
+  hdr "START ALL $NODES_TOTAL NODES"
   # list-unit-FILES: the nodes are stopped, so list-units returns nothing and `systemctl start`
   # would be handed an empty argument list -- starting nothing and exiting 0.
   for h in "$SRV1" "$SRV2"; do
@@ -409,18 +429,18 @@ start_nodes(){
   while [ $waited -lt 300 ]; do
     local up=0
     for h in "$SRV1" "$SRV2"; do up=$(( up + $(nodes_on "$h" | wc -l | tr -d ' ') )); done
-    echo "  running nodes: $up/4  (${waited}s)"
-    [ "$up" = "4" ] && break
+    echo "  running nodes: $up/$NODES_TOTAL  (${waited}s)"
+    [ "$up" = "$NODES_TOTAL" ] && break
     sleep 15; waited=$(( waited + 15 ))
   done
   sleep 30
   # ⚠️ RE-CHECK AFTER THE SETTLE. systemd reports a unit active the instant the process forks, so
-  # the loop above has reported 4/4 for four nodes that then died 2 s later.
+  # the loop above has reported all nodes up for nodes that then died 2 s later.
   local up=0
   for h in "$SRV1" "$SRV2"; do up=$(( up + $(nodes_on "$h" | wc -l | tr -d ' ') )); done
-  echo "  running nodes after settle: $up/4"
-  if [ "$up" != "4" ]; then
-    echo "  FAIL: $up/4 alive after the settle -- they started and died. Recent errors:"
+  echo "  running nodes after settle: $up/$NODES_TOTAL"
+  if [ "$up" != "$NODES_TOTAL" ]; then
+    echo "  FAIL: $up/$NODES_TOTAL alive after the settle -- they started and died. Recent errors:"
     for h in "$SRV1" "$SRV2"; do
       sshx "$h" "journalctl -u 'gridgain-$INSTANCE-*' --since '-3 min' --no-pager 2>/dev/null | grep -i 'Caused by\|Permission denied\|Unrecognized\|Error occurred during initialization' | tail -4 | sed 's#^#    '$h': #'"
     done
@@ -774,8 +794,8 @@ verify_cmdline(){
   for h in "$SRV1" "$SRV2"; do n_up=$(( n_up + $(nodes_on "$h" | wc -l | tr -d ' ') )); done
   # ⚠️ An empty loop is not a pass. With no nodes running every check below would print nothing,
   # rc would stay 0 and the campaign would benchmark a cluster that does not exist.
-  if [ "$n_up" != "4" ]; then
-    echo "  FAIL: $n_up/4 nodes running -- nothing to verify."; restore; exit 1
+  if [ "$n_up" != "$NODES_TOTAL" ]; then
+    echo "  FAIL: $n_up/$NODES_TOTAL nodes running -- nothing to verify."; restore; exit 1
   fi
   for h in "$SRV1" "$SRV2"; do
     for u in $(nodes_on "$h"); do
@@ -1358,7 +1378,7 @@ arm(){
   gclog_set "$vm"
   gclog_reset
   if ! start_nodes; then
-    echo; echo "ABORT: arm $name never reached 4 live nodes. Restoring."; restore; exit 1
+    echo; echo "ABORT: arm $name never reached $NODES_TOTAL live nodes. Restoring."; restore; exit 1
   fi
   verify_cmdline "$flags"
   if [ "$STAGE_ONLY" = 1 ]; then

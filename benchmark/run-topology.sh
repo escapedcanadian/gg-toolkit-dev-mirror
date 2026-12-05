@@ -1,0 +1,507 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------------------------
+# PHASE 3 -- NODES x CORES, RE-MEASURED ON THE SETTLED JVM.
+#
+#   ./run-topology.sh plan              print the arms and the lab time, change nothing
+#   ./run-topology.sh probe             run every read-only guard against the LIVE cluster and
+#                                       report pass/fail, changing nothing. Run this first: it is
+#                                       the only way to find out that a guard false-PASSES before
+#                                       it is the thing standing between you and a wasted day.
+#   ./run-topology.sh run               every arm, in order, unattended (~8 h)
+#   ./run-topology.sh run T2x4 T4x2     only these arms, in the order given
+#
+# WHY THIS EXISTS. Every topology number in the report was measured with the cluster templates'
+# shipped `host_jvm_opts`:
+#
+#     -Xms2g -Xmx2g -XX:MaxDirectMemorySize=1g -Xgcthreads1 -DIGNITE_WAL_MMAP=false
+#
+# That is all three settled-JVM findings absent at once -- one collector thread, a 2 GiB heap
+# instead of 8, and the memory-mapped WAL off -- and the JVM campaign then moved p99.9 from ~23 ms
+# to ~1.2 ms. The throughput claims survive that (the settled JVM is worth +1.9% throughput, which
+# does not overturn "2 cores per node is worth 1.54x"). EVERY TAIL CLAIM IS VOID, and the headline
+# casualty is "at constant CPU, fewer fatter JVMs give better p99, more thinner ones better p99.9"
+# -- plausibly an -Xgcthreads1 artefact that INVERTS once the collector has eight threads.
+# See PHASE3-PLAN.md for the full scoping. ⚠️ Confirmed live, not inferred: `jvmswitch.sh status`
+# on 2026-12-05 shows the deployed cluster on Semeru with exactly those three flags.
+#
+# ⚠️ THIS SCRIPT DEPLOYS. That is the whole reason it exists rather than another ARMS_FILE.
+# gcvm25.sh discovers nodes with `ls -d $CONF/node-*` and never deploys, so it cannot change the
+# node count. Here the cluster is torn down and rebuilt between arms, which means:
+#
+#   - every runtime edit is WIPED by the redeploy -- WAL path, mmap, JVM flags, GC logging. They
+#     are re-applied per arm by `gcvm25.sh stage`, which is what that mode is for, and
+#     verify_cmdline inside it refuses to leave an arm staged on the wrong flags.
+#   - a fresh deploy comes up on SEMERU with -Xgcthreads1, so an arm whose staging silently failed
+#     would look exactly like a topology result. The stage is not optional and its exit code is
+#     checked.
+#   - the return snapshot is per arm. gg8102-baseline holds power-demo's FOUR node.env files and
+#     is not a return path for a two-node cluster, so each arm saves its own first.
+#
+# ⚠️ THE pmem WAL CAPS THE CAMPAIGN AT 2 NODES PER MACHINE. /mnt/pmem is 1,875 MiB usable and the
+# default WAL is 10 x 64 MiB = 641 MiB a node. Two nodes fit (1,282 MiB); four do not (2,564 MiB).
+# Decided 2026-12-05 to keep the exact shipping base rather than deploy walSegments=4 to make a
+# packed arm fit -- that would add an unmeasured variable needing its own control. The cost, stated
+# plainly: the "more thinner JVMs" end of the p99.9 claim is out of reach. This tests the claim's
+# DIRECTION across a 2x change in JVM count, not its full range.
+#
+# ⚠️ WHAT MUST BE HELD, OR THE CAMPAIGN MEASURES NOTHING. All four are in the arm table or the
+# config, none is left to chance:
+#   total heap      -- 2-node arms -Xmx16g, 4-node arms -Xmx8g. Leaving 8g on both would give the
+#                      4-node arms twice the heap at "constant CPU".
+#   total region    -- 2-node arms get a 12 GiB region against the 4-node arms' 6 GiB each. Equal
+#                      per-node regions would halve the 2-node arms' total and they would page-
+#                      replace for a reason that has nothing to do with JVM count.
+#   striped pool    -- tracks PHYSICAL cores per node (4/2/8/4). 8 beats 16 beats 64 by 8x, so a
+#                      copied `striped: 2` on the 8-core arm would halve it and read as topology.
+#   ops in flight   -- the ladder runs four rungs on every arm so the two CPU budgets can be
+#                      compared at MATCHED ops per core, never at a single absolute load.
+#
+# ⚠️ READ EVERYTHING AGAINST THE BRACKET. T4x2 opens and T4x2B closes, both the shipping
+# arrangement, both fully redeployed. The gap between them is this campaign's noise floor -- it
+# prices the deploy, not just the clock -- and anything inside it is a tie.
+# ---------------------------------------------------------------------------------------------
+set -uo pipefail
+
+MODE=${1:-}
+case "$MODE" in
+  plan|run|probe) shift ;;
+  *) echo "usage: run-topology.sh [plan|probe|run] [arm ...]"
+     echo "ABORT: unknown mode '${MODE:-}' -- nothing has been touched."
+     exit 1 ;;
+esac
+ONLY="$*"
+
+B="$(cd "$(dirname "$0")" && pwd)"
+P="$(dirname "$B")"
+CFG="src/main/resources/demo-config-lpar-pilot.yaml"
+OUTROOT="$B/topo-out"
+LOGDIR="$OUTROOT/logs"
+
+SRV1=129.40.56.124
+SRV2=129.40.56.120
+CLIENT=129.40.56.115
+MONITOR=129.40.56.113
+INFRA_SRV=power-two
+INFRA_GEN=power-gen
+GEN=pilot-load-big
+LAB_OUTPUT="build/gridgain/out-lpar"
+SSHOPT="-i $HOME/.ssh/gridgain-demo -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+
+# The settled JVM, minus the heap, which is per arm. Phase 1 settled the collector and thread
+# count; Phase 2 settled the checkpoint interval at GridGain's default, so no property is set here.
+# ⚠️ -Xmn is DELIBERATELY ABSENT. It was the single biggest OpenJ9 lever and under Parallel it
+# trades p99.9 against time-to-full-GC; the settled recommendation does not carry it.
+PARFLAGS="-XX:+UseParallelGC -XX:ParallelGCThreads=8"
+
+# Ops in flight = 6 generator processes x the rung's `concurrency`. The knee is 3 operations in
+# flight per PHYSICAL core, so these four rungs straddle it on both budgets and give three
+# matched-ops-per-core pairs between them:
+#       rung   in flight    8-core arms      16-core arms
+#          2          12    1.5 ops/core     0.75 ops/core
+#          4          24    3.0  <- knee     1.5
+#          8          48    6.0              3.0  <- knee
+#         16          96   12.0              6.0
+RUNGS="2 4 8 16"
+
+# ⚠️ 900 s, not sweep-lpar.sh's 300. Checkpoints fire every 180 s, so a 300 s run holds 1.67 of
+# them and scores an arm partly on whether it happened to catch a burst. That artefact has already
+# fooled this lab once, when 3-minute runs held exactly one checkpoint and p99 turned out to be a
+# property of the run length. 900 s holds five whole checkpoints on every arm.
+RUN_SECS=900
+RUN_WIN=12m
+RUNS_PER_RUNG=1          # the T4x2/T4x2B bracket is the noise floor, not repeats within an arm
+WARM_SECS=300
+WARM_WIN=3m
+
+# name | config entry | instance | nodes/host | total nodes | phys cores/node | heap
+ARMS="
+T2x4  |t2x4      |t2x4      |1|2|4|-Xms16g -Xmx16g
+T4x2  |power-demo|power-demo|2|4|2|-Xms8g -Xmx8g
+T2x8  |t2x8      |t2x8      |1|2|8|-Xms16g -Xmx16g
+T4x4  |t4x4      |t4x4      |2|4|4|-Xms8g -Xmx8g
+T4x2B |power-demo|power-demo|2|4|2|-Xms8g -Xmx8g
+"
+ALL_ENTRIES="t2x4 t2x8 t4x4 power-demo"
+
+say(){ echo; echo "######## $* ########"; date -u +'%Y-%m-%dT%H:%M:%SZ'; }
+die(){ echo; echo "ABORT: $*" >&2; exit 1; }
+sshx(){ local h=$1; shift; ssh $SSHOPT root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
+
+field(){ echo "$1" | awk -F'|' -v n="$2" '{gsub(/^ +| +$/,"",$n); print $n}'; }
+
+want_arm(){ [ -z "$ONLY" ] && return 0; case " $ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+# --------------------------------------------------------------------------- guards
+# ⚠️ Reachability FIRST and POSITIVELY. ssh merges stderr into stdout, so an unreachable host
+# returns SSH error text -- which matches no expected pattern and takes the reassuring "nothing is
+# running" branch of every check below. A probe that fails must never read as an answer.
+require_hosts(){
+  local h r bad=0
+  for h in "$@"; do
+    r=$(sshx "$h" "echo __LAB_OK__")
+    case "$r" in *__LAB_OK__*) ;; *) echo "  UNREACHABLE: $h -- ${r:-<no output>}"; bad=1 ;; esac
+  done
+  [ $bad -eq 0 ] || die "lab unreachable -- on this lab that is usually the VPN, which drops on a 24 h clock"
+}
+
+# No GridGain and no generator anywhere. A leaked generator once added 35k ops/s to an unrelated
+# measurement for 4.5 h, and a surviving node turns a deploy into a BindException.
+require_clean(){
+  local h n g bad=0
+  for h in "$SRV1" "$SRV2"; do
+    n=$(sshx "$h" 'ps -eo comm | awk "\$1==\"java\"" | wc -l' | tr -cd '0-9')
+    [ "${n:-x}" = "0" ] || { echo "  FAIL $h: $n java process(es) still running"; bad=1; }
+  done
+  for h in "$CLIENT"; do
+    g=$(sshx "$h" "systemctl list-units 'gridgain-datagen-*' --no-legend | wc -l" | tr -cd '0-9')
+    [ "${g:-x}" = "0" ] || { echo "  FAIL $h: $g generator unit(s) still running"; bad=1; }
+  done
+  [ $bad -eq 0 ] || die "the estate is not quiet -- a deploy here would fail and a measurement here would be poisoned"
+  echo "  estate quiet: no java on the servers, no generator units on $CLIENT"
+}
+
+# ⚠️ READ THE DEPLOYED LICENCE, NOT THE REPO'S. The config names a licence FILE; what the node
+# loads is the copy staged into $CONF, and a deploy that skipped on config drift exits 0 having
+# staged nothing. Demand is nodes x host_cpus_per_node (LOGICAL CPUs), so T2x8 and T4x4 each demand
+# 128 against a cap of 64. Under the capped licence the nodes run for a 120-MINUTE GRACE PERIOD and
+# then shut themselves down while the deployment record still reads ACTIVE -- which is to say, the
+# arm would produce a plausible ladder and then quietly stop being a cluster.
+assert_licence(){
+  local instance=$1 demand=$2 h lic caps exp
+  for h in "$SRV1" "$SRV2"; do
+    lic=/opt/gridgain-demo/$instance/conf/gridgain-license.xml
+    caps=$(sshx "$h" "grep -oE '<max-cpus>[0-9]+</max-cpus>' $lic 2>/dev/null | grep -oE '[0-9]+' | sort -un | tr '\n' ' '")
+    exp=$(sshx  "$h" "grep -oE '<expire-date>[^<]*</expire-date>' $lic 2>/dev/null | head -1 | sed 's/<[^>]*>//g'")
+    case "$caps" in
+      "") die "$h: no max-cpus in $lic -- refusing to run an arm whose licence ceiling is unknown" ;;
+      "0 ") echo "  ok   $h: unlimited licence (max-cpus 0), expires $exp; this arm demands $demand CPUs" ;;
+      *) for c in $caps; do
+           [ "$c" = "0" ] && continue
+           [ "$demand" -le "$c" ] || die "$h: licence caps CPUs at $c but this arm demands $demand.
+       The nodes WILL start, run for a 120-minute grace period and then shut down, with the
+       deployment record still reading ACTIVE. Install the unlimited licence before running this."
+         done
+         echo "  ok   $h: licence cap '$caps' covers this arm's $demand CPUs, expires $exp" ;;
+    esac
+    # Expiry is a date in MM/DD/YYYY. Compared as a date, not as text.
+    python3 - "$exp" <<'EOPY' || die "$h: the licence at $lic has expired or its date is unreadable"
+import sys, datetime
+try: d = datetime.datetime.strptime(sys.argv[1].strip(), "%m/%d/%Y").date()
+except Exception: sys.exit(1)
+left = (d - datetime.date.today()).days
+print("       licence expires in %d day(s)" % left)
+sys.exit(0 if left > 0 else 1)
+EOPY
+  done
+}
+
+# --------------------------------------------------------------------------- per-arm steps
+# Exactly one cluster entry enabled, and the generator pointed at it. ⚠️ Both halves matter: the
+# toolkit SKIPS disabled elements including for teardown, so an entry left enabled while another
+# deploys is a cluster nobody tears down, and a generator still targeting the previous arm would
+# load a cluster that no longer exists (or, worse, one that does).
+select_arm(){
+  local entry=$1 e args=""
+  for e in $ALL_ENTRIES; do
+    if [ "$e" = "$entry" ]; then args="$args on:$e"; else args="$args off:$e"; fi
+  done
+  ( cd "$P" && python3 "$B/set-element.py" "$CFG" $args ) || die "could not set the cluster entries"
+  # ⚠️ SCOPED TO THE GENERATOR'S OWN BLOCK. The config holds SEVEN target_cluster lines -- every
+  # generator and proxy element has one -- so a file-wide substitution would repoint all of them
+  # at this arm, including elements belonging to clusters that are not even deployed. Found by
+  # running this against the real config, where the unscoped version refused rather than rewrote.
+  ( cd "$P" && python3 - "$CFG" "$entry" "$GEN" <<'EOPY'
+import io, re, sys
+path, entry, gen = sys.argv[1], sys.argv[2], sys.argv[3]
+s = io.open(path, encoding="utf-8").read()
+m = re.search(r'^  ' + re.escape(gen) + r':\n(?:(?:    |\t| *#).*\n|\n)*', s, re.M)
+if not m:
+    sys.exit("no generator element named '%s' in the config" % gen)
+block = m.group(0)
+new_block, n = re.subn(r'^(\s+target_cluster:\s*)"?[A-Za-z0-9_-]+"?[ \t]*$',
+                       lambda mm: '%s"%s"' % (mm.group(1), entry), block, flags=re.M)
+if n != 1:
+    sys.exit("expected exactly one target_cluster inside '%s', found %d -- refusing to guess" % (gen, n))
+io.open(path, "w", encoding="utf-8").write(s[:m.start()] + new_block + s[m.end():])
+print("  %s target_cluster -> %s" % (gen, entry))
+EOPY
+  ) || die "could not retarget the generator"
+}
+
+deploy_arm(){
+  local entry=$1
+  ( cd "$P" && ./gradlew -q validateDemoConfiguration -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 \
+      | grep -E "✅ All|🙈|❌" | tail -3 ) || die "the config does not validate"
+  ( cd "$P" && ./gradlew deployInfrastructure -PinfraName=$INFRA_SRV -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Infrastructure|❌" | tail -2 )
+  ( cd "$P" && ./gradlew deployInfrastructure -PinfraName=$INFRA_GEN -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Infrastructure|❌" | tail -1 )
+  # ⚠️ Not in the template, and it has to go back after every infrastructure deploy: node_exporter's
+  # fibrechannel collector SEGFAULTS on these LPARs. It presents as "up=0 ... EOF" in Prometheus
+  # while systemctl reports the unit active, so the metrics simply stop without anything failing.
+  local h
+  for h in "$SRV1" "$SRV2"; do
+    sshx "$h" 'U=$(systemctl list-units --no-legend "gg-node-exporter-*" | awk "{print \$1}" | head -1 | sed "s/\.service//")
+       [ -n "$U" ] && { mkdir -p /etc/systemd/system/$U.service.d
+       printf "[Service]\nExecStart=\nExecStart=/opt/gridgain-demo/metrics/current/node_exporter --web.listen-address=0.0.0.0:9100 --no-collector.fibrechannel\n" > /etc/systemd/system/$U.service.d/zz-no-fibrechannel.conf
+       systemctl daemon-reload; systemctl reset-failed $U; systemctl restart $U; }' >/dev/null
+  done
+  ( cd "$P" && ./gradlew deployCluster -PclusterName=$entry -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Cluster|⚠️|❌" | tail -4 )
+  ( cd "$P" && ./gradlew deployDataGenerator -PgeneratorName=$GEN -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Data generator|❌" | tail -2 )
+}
+
+teardown_arm(){
+  local entry=$1
+  ( cd "$P" && ./gradlew teardownDataGenerator -PdataGeneratorName=$GEN -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -1 )
+  ( cd "$P" && ./gradlew teardownCluster       -PclusterName=$entry    -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -1 )
+}
+
+# ⚠️ VERIFY THE NODE COUNT AGAINST THE ARM, not against a constant. A deploy that quietly brought
+# up the previous arm's node count is the single failure this campaign cannot survive, because the
+# ladder would run, the numbers would be plausible, and they would be the other arm's.
+verify_topology(){
+  local instance=$1 per_host=$2 total=$3 h c sum=0
+  for h in "$SRV1" "$SRV2"; do
+    c=$(sshx "$h" "systemctl list-units 'gridgain-$instance-*' --no-legend | wc -l" | tr -cd '0-9')
+    echo "  $h: ${c:-0} node unit(s), expected $per_host"
+    [ "${c:-0}" = "$per_host" ] || die "$h runs ${c:-0} nodes, this arm is $per_host per machine"
+    sum=$(( sum + ${c:-0} ))
+  done
+  [ "$sum" = "$total" ] || die "$sum nodes total, expected $total"
+}
+
+# The settled JVM is proved twice, and both are needed. verify_cmdline (inside `gcvm25.sh stage`)
+# reads the flags off the running JVM's own command line; this reads the COLLECTOR ACTUALLY IN USE
+# out of the GC log. HotSpot refuses to start on OpenJ9's flags, so stage 1 is loud; but a node
+# that fell back to the shipped Semeru config must not be scored.
+#
+# ⚠️ THE BANNER ALONE IS NOT EVIDENCE, AND THIS IS NOT HYPOTHETICAL. The first version of this
+# check grepped "Using Parallel" out of $LOGROOT/node-N/gc.log and certified all four nodes of the
+# live cluster as Parallel -- while `jvmswitch.sh status` showed those same four JVMs running
+# Semeru with -Xgcthreads1. The log was a LEFTOVER written by the previous campaign's HotSpot
+# nodes; restore() puts node.env back and does not delete it, and a Semeru JVM writes no gc.log at
+# all, so the stale file simply survives and answers for its successor. Caught by running the
+# probe against a lab the check was predicted to fail on, 2026-12-05.
+#
+# So the banner is only believed when the log BELONGS TO THE RUNNING JVM: its first line must be
+# stamped at or after the unit's own start. A log written before this node started is another
+# JVM's, whatever it says.
+verify_collector(){
+  local instance=$1 total=$2 h n ok=0 out
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(sshx "$h" "ls -d /opt/gridgain-demo/$instance/conf/node-* 2>/dev/null | sed 's#.*/node-##'"); do
+      out=$(sshx "$h" "
+        log=/var/log/gridgain-demo/$instance/node-$n/gc.log
+        [ -r \$log ] || { echo 'NOLOG'; exit 0; }
+        started=\$(date -d \"\$(systemctl show gridgain-$instance-$n -p ActiveEnterTimestamp --value)\" +%s 2>/dev/null)
+        first=\$(head -1 \$log | grep -oE '^\[[0-9T:.-]+[+-][0-9]{4}\]' | tr -d '[]')
+        fsec=\$(date -d \"\$first\" +%s 2>/dev/null)
+        banner=\$(grep -m1 -oE 'Using [A-Za-z0-9 ]+' \$log)
+        echo \"\${started:-0}|\${fsec:-0}|\$banner\"")
+      case "$out" in
+        NOLOG*)
+          echo "  FAIL $h node-$n: no GC log -- the node is not logging GC, so it is not the staged JVM" ;;
+        *)
+          local started=${out%%|*} rest=${out#*|} fsec banner
+          fsec=${rest%%|*}; banner=${rest#*|}
+          if [ "${started:-0}" = "0" ] || [ "${fsec:-0}" = "0" ]; then
+            echo "  FAIL $h node-$n: could not read the unit start ('$started') or the log's first stamp ('$fsec')"
+          elif [ "$fsec" -lt $(( started - 10 )) ]; then
+            echo "  FAIL $h node-$n: gc.log starts $(( started - fsec ))s BEFORE this node did -- it is a"
+            echo "       leftover from an earlier JVM and its banner ('$banner') is not evidence about this one"
+          else
+            case "$banner" in
+              "Using Parallel"*) echo "  ok   $h node-$n: $banner, logged $(( fsec - started ))s after the unit started"; ok=$(( ok + 1 )) ;;
+              *) echo "  FAIL $h node-$n: collector banner is '${banner:-<none>}'" ;;
+            esac
+          fi ;;
+      esac
+    done
+  done
+  [ "$ok" = "$total" ] || die "$ok/$total nodes are provably on Parallel -- this arm would be measuring the shipped VM under a topology name"
+}
+
+harvest(){
+  local name=$1 instance=$2 h n d="$OUTROOT/$name"
+  mkdir -p "$d"
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(sshx "$h" "ls -d /opt/gridgain-demo/$instance/conf/node-* 2>/dev/null | sed 's#.*/node-##'"); do
+      ssh $SSHOPT root@"$h" "cat /var/log/gridgain-demo/$instance/node-$n/gc.log" 2>/dev/null > "$d/gc-node-$n.log"
+      echo "  $d/gc-node-$n.log  $(wc -l < "$d/gc-node-$n.log" | tr -d ' ') lines"
+    done
+  done
+}
+
+# --------------------------------------------------------------------------- one arm
+run_arm(){
+  local row=$1
+  local name entry instance per_host total cores heap
+  name=$(field "$row" 1); entry=$(field "$row" 2);  instance=$(field "$row" 3)
+  per_host=$(field "$row" 4); total=$(field "$row" 5); cores=$(field "$row" 6); heap=$(field "$row" 7)
+  want_arm "$name" || { echo; echo "---- skipping arm $name (not in '$ONLY')"; return 0; }
+
+  local flags="$heap $PARFLAGS"
+  local envf="$B/lab.env.topo-$name" armsf="$B/arms-topo-$name.sh" snap="topo-$name"
+  local demand=$(( total * cores * 8 ))      # host_cpus_per_node is LOGICAL: physical x SMT 8
+
+  say "ARM $name -- $total nodes x $cores physical cores, $per_host per machine ($instance)"
+  echo "  heap    : $heap   (total heap held constant across arms)"
+  echo "  licence : demands $demand logical CPUs"
+
+  require_hosts "$SRV1" "$SRV2" "$CLIENT"
+  require_clean
+
+  say "ARM $name -- config"
+  select_arm "$entry"
+
+  say "ARM $name -- deploy"
+  deploy_arm "$entry"
+  verify_topology "$instance" "$per_host" "$total"
+  assert_licence "$instance" "$demand"
+
+  # ⚠️ Per arm, because a snapshot is node.env BYTES for a specific set of node directories. Taken
+  # here, from the clean deploy, before anything is tuned -- which is what makes it a return path
+  # rather than a copy of a half-configured lab. jvmswitch refuses to overwrite one, so a re-run of
+  # an arm must remove its snapshot deliberately.
+  say "ARM $name -- return snapshot '$snap'"
+  for h in "$SRV1" "$SRV2"; do
+    sshx "$h" "rm -rf /opt/gridgain-demo/jvm-snapshots/$snap" >/dev/null
+  done
+  rm -rf "$B/jvm-snapshots/$snap"
+  INSTANCE="$instance" NODES_TOTAL="$total" LAB_ENV="$envf" \
+    bash "$B/jvmswitch.sh" save "$snap" || die "no return snapshot for $name -- refusing to tune the nodes"
+
+  say "ARM $name -- stage the settled JVM"
+  cat > "$armsf" <<EOF
+# Generated by run-topology.sh for arm $name. One arm: the settled JVM at this arm's heap.
+# Regenerated on every run, so edit run-topology.sh, not this file.
+CAMPAIGN_TITLE="PHASE 3 TOPOLOGY: $name -- $total nodes x $cores cores, $per_host per machine"
+OUT="$OUTROOT/$name"
+LABEL_PREFIX=TOPO
+campaign_arms(){
+arm  $name  hs  "$flags"  "Using Parallel"  ""  ""  "the settled JVM on this arm's topology"
+}
+EOF
+  INSTANCE="$instance" NODES_PER_HOST="$per_host" SNAP="$snap" ENVF="$envf" ARMS_FILE="$armsf" \
+    bash "$B/gcvm25.sh" stage "$name" || die "arm $name could not be staged on the settled JVM"
+
+  say "ARM $name -- warm-up (DISCARDED)"
+  # ⚠️ Discarded on purpose. A freshly deployed cluster runs its first point systematically fast --
+  # 32.9k against a 30-31.5k steady state over eight identical runs -- so a ladder that starts on a
+  # fresh deploy reads as degradation that is really the first point being special. Burn it first.
+  ( cd "$B" && bash bench.sh "$envf" "TOPO-$name-WARMUP-DISCARDED" \
+      "$B/ops-bounded/c$(echo "$RUNGS" | awk '{print $1}').yaml" 1 "$WARM_SECS" "$WARM_WIN" ) \
+      || echo "  (warm-up run reported a failure; it is discarded either way)"
+
+  say "ARM $name -- verify the collector actually in use"
+  verify_collector "$instance" "$total"
+
+  local first; first=$(echo "$RUNGS" | awk '{print $1}')
+  for r in $RUNGS; do
+    say "ARM $name -- rung c$r ($(( r * 6 )) operations in flight, $(python3 -c "print('%.2f' % ($r*6/($total*$cores)))") per physical core)"
+    ( cd "$B" && bash bench.sh "$envf" "TOPO-$name-c$r" "$B/ops-bounded/c$r.yaml" "$RUNS_PER_RUNG" "$RUN_SECS" "$RUN_WIN" )
+  done
+  say "ARM $name -- repeat of rung c$first, to price the drift WITHIN this arm"
+  ( cd "$B" && bash bench.sh "$envf" "TOPO-$name-c$first-REPEAT" "$B/ops-bounded/c$first.yaml" "$RUNS_PER_RUNG" "$RUN_SECS" "$RUN_WIN" )
+
+  say "ARM $name -- harvest and tear down"
+  harvest "$name" "$instance"
+  teardown_arm "$entry"
+  require_clean
+}
+
+# --------------------------------------------------------------------------- lab.env per arm
+# bench.sh reads LAB_CLUSTER and LAB_CONTROL from here. ⚠️ LAB_CLUSTER is the CONFIG ENTRY name and
+# LAB_CONTROL is a path under the INSTANCE name; they differ for every arm but T4x2. Worse, a
+# torn-down instance keeps its dist/ tree, so a stale LAB_CONTROL resolves to a real, runnable
+# control.sh belonging to a cluster that no longer exists -- it answers, and it answers wrongly.
+write_env(){
+  local name=$1 entry=$2 instance=$3
+  sed -e "s|^LAB_SERVERS=.*|LAB_SERVERS=\"$SRV1 $SRV2\"|" \
+      -e "s|^LAB_CLIENTS=.*|LAB_CLIENTS=\"$CLIENT\"|" \
+      -e "s|^LAB_ALL_HOSTS=.*|LAB_ALL_HOSTS=\"$SRV1 $SRV2 $CLIENT $MONITOR\"|" \
+      -e "s|^LAB_CLUSTER=.*|LAB_CLUSTER=\"$entry\"|" \
+      -e "s|^LAB_ELEMENTS=.*|LAB_ELEMENTS=\"$GEN\"|" \
+      -e "s|^LAB_CONTROL=.*|LAB_CONTROL=\"/opt/gridgain-demo/$instance/dist/current/bin/control.sh\"|" \
+      "$B/lab.env.lpar-arme" > "$B/lab.env.topo-$name"
+}
+
+# --------------------------------------------------------------------------- dispatch
+mkdir -p "$OUTROOT" "$LOGDIR"
+
+echo "######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM ($MODE) ########"
+printf "  %-6s %-11s %-10s %5s %6s %6s %6s  %s\n" ARM ENTRY INSTANCE NODES CORES/N TOTAL CPUs HEAP
+secs=0; n_arms=0
+echo "$ARMS" | while read -r row; do
+  [ -n "$row" ] || continue
+  printf "  %-6s %-11s %-10s %5s %6s %6s %6s  %s\n" \
+    "$(field "$row" 1)" "$(field "$row" 2)" "$(field "$row" 3)" \
+    "$(field "$row" 5)" "$(field "$row" 6)" \
+    "$(( $(field "$row" 5) * $(field "$row" 6) ))" \
+    "$(( $(field "$row" 5) * $(field "$row" 6) * 8 ))" "$(field "$row" 7)"
+done
+n_rungs=$(echo "$RUNGS" | wc -w | tr -d ' ')
+n_arms=$(echo "$ARMS" | grep -c '|')
+per_arm=$(( WARM_SECS + (n_rungs + 1) * RUNS_PER_RUNG * RUN_SECS ))
+echo
+inflight=""; for r in $RUNGS; do inflight="$inflight$(( r * 6 )) "; done
+echo "  rungs   : $RUNGS  (x6 generator processes = ${inflight}operations in flight)"
+echo "  per arm : ${per_arm}s of measurement (~$(( per_arm / 60 )) min) plus deploy, stage and teardown"
+echo "  total   : $n_arms arms, roughly $(( (per_arm + 1500) * n_arms / 3600 )) h unattended"
+echo "  output  : $OUTROOT"
+
+if [ "$MODE" = plan ]; then
+  echo
+  echo "  plan mode -- nothing was touched. Run it with:  ./run-topology.sh run"
+  exit 0
+fi
+
+# --------------------------------------------------------------------------- probe
+# Every read-only guard, against whatever is deployed RIGHT NOW, each in a subshell so a die()
+# ends that check and not the probe. Nothing is written, nothing is restarted.
+#
+# ⚠️ WHAT THIS IS FOR IS THE FALSE PASS, NOT THE FAILURE. A guard that cannot fail is the
+# expensive kind: on this lab an SSH error once landed in an `else` branch and a restore reported
+# success about two machines it could not reach. So the probe is read against EXPECTATIONS --
+# before Phase 3 deploys anything, the live cluster is power-demo on SEMERU with -Xgcthreads1, so
+# verify_collector MUST FAIL here. A probe where every line says ok is a probe that proved nothing.
+if [ "$MODE" = probe ]; then
+  PROBE_INSTANCE=${PROBE_INSTANCE:-power-demo}
+  PROBE_PER_HOST=${PROBE_PER_HOST:-2}
+  PROBE_TOTAL=${PROBE_TOTAL:-4}
+  PROBE_DEMAND=${PROBE_DEMAND:-64}
+  say "PROBE -- read-only guards against the live instance '$PROBE_INSTANCE'"
+  rc=0
+  for check in \
+    "require_hosts $SRV1 $SRV2 $CLIENT" \
+    "require_clean" \
+    "verify_topology $PROBE_INSTANCE $PROBE_PER_HOST $PROBE_TOTAL" \
+    "assert_licence $PROBE_INSTANCE $PROBE_DEMAND" \
+    "verify_collector $PROBE_INSTANCE $PROBE_TOTAL"
+  do
+    echo; echo "---- $check"
+    if ( eval "$check" ); then echo "     => PASS"; else echo "     => FAIL"; rc=1; fi
+  done
+  echo
+  echo "  probe done (overall rc=$rc). Nothing was changed."
+  echo "  ⚠️ Expected on an untouched lab BEFORE Phase 3 deploys: require_clean and"
+  echo "     verify_collector both FAIL -- the shipped cluster is up and it is on Semeru."
+  echo "     If those two PASS here, they are not checking what they claim to."
+  exit 0
+fi
+
+# ⚠️ Written into a file per arm rather than kept in a variable, because `read` in a pipeline runs
+# in a subshell: the loop below must NOT be `echo "$ARMS" | while read`, or every arm would run in
+# its own subshell and an `exit 1` from die() would kill the subshell and let the campaign carry on
+# to the next arm with the lab in whatever state the failure left it.
+printf '%s\n' "$ARMS" | grep '|' > "$LOGDIR/arms.txt"
+while read -r row; do
+  [ -n "$row" ] || continue
+  write_env "$(field "$row" 1)" "$(field "$row" 2)" "$(field "$row" 3)"
+  run_arm "$row"
+done < "$LOGDIR/arms.txt"
+
+say "ALL ARMS DONE -- artefacts in $OUTROOT"
+ls -R "$OUTROOT" | head -40
+echo
+echo "  ⚠️ The lab is left TORN DOWN, with no cluster and no generator. The JDK symlink on each"
+echo "     machine points at whatever the last arm used -- the per-arm snapshots are gone with"
+echo "     their clusters, so there is nothing to restore and nothing left running."

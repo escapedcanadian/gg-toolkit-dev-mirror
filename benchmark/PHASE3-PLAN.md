@@ -1,6 +1,6 @@
 # Phase 3 — topology on the settled JVM
 
-**Status:** scoped 2026-12-05, not yet built.
+**Status:** scoped and built 2026-12-05. `benchmark/run-topology.sh` drives it; not yet run.
 
 ## Why it exists
 
@@ -120,3 +120,48 @@ Per-arm sequence:
 5. `verify_effect` — collector actually in use
 6. ladder
 7. harvest GC logs, teardown
+
+## What was built, and what building it found
+
+`benchmark/run-topology.sh` is the driver. It owns only deploy, teardown, the config flip and the
+ladder; the settled JVM is applied by `gcvm25.sh stage`, which already does `jdk_use`, `jvm_set`,
+`mmap_set`, `wal_move`, `gclog_set` and — the part that matters — `verify_cmdline`. Three small
+parameterisations made that reuse possible rather than a third copy of the machinery:
+`ENVF`, `SNAP` and `NODES_PER_HOST`/`NODES_TOTAL` in `gcvm25.sh`, and `INSTANCE`/`NODES_TOTAL` in
+`jvmswitch.sh`. All default to today's values, so every existing invocation is unchanged.
+
+**Ladder:** rungs c2/c4/c8/c16 = 12/24/48/96 operations in flight (6 generator processes × the
+rung's `concurrency`), one 900 s run each plus a repeat of the first rung. The knee is 3 ops in
+flight per physical core, so the rungs straddle it on both CPU budgets and give three
+matched-ops-per-core pairs between an 8-core and a 16-core arm. ⚠️ 900 s, not `sweep-lpar.sh`'s
+300: checkpoints fire every 180 s, and the scored window is the trailing 12 m, which is exactly
+four whole checkpoints. About 80 min of load per arm, ~8 h for the campaign.
+
+**⚠️ Two defects found by testing the harness, both of which would have produced plausible numbers.**
+Neither was visible from reading the code, and the first was actively hidden by a green validation:
+
+1. **The three new cluster entries were inserted under `monitors:`, not `clusters:`.** The first
+   validation passed — because all three were `disabled: true` and the toolkit SKIPS disabled
+   elements. The error (`/monitors/t2x8 [required]: required property 'type' not found`) only
+   appears once an arm is ENABLED, which is to say the first time the campaign would have tried to
+   deploy one. Fixed by moving the 33 lines; every arm is now validated with itself enabled, which
+   is the only state the check means anything in.
+
+2. **`verify_collector` certified four Semeru nodes as running Parallel.** It grepped
+   `Using Parallel` out of `$LOGROOT/node-N/gc.log` and found it — in a LEFTOVER log written by the
+   previous campaign's HotSpot nodes hours earlier. `restore()` puts `node.env` back and does not
+   delete the log, and a Semeru JVM writes no `gc.log` at all, so the stale file survives and
+   answers for its successor. This is the exact shape of
+   `a-failed-probe-reads-as-a-reassuring-answer`. The banner is now believed only when the log
+   BELONGS to the running JVM: its first line must be stamped at or after the unit's own
+   `ActiveEnterTimestamp`. After the fix it correctly reports the logs as 265–751 s older than the
+   nodes that supposedly wrote them.
+
+Hence `./run-topology.sh probe`: it runs every read-only guard against whatever is deployed now and
+reports pass/fail, changing nothing. **It is for finding the false PASS, not the failure.** On an
+untouched lab `require_clean` and `verify_collector` must both FAIL — the shipped cluster is up and
+it is on Semeru. A probe where every line reads ok is a probe that proved nothing.
+
+**Also closed:** the three new templates carried `host_user_libs: ""` while `power-gg8` — the
+bracket arm — carries the YCSB binding jar. An uncontrolled difference between bracket and
+treatment, so all three now name the same jar, which is present on both machines.

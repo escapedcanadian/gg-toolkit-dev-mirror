@@ -31,7 +31,14 @@ ENVF="${LAB_ENV:-$BENCH/lab.env.lpar-arme}"
 # shellcheck disable=SC1090
 . "$ENVF"
 
-CONF=/opt/gridgain-demo/power-demo/conf
+# ⚠️ THE DEPLOYED CLUSTER'S host_instance_name, not lab.env's LAB_CLUSTER -- those are the config
+# ENTRY name and they differ (the live cluster is entry `power-demo` on template `power-gg8`).
+# It defaults to power-demo, so every existing invocation is unchanged; a campaign that deploys
+# its own cluster overrides it, together with NODES_TOTAL, and takes its own snapshot.
+INSTANCE=${INSTANCE:-power-demo}
+NODES_TOTAL=${NODES_TOTAL:-4}
+
+CONF=/opt/gridgain-demo/$INSTANCE/conf
 JDKROOT=/opt/gridgain-demo/jdk
 SNAPROOT=/opt/gridgain-demo/jvm-snapshots
 LOCALSNAP="$BENCH/jvm-snapshots"
@@ -49,7 +56,7 @@ nodes_of(){ sshx "$1" "ls -d $CONF/node-* 2>/dev/null | sed 's#.*/node-##'"; }
 nodes_running(){
   local n=0 h
   for h in "$SRV1" "$SRV2"; do
-    n=$(( n + $(sshx "$h" "systemctl list-units 'gridgain-power-demo-*' --no-legend | wc -l" | tr -d ' ') ))
+    n=$(( n + $(sshx "$h" "systemctl list-units 'gridgain-$INSTANCE-*' --no-legend | wc -l" | tr -d ' ') ))
   done
   echo "$n"
 }
@@ -58,7 +65,7 @@ stop_nodes(){
   hdr "STOP ALL NODES"
   local h
   for h in "$SRV1" "$SRV2"; do
-    sshx "$h" "systemctl stop \$(systemctl list-units 'gridgain-power-demo-*' --no-legend | awk '{print \$1}' | tr '\n' ' ') 2>/dev/null; true" >/dev/null
+    sshx "$h" "systemctl stop \$(systemctl list-units 'gridgain-$INSTANCE-*' --no-legend | awk '{print \$1}' | tr '\n' ' ') 2>/dev/null; true" >/dev/null
   done
   sleep 3
   local up; up=$(nodes_running)
@@ -71,12 +78,12 @@ start_nodes(){
   local h
   # list-unit-FILES, not list-units: the nodes are stopped, so list-units returns nothing.
   for h in "$SRV1" "$SRV2"; do
-    sshx "$h" "systemctl start \$(systemctl list-unit-files 'gridgain-power-demo-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')" >/dev/null
+    sshx "$h" "systemctl start \$(systemctl list-unit-files 'gridgain-$INSTANCE-*' --no-legend | awk '{print \$1}' | tr '\n' ' ')" >/dev/null
   done
   sleep 20
   local up; up=$(nodes_running)
   echo "  running nodes after settle: $up"
-  [ "$up" = "4" ] || die "expected 4 node units running, got $up -- check 'journalctl -u gridgain-power-demo-*'"
+  [ "$up" = "$NODES_TOTAL" ] || die "expected $NODES_TOTAL node units running, got $up -- check 'journalctl -u gridgain-$INSTANCE-*'"
 }
 
 cmd_save(){
