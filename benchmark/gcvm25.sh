@@ -241,7 +241,21 @@ check_gg_version(){
     # gridgain-core-8.10.2.jar swallows the dot before "jar" and yields "8.10.2." -- which then
     # fails to equal "8.10.2" and reports a mismatch against a correct install.
     jar=$(sshx "$h" "ls $dist/current/libs/ 2>/dev/null | grep -E '^gridgain-core-.*\\.jar$' | head -1 | sed 's/^gridgain-core-//; s/\\.jar$//'")
-    ver=$(sshx "$h" "grep -hoE '>>> ver\\. [0-9][^ #]*' \$(ls -t $LOGROOT/node-*/ignite-*.log 2>/dev/null | head -1) 2>/dev/null | head -1 | awk '{print \$3}'")
+    # ⚠️ THE WHOLE ROTATION FAMILY OF THE CURRENT NODE START, not just its newest file.
+    # The log rotates at 10 MB into ignite-<id>.0.log (current), .1, .2, .3 (oldest), and the
+    # startup banner is written ONCE, so it lives in the OLDEST member. Any run long enough to
+    # write 40 MB of log pushes the banner out of the current file -- the 13 h soak did exactly
+    # that -- and reading only the newest file then reports the version as 'unknown' for a cluster
+    # that is running precisely what was asked of it. That is a false negative on a gate whose
+    # entire job is to refuse to measure the wrong version, and it blocks the campaign hardest
+    # right after the long run that earned the right to start one.
+    # Scoping to the current <id> keeps the original fix intact: logs of OTHER node starts, which
+    # a lexicographic sort once picked a months-old version out of, are still not read.
+    ver=$(sshx "$h" "
+      newest=\$(ls -t $LOGROOT/node-*/ignite-*.log 2>/dev/null | head -1)
+      [ -n \"\$newest\" ] || exit 0
+      fam=\$(echo \"\$newest\" | sed -E 's/\\.[0-9]+\\.log\$//')
+      grep -hoE '>>> ver\\. [0-9][^ #]*' \"\$fam\".*.log 2>/dev/null | head -1 | awk '{print \$3}'")
     if [ "$ver" = "$GG_WANT" ] && [ "$jar" = "$GG_WANT" ]; then
       echo "  ok   $h: running GridGain $GG_WANT (jar and banner agree)"
     elif [ "$jar" = "$GG_WANT" ]; then
@@ -990,6 +1004,14 @@ if [ "${1:-}" = restore ]; then
 fi
 
 hdr "${CAMPAIGN_TITLE:-DOES GENERATIONAL ZGC ON JAVA 25 BEAT WHAT WE HAVE?}"
+# ⚠️ THE PREAMBLE BELONGS TO THE BUILT-IN CAMPAIGN AND ONLY TO IT. CAMPAIGN_TITLE was made
+# overridable so a campaign would not file its results under another one's banner, but the forty
+# lines under the banner stayed hardcoded -- so a checkpoint campaign printed its own title and
+# then forty lines about generational ZGC, PAR25 and five falsifiable ZGC predictions, into the log
+# a reader will later use to work out what was run. A half-overridden banner is worse than one that
+# was never overridden, because the title now vouches for the prose. An arms file states its own
+# reasoning in its own header.
+if [ -z "${ARMS_FILE:-}" ]; then
 cat <<'EOF'
 
   THE STACK MOVED. This campaign runs on GridGain 8.10.2, not the 8.9.33 everything before it was
@@ -1037,6 +1059,7 @@ cat <<'EOF'
   BRACKETED OJ9 ... OJ92, because the far tail on this lab drifts with campaign time. Arms are
   compared to the bracket, never to a number from another day.
 EOF
+fi
 [ "${1:-}" = "upgrade" ] && SKIP_STACK_CHECKS=1
 gate
 state "before"
