@@ -131,6 +131,26 @@ if [ -n "${ARMS_FILE:-}" ]; then
 fi
 mkdir -p "$OUT"
 
+# ⚠️ SET AFTER THE ARMS FILE IS SOURCED, so a campaign can override them and the defaults still
+# apply to every campaign that does not care.
+#
+# LABEL_PREFIX exists for the same reason CAMPAIGN_TITLE does. The label is what bench.sh writes
+# into the run log and the capture filenames, so a hardcoded "GCVM25-" would file a checkpoint
+# campaign's runs under the name of the generational-ZGC one -- the mislabelling this script's own
+# ARMS_FILE comment calls the thing that costs a day three weeks later.
+#
+# ⚠️ RUN_SECS IS NOT A STYLE KNOB WHEN THE ARM CHANGES A PERIODIC EVENT. A 900 s run holds five
+# 180 s checkpoints but only two and a half 360 s ones, so a long-interval arm would be scored on a
+# run that happens to contain a fractional checkpoint -- and we have been bitten by exactly this
+# before, when 3-minute runs held exactly one checkpoint and p99 turned out to be a run-length
+# artefact rather than a property of the config. A campaign that moves the checkpoint interval must
+# lengthen the run until every arm contains enough whole periods for the fraction not to matter.
+LABEL_PREFIX=${LABEL_PREFIX:-GCVM25}
+WARM_SECS=${WARM_SECS:-300}
+WARM_WIN=${WARM_WIN:-3m}
+RUN_SECS=${RUN_SECS:-900}
+RUN_WIN=${RUN_WIN:-12m}
+
 # vm kind -> installed JDK directory. The three kinds differ ONLY here and in the log format:
 # hs and hs25 both write -Xlog text, so every HotSpot code path below treats them alike.
 vm_jdk(){
@@ -441,6 +461,156 @@ mmap_set(){
       "
     done
   done
+}
+
+# --------------------------------------------------------------------------- cluster XML properties
+# Properties of DataStorageConfiguration that no JVM flag can reach -- checkpointFrequency,
+# walSegmentSize and the like. They live in the rendered cluster XML next to walPath.
+#
+# ⚠️ THE RENDERED XML CARRIES NONE OF THEM. The toolkit emits storagePath, walPath and
+# walArchivePath and nothing else, so every one of these settings is currently at GridGain's
+# built-in default -- which is WHY an arm has to INSERT a property rather than rewrite a value, and
+# why the walPath substitution pattern above cannot simply be reused.
+#
+# ⚠️ INSERTING A SECOND COPY OF A PROPERTY THAT IS ALREADY THERE IS THE FAILURE MODE TO FEAR.
+# Spring takes the last definition of a duplicated property, so a duplicate does not error -- it
+# silently decides the arm, and which one wins depends on insertion order. props_apply refuses to
+# insert over an existing unmarked property for exactly that reason. If the toolkit ever starts
+# emitting checkpointFrequency, every arm here must abort rather than quietly stack a second one.
+#
+# Inserted lines carry a marker comment so they can be removed exactly, the way jvm_set rebuilds
+# node.env from pristine bytes instead of trying to subtract flags by name. Stripping by marker
+# cannot leak an arm into the next one; stripping by property name could not strip a property an
+# arm stopped setting.
+PROP_MARK="CAMPAIGN-PROP"
+
+# ⚠️ DONE IN PYTHON ON THE HOST, FED OVER STDIN, rather than with an in-line sed. Not a style
+# preference -- the obvious sed is WRONG and looks right:
+#
+#   s#(<property name="walArchivePath"[^/]*/>)#\1\n  ...#
+#
+# `[^/]*` can never reach that element's `/>`, because the value it has to cross is a PATH and is
+# full of slashes. The expression simply never matches, so the insert silently does nothing, the
+# read-back finds no property, and the arm would have been reported as failing to apply for a
+# reason that had nothing to do with the lab. Appending after a matched LINE needs no pattern for
+# the value at all, and the quoting to express that through two levels of shell is worse than the
+# problem it solves.
+props_apply(){
+  local props=$1
+  hdr "CLUSTER PROPERTIES: ${props:-<none -- shipped defaults>}"
+  local rc=0
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      local out
+      out=$($LAB_SSH root@"$h" \
+            "python3 - $CONF/node-$n/ignite-node-cfg.xml node-$n '$PROP_MARK' '$props'" 2>&1 <<'PY'
+import sys, re, io
+
+path, label, mark, props = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].split()
+try:
+    lines = open(path).read().splitlines(True)
+except OSError as e:
+    print("  %s: NO CONFIG FILE (%s)" % (label, e)); raise SystemExit(1)
+
+# Strip this campaign's previous inserts first, unconditionally -- an arm that sets nothing must
+# measure nothing left over.
+lines = [l for l in lines if mark not in l]
+
+anchor = None
+for i, l in enumerate(lines):
+    if '<property name="walArchivePath"' in l:
+        anchor = i
+if anchor is None:
+    print("  %s: NO ANCHOR -- walArchivePath not in the config" % label); raise SystemExit(4)
+
+indent = re.match(r'\s*', lines[anchor]).group(0)
+for kv in props:
+    name, _, val = kv.partition("=")
+    if any('<property name="%s"' % name in l for l in lines):
+        print("  %s: DUPLICATE %s already in the config" % (label, name)); raise SystemExit(2)
+    lines.insert(anchor + 1,
+                 '%s<property name="%s" value="%s"/> <!-- %s -->\n' % (indent, name, val, mark))
+
+open(path, "w").writelines(lines)   # in place, so owner and mode are kept
+
+# Read back from DISK, not from the list we just built: the claim is about the file.
+text = open(path).read()
+for kv in props:
+    name = kv.partition("=")[0]
+    m = re.search(r'<property name="%s"\s+value="([^"]*)"' % re.escape(name), text)
+    if not m:
+        print("  %s: INSERT FAILED for %s" % (label, name)); raise SystemExit(3)
+    print("  %s: %s = %s" % (label, name, m.group(1)))
+if not props:
+    print("  %s: cleared, shipped defaults" % label)
+PY
+      )
+      echo "$out"
+      case "$out" in
+        *"NO CONFIG FILE"*|*DUPLICATE*|*"INSERT FAILED"*|*"NO ANCHOR"*) rc=1 ;;
+      esac
+    done
+  done
+  return $rc
+}
+
+# Stage 2 for cluster properties: what the NODE DID with them, not what the file says.
+#
+# ⚠️ A checkpoint fires on whichever comes first, the timer or the dirty-page threshold, so the
+# configured frequency is an upper bound on the observed interval and not a prediction of it. An
+# arm whose checkpoints are actually being driven by dirty pages is not measuring its own setting,
+# and it would still produce a perfectly plausible number. Reading the interval AND the reason is
+# the only way to tell those apart.
+verify_checkpoints(){
+  local arm=$1 want_ms=$2
+  [ -n "$want_ms" ] || return 0
+  hdr "VERIFY STAGE 2b -- the checkpoint interval the nodes actually kept (arm $arm)"
+  local rc=0
+  for h in "$SRV1" "$SRV2"; do
+    for n in $(nodes_on_files "$h"); do
+      local out
+      # The CURRENT ignite log only: the directory holds one per node start, dozens of them, and
+      # the newest is this arm's. Reading them all would average this arm with every arm before it.
+      out=$(sshx "$h" "
+        d=$LOGROOT/node-$n
+        cur=\$(ls -t \$d/ignite-*.log 2>/dev/null | head -1)
+        [ -n \"\$cur\" ] || { echo 'NOLOG'; exit 0; }
+        grep 'Checkpoint started' \"\$cur\" | tail -12 \
+          | sed -E 's/^\[([0-9T:.-]+)\].*reason='\"'\"'([a-z ]*)'\"'\"'.*/\1 \2/'
+      ")
+      local median reasons
+      median=$(printf '%s\n' "$out" | python3 -c "
+import sys,datetime
+ts=[];rs=[]
+for line in sys.stdin:
+    p=line.split()
+    if len(p)<2 or p[0]=='NOLOG': continue
+    try: ts.append(datetime.datetime.fromisoformat(p[0]))
+    except ValueError: continue
+    rs.append(' '.join(p[1:]))
+if len(ts)<3: print('FEW 0'); raise SystemExit
+d=sorted((ts[i+1]-ts[i]).total_seconds() for i in range(len(ts)-1))
+print('%.1f %s' % (d[len(d)//2], ','.join(sorted(set(rs)))))
+" 2>/dev/null)
+      local secs=${median%% *}; reasons=${median#* }
+      local want_s=$(( want_ms / 1000 ))
+      local ok="ok  "
+      case "$secs" in
+        FEW) ok="FAIL"; rc=1 ;;
+        *) # within 15% of the configured period
+           awk -v a="$secs" -v b="$want_s" 'BEGIN{exit !(a>b*0.85 && a<b*1.15)}' \
+             || { ok="FAIL"; rc=1; } ;;
+      esac
+      echo "  $ok node-$n: median checkpoint interval ${secs}s (configured ${want_s}s)  reasons: ${reasons:-?}"
+    done
+  done
+  if [ $rc -ne 0 ]; then
+    echo
+    echo "ABORT: arm '$arm' did not keep its configured checkpoint interval. Either the property"
+    echo "did not take, or dirty pages are driving checkpoints and the interval is not the thing"
+    echo "being varied. Measuring now would file someone else's experiment under this arm's name."
+    restore; exit 1
+  fi
 }
 
 # --------------------------------------------------------------------------- the JDK behind the nodes
@@ -759,6 +929,12 @@ restore(){
   # campaign left running. Doing it per-abort-site missed the arm-setup and WAL paths entirely.
   kill_generator
   stop_nodes
+  # ⚠️ The cluster XML is NOT covered by snap_restore, which restores node.env bytes and the JDK
+  # symlink and nothing else. A campaign property left behind would survive every later restore and
+  # silently become part of the baseline -- the same class of leak that made an arm's -XX flag
+  # contaminate the bracket that was supposed to measure drift. Clearing by marker is unconditional
+  # and costs nothing when there is nothing to clear.
+  props_apply "" || echo "  WARNING: could not clear campaign properties; check the cluster XML by hand"
   local live
   live=$(sshx "$SRV1" "grep -oE '<property name=\"walPath\"[[:space:]]+value=\"[^\"]*\"' $CONF/node-0/ignite-node-cfg.xml")
   # ⚠️ Match walPath POSITIVELY before deciding. "does not contain $PMEM" is true of every SSH
@@ -1110,18 +1286,28 @@ ONLY="$*"          # optional: run only these arms, by name
 
 want_arm(){ [ -z "$ONLY" ] && return 0; case " $ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
-# arm <name> <vm: oj9|hs|hs25> <flags> <effect-a> <effect-b> <effect-log> <note>
+# arm <name> <vm: oj9|hs|hs25> <flags> <effect-a> <effect-b> <effect-log> <note> [props]
 #   oj9       : effect-a = expected nursery bytes, effect-b = expected GC threads
 #   hs / hs25 : effect-a = expected collector banner, effect-b = expected evacuation workers
 #   effect-log: a string that MUST appear in the GC log, "" to skip. This is the only way to tell
 #               generational ZGC from the old one, since they share a banner and have no flag.
+#   props     : OPTIONAL, space-separated name=value pairs inserted into the cluster XML, e.g.
+#               "checkpointFrequency=60000". Omitted or empty means the shipped defaults, and
+#               props_apply still runs to STRIP any property a previous arm inserted -- an arm that
+#               sets nothing must measure nothing left over, which is the whole reason jvm_set
+#               rebuilds rather than subtracts.
 arm(){
-  local name=$1 vm=$2 flags=$3 want_a=$4 want_b=$5 want_log=$6 note=$7
+  local name=$1 vm=$2 flags=$3 want_a=$4 want_b=$5 want_log=$6 note=$7 props=${8:-}
   want_arm "$name" || { echo; echo "---- skipping arm $name (not in '$ONLY')"; return 0; }
-  hdr "ARM $name ($vm): $flags -- $note"
+  hdr "ARM $name ($vm): $flags ${props:+[$props] }-- $note"
   stop_nodes
   jdk_use "$(vm_jdk "$vm")"
   jvm_set "$flags"
+  # ⚠️ While the nodes are STOPPED. These are read once at start-up; editing the XML under a
+  # running node changes the file and nothing else, and the arm would measure the previous value.
+  if ! props_apply "$props"; then
+    echo; echo "ABORT: arm $name could not set its cluster properties. Restoring."; restore; exit 1
+  fi
   # ⚠️ jvm_set rebuilds node.env from the PRISTINE SHIPPED config, which carries
   # -DIGNITE_WAL_MMAP=FALSE -- and jvm_set strips only -Xgcthreads/-Xgcpolicy/-Xm[sxn], never a -D
   # property. So the rebuild does not merely drop the measurement base, it actively reinstates the
@@ -1153,10 +1339,25 @@ arm(){
     return 0
   fi
   state "arm $name, before warm-up"
-  run_bench "GCVM25-$name-WARMUP-DISCARDED" 1 300 3m
+  run_bench "$LABEL_PREFIX-$name-WARMUP-DISCARDED" 1 "$WARM_SECS" "$WARM_WIN"
   # Only after the warm-up has produced collections can the EFFECT be read.
   verify_effect "$name" "$vm" "$want_a" "$want_b" "$want_log"
-  run_bench "GCVM25-$name" "$RUNS_PER_ARM" 900 12m
+  run_bench "$LABEL_PREFIX-$name" "$RUNS_PER_ARM" "$RUN_SECS" "$RUN_WIN"
+  # ⚠️ AFTER the measured run, not after the warm-up like verify_effect. Two reasons, and the
+  # second is the real one:
+  #   1. A median interval needs at least three checkpoints. A 360 s arm would not have three
+  #      until 18 minutes in, so checking after a warm-up would either force every arm to warm up
+  #      for twenty minutes or fail the long arms for having too little data -- a verification that
+  #      fails honest arms is worse than none.
+  #   2. Checked here it covers the window that was actually SCORED. The warm-up proves the setting
+  #      took; this proves it HELD for the measurement, which is the claim the number rests on.
+  # The cost of checking late is one wasted run on an arm that turns out void, and a void arm that
+  # is detected is still worth more than a plausible number that is quietly someone else's.
+  case "$props" in
+    *checkpointFrequency=*)
+      local cf=${props##*checkpointFrequency=}; cf=${cf%% *}
+      verify_checkpoints "$name" "$cf" ;;
+  esac
   harvest "$name"
   state "arm $name, after"
 }
