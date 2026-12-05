@@ -20,10 +20,28 @@
 # So the checkpoint is a measurable tail event with a knob on it, which is the definition of a
 # lever worth one campaign.
 #
-# THE HYPOTHESIS, and why it genuinely could go either way. Halving the interval halves the pages
-# per checkpoint, so each write burst is smaller -- but there are twice as many. If the tail cost
-# scales with the SIZE of the burst, shorter wins. If it is a fixed cost per checkpoint, shorter
-# loses. Our own data has an example of each, so neither direction is the safe bet.
+# ⚠️ THE OBVIOUS HYPOTHESIS IS ALREADY FALSIFIED, AND THE ARMS ARE KEPT ANYWAY. The reasoning this
+# campaign was written on was: a shorter interval means fewer dirty pages per checkpoint, so a
+# smaller write burst -- trading burst size against burst count. The probe that proved the knob
+# works measured the page counts and they do not behave that way at all:
+#
+#     180 s (the soak)   pages = 345,449
+#      60 s (the probe)  pages ≈ 335,000      -- a THIRD of the time, the SAME pages
+#
+# The dirty set SATURATES. ops-bounded/c4.yaml writes over a bounded key space, so after about a
+# minute of random writes roughly 21% of the 6 GiB region is dirty and re-writing the same keys
+# re-dirties pages that are already dirty. Waiting longer does not accumulate much more.
+#
+# So a shorter interval does NOT shrink the burst -- it just runs the same ~1.3 GiB burst three
+# times as often, which is close to three times the checkpoint write amplification for no reduction
+# in the thing that is supposed to hurt. The honest prediction is now that CK60 is WORSE, on
+# throughput at least, and that CK360 is the arm with a chance of winning.
+#
+# ⚠️ That makes CK60 a FALSIFICATION ARM, not a candidate, and it is worth more than it was as a
+# candidate: if CK60 comes back level on throughput, the saturation reasoning above is wrong and
+# the checkpoint write is not costing what the page counts say it should. Keeping an arm whose
+# prediction has flipped is how that gets found out. Deleting it would leave the new reasoning
+# untested and just as unexamined as the old one.
 #
 # ⚠️ EVERY ARM SETS checkpointFrequency EXPLICITLY, INCLUDING THE BRACKETS AT THE DEFAULT 180000.
 # The brackets could have left the property out, since 180 s IS GridGain's default and the shipped
@@ -84,7 +102,7 @@ PH8="-Xms8g -Xmx8g -XX:+UseParallelGC -XX:ParallelGCThreads=8"
 campaign_arms(){
 #    name     vm  flags   effect-a          effect-b  effect-log  note                                                                                     props
 arm  CKBASE   hs  "$PH8"  "Using Parallel"  ""  ""  "GridGain's default interval, stated explicitly -- opens the bracket and is the number every other arm is judged against"                "checkpointFrequency=180000"
-arm  CK60     hs  "$PH8"  "Using Parallel"  ""  ""  "three times as often, a third of the pages each. Wins only if the tail cost scales with the SIZE of the write burst rather than per checkpoint"  "checkpointFrequency=60000"
-arm  CK360    hs  "$PH8"  "Using Parallel"  ""  ""  "the UPWARD control: half as often, twice the pages. If neither this nor CK60 moves the tail, the interval is not a lever and the residue is elsewhere in the WAL path"  "checkpointFrequency=360000"
+arm  CK60     hs  "$PH8"  "Using Parallel"  ""  ""  "FALSIFICATION ARM, measured to write the same ~335k pages as the 180 s baseline rather than a third of them -- so it runs the same burst three times as often. Predicted WORSE; if it ties, the saturation reasoning in the header is wrong"  "checkpointFrequency=60000"
+arm  CK360    hs  "$PH8"  "Using Parallel"  ""  ""  "half as often. Now the arm most likely to WIN: if the dirty set is already saturated at 60 s it is saturated at 180 s too, so a longer interval should buy roughly half the checkpoint write amplification for the same burst"  "checkpointFrequency=360000"
 arm  CKBASE2  hs  "$PH8"  "Using Parallel"  ""  ""  "CKBASE again, closing the bracket. Its gap to CKBASE is this campaign's noise floor -- quote it beside every number above"                "checkpointFrequency=180000"
 }
