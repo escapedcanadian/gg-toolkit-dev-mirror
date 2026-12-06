@@ -65,10 +65,27 @@ set -uo pipefail
 MODE=${1:-}
 case "$MODE" in
   plan|run|probe) shift ;;
-  *) echo "usage: run-topology.sh [plan|probe|run] [arm ...]"
+  *) echo "usage: run-topology.sh [plan|probe|run] [--from ARM] [arm ...]"
      echo "ABORT: unknown mode '${MODE:-}' -- nothing has been touched."
      exit 1 ;;
 esac
+
+# --from ARM: that arm and EVERY ARM AFTER IT, in the table's own order.
+#
+# ⚠️ Why this exists rather than "just list the remaining arms". A campaign that loses the lab
+# mid-flight (the VPN dropped twice in two hours on 2026-12-05, once five minutes after launch)
+# leaves four arms to re-run, and listing them by hand is where the order goes wrong -- T4x2B is a
+# REPEAT of T4x2 and exists only to price the drift between the first arm and the last, so an
+# operator who retypes the remainder and drops it, or reorders it, silently destroys the control
+# that makes the whole campaign interpretable. Deriving the tail from $ARMS cannot do that.
+#
+# Resolved AFTER $ARMS is defined; this only records the request.
+FROM=""
+if [ "${1:-}" = "--from" ]; then
+  FROM=${2:-}
+  [ -n "$FROM" ] || { echo "ABORT: --from needs an arm name."; exit 1; }
+  shift 2
+fi
 ONLY="$*"
 
 B="$(cd "$(dirname "$0")" && pwd)"
@@ -123,8 +140,39 @@ T4x2B |power-demo|power-demo|2|4|2|-Xms8g -Xmx8g
 "
 ALL_ENTRIES="t2x4 t2x8 t4x4 power-demo"
 
+# Resolve --from into the arm list it means. ⚠️ An unknown name must ABORT, not silently select
+# nothing: `--from T4X4` (wrong case) resolving to an empty list would start a campaign that runs
+# no arms, print "ALL ARMS DONE", and leave an operator believing four arms had been measured.
+if [ -n "$FROM" ]; then
+  ARM_NAMES=$(printf '%s\n' "$ARMS" | grep '|' | awk -F'|' '{gsub(/ /,"",$1); print $1}')
+  case "
+$ARM_NAMES
+" in *"
+$FROM
+"*) ;; *) echo "ABORT: --from '$FROM' is not an arm. Known arms: $(echo $ARM_NAMES)"; exit 1 ;; esac
+  ONLY=$(printf '%s\n' "$ARM_NAMES" | awk -v f="$FROM" 'f==$1{go=1} go' | tr '\n' ' ')
+  echo "  --from $FROM  =>  running: $ONLY"
+fi
+
 say(){ echo; echo "######## $* ########"; date -u +'%Y-%m-%dT%H:%M:%SZ'; }
-die(){ echo; echo "ABORT: $*" >&2; exit 1; }
+
+# ⚠️ Every abort prints the command that resumes the campaign where it stopped. Without it the
+# operator reconstructs the remaining arm list by hand, which is exactly how T4x2B -- the drift
+# control, and the only thing that prices eight hours of lab movement -- gets dropped from a
+# re-run. CURRENT_ARM is set by run_arm; before the first arm there is nothing to resume from.
+CURRENT_ARM=""
+die(){
+  echo
+  echo "ABORT: $*" >&2
+  [ -n "$CURRENT_ARM" ] && {
+    echo >&2
+    echo "  Resume this campaign, from this arm onward, with:" >&2
+    echo "      ./run-topology.sh run --from $CURRENT_ARM" >&2
+    echo "  ⚠️ First check what this arm left behind: it is NOT torn down, deliberately, so the" >&2
+    echo "     failure can be investigated -- and a resume will refuse on require_clean until it is." >&2
+  }
+  exit 1
+}
 sshx(){ local h=$1; shift; ssh $SSHOPT root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
 
 field(){ echo "$1" | awk -F'|' -v n="$2" '{gsub(/^ +| +$/,"",$n); print $n}'; }
@@ -142,6 +190,51 @@ require_hosts(){
     case "$r" in *__LAB_OK__*) ;; *) echo "  UNREACHABLE: $h -- ${r:-<no output>}"; bad=1 ;; esac
   done
   [ $bad -eq 0 ] || die "lab unreachable -- on this lab that is usually the VPN, which drops on a 24 h clock"
+}
+
+# Reachability WITHOUT dying: the same positive sentinel, as a predicate.
+lab_reachable(){
+  local h r
+  for h in "$SRV1" "$SRV2" "$CLIENT"; do
+    r=$(sshx "$h" "echo __LAB_OK__")
+    case "$r" in *__LAB_OK__*) ;; *) return 1 ;; esac
+  done
+  return 0
+}
+
+# Wait at an ARM BOUNDARY for a lab that has gone away, up to WAIT_MINUTES.
+#
+# ⚠️ What this can and cannot buy. It cannot repair a tunnel: AnyConnect reports "Disconnected /
+# Ready to connect" and does not reconnect itself, and reconnecting needs the operator's
+# credentials. What it buys is that a drop noticed at 02:00 does not cost the REST of the night --
+# the campaign holds the lab's state still and resumes by itself the moment someone reconnects,
+# instead of aborting four arms deep and waiting for a human to notice and retype a resume command.
+#
+# ⚠️ Only at an arm boundary, never mid-arm. A drop during a rung has already ruined that rung's
+# measurement -- load stopped, the cluster carried on checkpointing -- and waiting it out would
+# produce a plausible number from a run that was interrupted. That abort stays an abort.
+WAIT_MINUTES=${WAIT_MINUTES:-90}
+wait_for_lab(){
+  local waited=0
+  lab_reachable && return 0
+  echo
+  echo "######## LAB UNREACHABLE -- HOLDING ########"
+  echo "  The campaign is PAUSED between arms, not aborted. Nothing is running on the lab and"
+  echo "  nothing will be changed while this waits."
+  echo
+  echo "  👉 RECONNECT THE VPN. Nothing here can do that -- it needs your credentials."
+  echo "     Check it with:  /opt/cisco/anyconnect/bin/vpn state"
+  echo "  Waiting up to ${WAIT_MINUTES}m, re-testing every 60s. It resumes by itself."
+  while [ $waited -lt "$WAIT_MINUTES" ]; do
+    sleep 60
+    waited=$(( waited + 1 ))
+    if lab_reachable; then
+      echo "  lab reachable again after ${waited}m -- resuming"
+      return 0
+    fi
+    [ $(( waited % 10 )) -eq 0 ] && echo "  still unreachable after ${waited}m of ${WAIT_MINUTES}m"
+  done
+  die "lab still unreachable after ${WAIT_MINUTES}m -- the VPN was never reconnected"
 }
 
 # ⚠️ A LOCAL precondition, and the only one. deployCluster pulls the GridGain image ON THIS LAPTOP
@@ -475,6 +568,7 @@ run_arm(){
   name=$(field "$row" 1); entry=$(field "$row" 2);  instance=$(field "$row" 3)
   per_host=$(field "$row" 4); total=$(field "$row" 5); cores=$(field "$row" 6); heap=$(field "$row" 7)
   want_arm "$name" || { echo; echo "---- skipping arm $name (not in '$ONLY')"; return 0; }
+  CURRENT_ARM="$name"
 
   local flags="$heap $PARFLAGS"
   local envf="$B/lab.env.topo-$name" armsf="$B/arms-topo-$name.sh" snap="topo-$name"
@@ -484,7 +578,11 @@ run_arm(){
   echo "  heap    : $heap   (total heap held constant across arms)"
   echo "  licence : demands $demand logical CPUs"
 
-  require_hosts "$SRV1" "$SRV2" "$CLIENT"
+  # ⚠️ wait_for_lab, not require_hosts. This is the arm boundary -- the one place in the campaign
+  # where a lost tunnel costs nothing yet, because the previous arm is finished and torn down and
+  # this one has not started. Dying here threw away every remaining arm over an outage that was
+  # often minutes long.
+  wait_for_lab
   require_docker
   require_clean
 
