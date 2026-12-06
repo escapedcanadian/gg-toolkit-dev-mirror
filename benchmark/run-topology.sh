@@ -62,6 +62,59 @@
 # ---------------------------------------------------------------------------------------------
 set -uo pipefail
 
+# ---------------------------------------------------------------------------------------------
+# ⚠️ THE CONTROLLER IS A LAPTOP, AND A SLEEPING LAPTOP IS NOT A SLOW ONE.
+#
+# This cost a whole night on 2026-12-05/06 and was misdiagnosed three times as VPN instability,
+# because every symptom it produces is a network symptom:
+#
+#   19:45  campaign dies, "lab unreachable"            -- idle sleep
+#   21:42  campaign dies 5 min after launch            -- idle sleep
+#   23:04  58 MB scp runs at 58 KB/s, "lost connection"-- slept mid-transfer; the file arrived
+#          intact, 60456047 bytes, gzip -t clean, and scp still returned exit 1
+#   00:45  campaign makes no progress for 6h22m        -- asleep; the first arm is stamped three
+#                                                         minutes after the machine woke
+#   07:19  warm-up returns 'nan ops/s'                 -- slept 89s into a 300s run
+#
+# macOS holds only "Prevent sleep while display is on" by default, so the machine sleeps the
+# moment the display does. The VPN disconnects with it, which is why this looks like the tunnel
+# every single time. `pmset -g log | grep "Entering Sleep"` is the one question that settles it,
+# and it is worth asking BEFORE blaming the network on any run that spans an idle period.
+#
+# So: re-exec under caffeinate rather than asking an operator to remember it at 1am. -i prevents
+# idle sleep, -s prevents sleep on mains. ⚠️ Neither survives the LID CLOSING -- leave it open.
+if [ "${1:-}" = "run" ] && [ -z "${TOPO_AWAKE:-}" ]; then
+  if command -v caffeinate >/dev/null 2>&1; then
+    echo "  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)"
+    # ⚠️ Absolute path, and `bash` explicitly. caffeinate execs its argument directly: it does not
+    # search the working directory the way `bash run-topology.sh` does, and it will not run a file
+    # without the exec bit. Getting either wrong fails as "No such file or directory", naming the
+    # script, from inside the one line meant to make the campaign more reliable.
+    TOPO_AWAKE=1 exec caffeinate -i -s bash \
+      "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
+  fi
+  echo "ABORT: no caffeinate on this machine, so nothing can stop an idle sleep from suspending"
+  echo "       an 8-hour campaign mid-rung. That does not fail loudly -- it produces 'nan ops/s'"
+  echo "       and timestamps that look like a slow lab."
+  exit 1
+fi
+
+# Mains, for the same reason. ⚠️ caffeinate keeps a battery-powered laptop AWAKE, which is a
+# faster way to flatten it, and a machine that dies at hour six loses the campaign outright --
+# there is no resuming from a powered-off controller. Override deliberately if you must.
+if [ "${1:-}" = "run" ] && [ "${ALLOW_BATTERY:-0}" != "1" ]; then
+  case "$(pmset -g ps 2>/dev/null | head -1)" in
+    *"AC Power"*) echo "  on mains" ;;
+    *) echo "ABORT: this machine is on BATTERY. A five-arm campaign runs about 8 hours with the"
+       echo "       display asleep and the CPU held awake; a controller that powers off mid-run"
+       echo "       loses every arm, and unlike a dropped tunnel there is nothing to resume from."
+       echo "       Plug it in, or re-run with ALLOW_BATTERY=1 if you have measured the margin."
+       pmset -g ps 2>/dev/null | sed -n '2p' | sed 's/^/       now: /'
+       exit 1 ;;
+  esac
+fi
+# ---------------------------------------------------------------------------------------------
+
 MODE=${1:-}
 case "$MODE" in
   plan|run|probe) shift ;;
