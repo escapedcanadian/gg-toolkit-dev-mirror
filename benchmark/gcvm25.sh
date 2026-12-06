@@ -308,6 +308,27 @@ check_gg_version(){
 gate(){
   hdr "GATE"
   local rc=0
+
+  # ⚠️ FIRST, because every check below reads sshx OUTPUT as the machine's answer and sshx merges
+  # stderr into stdout. An unreachable host does not make these checks fail quietly -- it makes
+  # them fail LOUDLY AND FALSELY. Measured 2026-12-06, when the lab VPN dropped between the
+  # datagen loop and check_pmem:
+  #     FAIL 129.40.56.124: /mnt/pmem mounted WITHOUT dax=always ('ssh_dispatch_run_fatal: ...')
+  #     FAIL 129.40.56.124: no return snapshot 'topo-T2x4' -- run: ./jvmswitch.sh save topo-T2x4
+  #     FAIL 129.40.56.124: no runnable java at /opt/gridgain-demo/jdk/hotspot-17
+  # Six consecutive confident claims about the machines' CONFIGURATION, every one of them untrue,
+  # each prescribing a remedy for a problem that did not exist. The only accurate word in the
+  # section -- "timed out" -- appeared inside a parenthetical on a line whose headline said
+  # something else entirely. require_hosts was already here, with this reasoning in its own
+  # comment, and the gate simply never called it.
+  if ! require_hosts "$SRV1" "$SRV2" $LAB_CLIENTS; then
+    echo
+    echo "GATE FAILED -- the lab is unreachable. Nothing was run, nothing changed, and NOTHING"
+    echo "below this point was checked: a probe cannot be read as an answer until the host that"
+    echo "would have answered it is proven reachable."
+    exit 1
+  fi
+
   for h in "$SRV1" "$SRV2" $LAB_CLIENTS; do
     local act failed procs
     act=$(sshx "$h" "systemctl list-units 'gridgain-datagen-*' --no-legend --all | awk '\$3==\"active\"||\$3==\"activating\"' | wc -l")

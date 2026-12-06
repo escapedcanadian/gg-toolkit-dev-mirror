@@ -261,6 +261,46 @@ gradle_step(){
   [ $rc -eq 0 ] || { echo "  --- last 20 lines of $log:"; tail -20 "$log"; die "$what failed (gradle exit $rc)"; }
 }
 
+# ⚠️ THE JDK SYMLINK IS HOST-GLOBAL AND SURVIVES TEARDOWN. `gcvm25.sh stage` points
+# /opt/gridgain-demo/jdk/current at HotSpot and deliberately does not restore, and teardown does
+# not touch it either. So the NEXT arm deploys a fresh cluster whose node.env carries the shipped
+# Semeru flags -- including -Xgcthreads1 -- against a HotSpot JVM, and HotSpot REFUSES to start on
+# them. The deploy then dies with
+#     ❌ Unit 'gridgain-t2x4-0' on host 'vm01' is 'inactive'/'dead' after 0 restart(s)
+# and, in the journal, "Could not create the Java Virtual Machine" -- which names neither the JDK
+# nor the flag. This is the loud half of the asymmetry jvmswitch.sh exists for; the quiet half
+# (OpenJ9 silently ignoring HotSpot flags) would have been far worse.
+JDK_SHIPPED=17.0.20.10
+reset_jdk(){
+  local h t
+  for h in "$SRV1" "$SRV2"; do
+    [ "$(sshx "$h" "[ -x /opt/gridgain-demo/jdk/$JDK_SHIPPED/bin/java ] && echo yes || echo no")" = "yes" ] \
+      || die "$h: no runnable java at /opt/gridgain-demo/jdk/$JDK_SHIPPED -- refusing to deploy a cluster that cannot start"
+    sshx "$h" "ln -sfn /opt/gridgain-demo/jdk/$JDK_SHIPPED /opt/gridgain-demo/jdk/current" >/dev/null
+    t=$(sshx "$h" "readlink -f /opt/gridgain-demo/jdk/current")
+    case "$t" in
+      *"$JDK_SHIPPED"*) echo "  ok   $h: jdk/current -> $t" ;;
+      *) die "$h: jdk/current is '$t', not the shipped Semeru -- the deploy would fail at node start" ;;
+    esac
+  done
+}
+
+# ⚠️ DESTRUCTIVE, DELIBERATELY, AND ONLY FOR AN INSTANCE ABOUT TO BE DEPLOYED FRESH. Teardown keeps
+# the page store and the WAL, and the previous arm MOVED that instance's WAL onto /mnt/pmem. A
+# redeploy writes a node config pointing at the empty NVMe WAL directory while the surviving page
+# store still records a WAL pointer, and GG8 refuses to start ("Failed to read checkpoint record
+# from WAL"). Clearing is safe here and nowhere else: these caches hold generated rows and no real
+# data, and the instance is being rebuilt from nothing in the next breath.
+# ⚠️ /mnt/pmem/node-N is NOT instance-scoped -- wal_move writes straight into $PMEM -- so a
+# leftover from a previous arm sits exactly where this arm's WAL will go.
+clear_instance_state(){
+  local instance=$1 h
+  for h in "$SRV1" "$SRV2"; do
+    sshx "$h" "rm -rf /data/gridgain-demo/$instance /data2/gridgain-demo/$instance /mnt/pmem/node-*" >/dev/null
+    echo "  cleared $h: page store, NVMe WAL and /mnt/pmem for '$instance'"
+  done
+}
+
 deploy_arm(){
   local entry=$1
   gradle_step "validate the config"      validateDemoConfiguration
@@ -277,17 +317,34 @@ deploy_arm(){
        systemctl daemon-reload; systemctl reset-failed $U; systemctl restart $U; }' >/dev/null
   done
   gradle_step "deploy cluster $entry"  deployCluster      -PclusterName=$entry
-  # ⚠️ TEAR THE GENERATOR DOWN FIRST, EVERY ARM. Its spec changes by design -- target_cluster is
-  # this arm's cluster -- and `deployDataGenerator` treats a changed spec as CONFIG DRIFT:
+  # ⚠️ THE GENERATOR'S SPEC CHANGES BY DESIGN EVERY ARM -- target_cluster is this arm's cluster --
+  # and `deployDataGenerator` treats a changed spec as CONFIG DRIFT:
   #     ⚠️ data_generator 'pilot-load-big' has config drift since deploy
   #        (recorded b0c0690d43e4…, current ee0520217369…). Skipping.
+  #        Tear down + redeploy to apply changes, or rerun with -PforceRedeploy=true.
   # It then exits 0. On the first dry run that left vm03 with no unit template at all, every run
   # failed with "No files found for gridgain-datagen-pilot-load-big@.service", and because
   # bench.sh also exits 0 on a discarded run the arm reported SUCCESS having measured nothing.
-  # Teardown + redeploy is what the message itself prescribes; -PforceRedeploy=true would also
-  # work and is worse, because it would go on quietly papering over a drift we did not intend.
-  gradle_step "teardown generator $GEN (clearing the per-arm spec drift)" teardownDataGenerator -PdataGeneratorName=$GEN
-  gradle_step "deploy generator $GEN"  deployDataGenerator -PgeneratorName=$GEN
+  #
+  # ⚠️ THE FIRST REMEDY IN THAT MESSAGE DID NOT WORK, measured 2026-12-05.
+  # teardownDataGenerator removed the host artefacts and reported "✅ Data generator
+  # 'pilot-load-big' removed from 'vm03'" while LEAVING config_hash in the deployment record.
+  # The entry still read deployed_at 2026-12-03 after two teardowns, and grepping the hash
+  # immediately before and after one more teardown left the count at 1 both times. So
+  # tear-down-then-redeploy drifted exactly as before, and -PforceRedeploy=true was the only one
+  # of the two remedies that did anything.
+  #
+  # FIXED the same day in the plugin (HostDataGeneratorDestroyer now calls removeDataGenerator,
+  # as every sibling destroyer already did), and confirmed on this lab: after a teardown the
+  # state file reads `data_generators: {}`. Both remedies work now.
+  #
+  # -PforceRedeploy=true stays anyway, and is honest here rather than a paper-over: the drift is
+  # intended and known -- it is this arm's target_cluster -- it costs nothing when the record is
+  # already gone, and verify_generator below checks the ARTEFACT afterwards, so a deploy that
+  # silently did nothing still cannot reach a measurement. ⚠️ Keeping it also means this campaign
+  # does not depend on which plugin build the workspace happens to resolve.
+  gradle_step "teardown generator $GEN" teardownDataGenerator -PdataGeneratorName=$GEN
+  gradle_step "deploy generator $GEN"   deployDataGenerator -PgeneratorName=$GEN -PforceRedeploy=true
   verify_generator
 }
 
@@ -433,6 +490,10 @@ run_arm(){
 
   say "ARM $name -- config"
   select_arm "$entry"
+
+  say "ARM $name -- put the JDK back to the shipped Semeru, and clear this instance's leftovers"
+  reset_jdk
+  clear_instance_state "$instance"
 
   say "ARM $name -- deploy"
   deploy_arm "$entry"
@@ -589,6 +650,10 @@ done < "$LOGDIR/arms.txt"
 say "ALL ARMS DONE -- artefacts in $OUTROOT"
 ls -R "$OUTROOT" | head -40
 echo
-echo "  ⚠️ The lab is left TORN DOWN, with no cluster and no generator. The JDK symlink on each"
-echo "     machine points at whatever the last arm used -- the per-arm snapshots are gone with"
-echo "     their clusters, so there is nothing to restore and nothing left running."
+echo "  ⚠️ The lab is left TORN DOWN, with no cluster and no generator -- but NOT in its shipped"
+echo "     state. /opt/gridgain-demo/jdk/current still points at HotSpot, because gcvm25.sh's"
+echo "     stage mode does not restore and teardown does not touch the symlink. The next cluster"
+echo "     deployed here by ANY route will come up on the shipped Semeru flags against a HotSpot"
+echo "     JVM and fail to start, reporting only 'Could not create the Java Virtual Machine'."
+echo "     This script calls reset_jdk before each of its own deploys; nothing else will."
+echo "     Put it back by hand with:  ./jvmswitch.sh use $JDK_SHIPPED"
