@@ -144,6 +144,19 @@ require_hosts(){
   [ $bad -eq 0 ] || die "lab unreachable -- on this lab that is usually the VPN, which drops on a 24 h clock"
 }
 
+# ⚠️ A LOCAL precondition, and the only one. deployCluster pulls the GridGain image ON THIS LAPTOP
+# to extract the distribution, so a stopped Docker Desktop fails the deploy -- with a message about
+# a unix socket that says nothing about Docker Desktop being shut. It bit the second dry run.
+# An already-deployed instance does not show this, because its artifact is cached; a FRESH one
+# does, and every arm here is fresh.
+require_docker(){
+  docker info >/dev/null 2>&1 \
+    || die "the Docker daemon is not reachable. deployCluster extracts the GridGain distribution
+       from the image on THIS machine, so a fresh instance cannot deploy without it.
+       Start it and wait for the daemon:  open -a Docker"
+  echo "  docker daemon reachable"
+}
+
 # No GridGain and no generator anywhere. A leaked generator once added 35k ops/s to an unrelated
 # measurement for 4.5 h, and a surviving node turns a deploy into a BindException.
 require_clean(){
@@ -228,12 +241,31 @@ EOPY
   ) || die "could not retarget the generator"
 }
 
+# ⚠️ THE EXIT STATUS MUST COME FROM GRADLE, NOT FROM grep. The first version of this ran
+#     ./gradlew -q validateDemoConfiguration ... | grep -E "✅ All|❌" || die
+# and it is wrong twice over. `-q` suppresses the task's own output, so the ✅ line never appears,
+# grep finds nothing, and a PERFECTLY VALID config is reported as invalid -- which is how the first
+# dry run died. Worse is the other direction: in a pipeline `$?` is the LAST command's, so a build
+# that genuinely FAILED while printing ❌ would make grep succeed and the guard pass. A guard whose
+# sense depends on which error text happened to be printed is not a guard.
+#
+# ⚠️ AND AN EXIT CODE IS NOT ENOUGH FOR A DEPLOY, only for a validation. deployCluster SKIPS on
+# config drift and exits 0 having changed nothing, so every deploy here is followed by
+# verify_topology, which counts the units that are actually running.
+gradle_step(){
+  local what=$1; shift
+  local log="$LOGDIR/$(date +%H%M%S)-${what// /-}.log"
+  ( cd "$P" && ./gradlew "$@" -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT ) > "$log" 2>&1
+  local rc=$?
+  grep -E "✅|⚠️|🙈|❌" "$log" | tail -4
+  [ $rc -eq 0 ] || { echo "  --- last 20 lines of $log:"; tail -20 "$log"; die "$what failed (gradle exit $rc)"; }
+}
+
 deploy_arm(){
   local entry=$1
-  ( cd "$P" && ./gradlew -q validateDemoConfiguration -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 \
-      | grep -E "✅ All|🙈|❌" | tail -3 ) || die "the config does not validate"
-  ( cd "$P" && ./gradlew deployInfrastructure -PinfraName=$INFRA_SRV -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Infrastructure|❌" | tail -2 )
-  ( cd "$P" && ./gradlew deployInfrastructure -PinfraName=$INFRA_GEN -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Infrastructure|❌" | tail -1 )
+  gradle_step "validate the config"      validateDemoConfiguration
+  gradle_step "deploy infrastructure $INFRA_SRV" deployInfrastructure -PinfraName=$INFRA_SRV
+  gradle_step "deploy infrastructure $INFRA_GEN" deployInfrastructure -PinfraName=$INFRA_GEN
   # ⚠️ Not in the template, and it has to go back after every infrastructure deploy: node_exporter's
   # fibrechannel collector SEGFAULTS on these LPARs. It presents as "up=0 ... EOF" in Prometheus
   # while systemctl reports the unit active, so the metrics simply stop without anything failing.
@@ -244,14 +276,38 @@ deploy_arm(){
        printf "[Service]\nExecStart=\nExecStart=/opt/gridgain-demo/metrics/current/node_exporter --web.listen-address=0.0.0.0:9100 --no-collector.fibrechannel\n" > /etc/systemd/system/$U.service.d/zz-no-fibrechannel.conf
        systemctl daemon-reload; systemctl reset-failed $U; systemctl restart $U; }' >/dev/null
   done
-  ( cd "$P" && ./gradlew deployCluster -PclusterName=$entry -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Cluster|⚠️|❌" | tail -4 )
-  ( cd "$P" && ./gradlew deployDataGenerator -PgeneratorName=$GEN -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | grep -E "✅ Data generator|❌" | tail -2 )
+  gradle_step "deploy cluster $entry"  deployCluster      -PclusterName=$entry
+  # ⚠️ TEAR THE GENERATOR DOWN FIRST, EVERY ARM. Its spec changes by design -- target_cluster is
+  # this arm's cluster -- and `deployDataGenerator` treats a changed spec as CONFIG DRIFT:
+  #     ⚠️ data_generator 'pilot-load-big' has config drift since deploy
+  #        (recorded b0c0690d43e4…, current ee0520217369…). Skipping.
+  # It then exits 0. On the first dry run that left vm03 with no unit template at all, every run
+  # failed with "No files found for gridgain-datagen-pilot-load-big@.service", and because
+  # bench.sh also exits 0 on a discarded run the arm reported SUCCESS having measured nothing.
+  # Teardown + redeploy is what the message itself prescribes; -PforceRedeploy=true would also
+  # work and is worse, because it would go on quietly papering over a drift we did not intend.
+  gradle_step "teardown generator $GEN (clearing the per-arm spec drift)" teardownDataGenerator -PdataGeneratorName=$GEN
+  gradle_step "deploy generator $GEN"  deployDataGenerator -PgeneratorName=$GEN
+  verify_generator
+}
+
+# The unit TEMPLATE on the client, which is what `dataGenerate` instantiates per process. Its
+# absence is the whole failure above, and nothing before this point reports it.
+verify_generator(){
+  local f
+  f=$(sshx "$CLIENT" "systemctl list-unit-files 'gridgain-datagen-$GEN@.service' --no-legend | awk '{print \$1}'")
+  case "$f" in
+    *gridgain-datagen-$GEN@.service*) echo "  ok   $CLIENT: unit template $f installed" ;;
+    *) die "no unit template 'gridgain-datagen-$GEN@.service' on $CLIENT -- the generator deploy
+       reported success but installed nothing, so every run of this arm would start no load
+       and be silently discarded. Got: ${f:-<nothing>}" ;;
+  esac
 }
 
 teardown_arm(){
   local entry=$1
-  ( cd "$P" && ./gradlew teardownDataGenerator -PdataGeneratorName=$GEN -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -1 )
-  ( cd "$P" && ./gradlew teardownCluster       -PclusterName=$entry    -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT 2>&1 | tail -1 )
+  gradle_step "teardown generator $GEN" teardownDataGenerator -PdataGeneratorName=$GEN
+  gradle_step "teardown cluster $entry" teardownCluster       -PclusterName=$entry
 }
 
 # ⚠️ VERIFY THE NODE COUNT AGAINST THE ARM, not against a constant. A deploy that quietly brought
@@ -330,6 +386,31 @@ harvest(){
   done
 }
 
+# --------------------------------------------------------------------------- one scored point
+# ⚠️ bench.sh EXITS 0 ON A POINT THAT MEASURED NOTHING. It prints "=> NO VALID RUNS" and returns
+# success, so `bench.sh ... || die` is not a gate -- it is decoration. On the first dry run of
+# T2x4 all six points printed NO VALID RUNS, the arm ran to completion, tore the cluster down and
+# exited 0. A full five-arm campaign would have done the same thing for eight hours and produced
+# an empty topo-out, and the only sign would have been in a log nobody had reason to open.
+#
+# So the gate is the ARTEFACT: a scored point must print "=> MEDIAN". Nothing else counts, and a
+# point that does not produce one aborts the arm where it stands, with the cluster still up so the
+# failure can be looked at.
+run_point(){
+  local arm=$1 label=$2 rung=$3 secs=$4 win=$5
+  local out rc
+  out=$( cd "$B" && bash bench.sh "$envf" "TOPO-$arm-$label" "$B/ops-bounded/c$rung.yaml" \
+                                  "$RUNS_PER_RUNG" "$secs" "$win" 2>&1 )
+  rc=$?
+  printf '%s\n' "$out"
+  printf '%s\n' "$out" > "$LOGDIR/point-$arm-$label.log"
+  case "$out" in
+    *"=> MEDIAN"*) return 0 ;;
+    *) die "point $arm/$label produced no valid run (bench.sh exit $rc, which is 0 even for this).
+       The cluster is left UP so this can be investigated. Full output: $LOGDIR/point-$arm-$label.log" ;;
+  esac
+}
+
 # --------------------------------------------------------------------------- one arm
 run_arm(){
   local row=$1
@@ -347,6 +428,7 @@ run_arm(){
   echo "  licence : demands $demand logical CPUs"
 
   require_hosts "$SRV1" "$SRV2" "$CLIENT"
+  require_docker
   require_clean
 
   say "ARM $name -- config"
@@ -383,24 +465,29 @@ EOF
   INSTANCE="$instance" NODES_PER_HOST="$per_host" SNAP="$snap" ENVF="$envf" ARMS_FILE="$armsf" \
     bash "$B/gcvm25.sh" stage "$name" || die "arm $name could not be staged on the settled JVM"
 
-  say "ARM $name -- warm-up (DISCARDED)"
+  local first; first=$(echo "$RUNGS" | awk '{print $1}')
+
+  say "ARM $name -- warm-up (DISCARDED, but it must still SUCCEED)"
   # ⚠️ Discarded on purpose. A freshly deployed cluster runs its first point systematically fast --
   # 32.9k against a 30-31.5k steady state over eight identical runs -- so a ladder that starts on a
   # fresh deploy reads as degradation that is really the first point being special. Burn it first.
-  ( cd "$B" && bash bench.sh "$envf" "TOPO-$name-WARMUP-DISCARDED" \
-      "$B/ops-bounded/c$(echo "$RUNGS" | awk '{print $1}').yaml" 1 "$WARM_SECS" "$WARM_WIN" ) \
-      || echo "  (warm-up run reported a failure; it is discarded either way)"
+  #
+  # ⚠️ But DISCARDED IS NOT THE SAME AS ALLOWED TO FAIL, and the first version had it backwards:
+  # it printed "(the warm-up reported a failure; it is discarded either way)" and carried on into
+  # 80 minutes of ladder. The warm-up is the cheapest possible proof that this arm can generate
+  # load at all. If it cannot, nothing after it can either, and the right cost of finding out is
+  # five minutes rather than an hour and a half.
+  run_point "$name" "WARMUP-DISCARDED" "$first" "$WARM_SECS" "$WARM_WIN"
 
   say "ARM $name -- verify the collector actually in use"
   verify_collector "$instance" "$total"
 
-  local first; first=$(echo "$RUNGS" | awk '{print $1}')
   for r in $RUNGS; do
     say "ARM $name -- rung c$r ($(( r * 6 )) operations in flight, $(python3 -c "print('%.2f' % ($r*6/($total*$cores)))") per physical core)"
-    ( cd "$B" && bash bench.sh "$envf" "TOPO-$name-c$r" "$B/ops-bounded/c$r.yaml" "$RUNS_PER_RUNG" "$RUN_SECS" "$RUN_WIN" )
+    run_point "$name" "c$r" "$r" "$RUN_SECS" "$RUN_WIN"
   done
   say "ARM $name -- repeat of rung c$first, to price the drift WITHIN this arm"
-  ( cd "$B" && bash bench.sh "$envf" "TOPO-$name-c$first-REPEAT" "$B/ops-bounded/c$first.yaml" "$RUNS_PER_RUNG" "$RUN_SECS" "$RUN_WIN" )
+  run_point "$name" "c$first-REPEAT" "$first" "$RUN_SECS" "$RUN_WIN"
 
   say "ARM $name -- harvest and tear down"
   harvest "$name" "$instance"
