@@ -345,13 +345,49 @@ EOPY
 # ⚠️ AND AN EXIT CODE IS NOT ENOUGH FOR A DEPLOY, only for a validation. deployCluster SKIPS on
 # config drift and exits 0 having changed nothing, so every deploy here is followed by
 # verify_topology, which counts the units that are actually running.
+# Evidence that a step died of the LINK rather than of anything about the lab.
+#
+# ⚠️ Matched against the step's own log, and nothing else is ever retried. A deploy that failed
+# because the config is wrong, the licence is expired or a unit will not start must fail on the
+# first attempt and stay failed -- retrying those would turn a real defect into three identical
+# failures and an operator who has stopped reading.
+TRANSPORT_LOSS='lost connection|Connection closed|Connection reset|Operation timed out|ssh_dispatch_run_fatal|Broken pipe|Connection timed out|kex_exchange_identification'
+
+# ⚠️ Why retrying a transport failure is honest here, and why it is specifically NOT "retry until
+# it works". Measured 2026-12-06: the 58 MB generator archive reached vm03 complete and
+# gzip-valid -- same byte count as the local file -- and scp STILL returned exit 1 with "lost
+# connection", because the tunnel died as the session closed. The artefact was correct; only the
+# control channel was gone. That abort cost an eight-hour campaign at its first arm over work
+# that had actually succeeded.
+#
+# Every step this runs is a deploy, a teardown or a validation -- all idempotent, all designed to
+# be re-run. ⚠️ No MEASUREMENT passes through here: run_point calls bench.sh directly, precisely
+# so that a rung interrupted by a dropped link can never be quietly re-run into a plausible
+# number. Keep it that way.
+GRADLE_TRIES=${GRADLE_TRIES:-3}
 gradle_step(){
   local what=$1; shift
-  local log="$LOGDIR/$(date +%H%M%S)-${what// /-}.log"
-  ( cd "$P" && ./gradlew "$@" -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT ) > "$log" 2>&1
-  local rc=$?
-  grep -E "✅|⚠️|🙈|❌" "$log" | tail -4
-  [ $rc -eq 0 ] || { echo "  --- last 20 lines of $log:"; tail -20 "$log"; die "$what failed (gradle exit $rc)"; }
+  local try=1 rc log
+  while :; do
+    log="$LOGDIR/$(date +%H%M%S)-${what// /-}.log"
+    ( cd "$P" && ./gradlew "$@" -PdemoConfigFile=$CFG -PdemoOutputDirectory=$LAB_OUTPUT ) > "$log" 2>&1
+    rc=$?
+    grep -E "✅|⚠️|🙈|❌" "$log" | tail -4
+    [ $rc -eq 0 ] && return 0
+
+    if [ $try -lt "$GRADLE_TRIES" ] && grep -qE "$TRANSPORT_LOSS" "$log"; then
+      echo "  ⚠️ '$what' failed on the LINK, not on the lab (attempt $try of $GRADLE_TRIES):"
+      grep -oE "$TRANSPORT_LOSS" "$log" | sort -u | sed 's/^/       /'
+      wait_for_lab
+      try=$(( try + 1 ))
+      echo "  retrying '$what'"
+      continue
+    fi
+
+    echo "  --- last 20 lines of $log:"; tail -20 "$log"
+    [ $try -gt 1 ] && echo "  (this was attempt $try of $GRADLE_TRIES)"
+    die "$what failed (gradle exit $rc)"
+  done
 }
 
 # ⚠️ THE JDK SYMLINK IS HOST-GLOBAL AND SURVIVES TEARDOWN. `gcvm25.sh stage` points
