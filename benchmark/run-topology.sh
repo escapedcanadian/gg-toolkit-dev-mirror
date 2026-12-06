@@ -226,7 +226,12 @@ die(){
   }
   exit 1
 }
-sshx(){ local h=$1; shift; ssh $SSHOPT root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
+# ⚠️ `-n` is load-bearing, not tidiness. Without it ssh reads its own stdin to forward to the
+# remote, and it inherits whatever stdin it is called under -- including, on 2026-12-06, the arms
+# table the campaign loop was reading from. One arm ran, ssh swallowed the other four rows, and
+# the loop hit EOF and printed "ALL ARMS DONE" with exit 0. Command substitution does not protect
+# you: `$(sshx ...)` captures stdout and leaves stdin alone. No caller here feeds ssh on stdin.
+sshx(){ local h=$1; shift; ssh -n $SSHOPT root@"$h" "$@" 2>&1 | grep -v '^Warning: Permanently added'; }
 
 field(){ echo "$1" | awk -F'|' -v n="$2" '{gsub(/^ +| +$/,"",$n); print $n}'; }
 
@@ -827,14 +832,39 @@ fi
 # in a subshell: the loop below must NOT be `echo "$ARMS" | while read`, or every arm would run in
 # its own subshell and an `exit 1` from die() would kill the subshell and let the campaign carry on
 # to the next arm with the lab in whatever state the failure left it.
+#
+# ⚠️ AND THE TABLE IS READ ON FD 3, NOT STDIN. `done < arms.txt` makes the arms table the standard
+# input of every command in the loop body, and ssh reads stdin to forward it. On 2026-12-06 the
+# first arm's ssh calls ate rows two to five, the loop reached EOF, and the campaign announced
+# "ALL ARMS DONE" and exited 0 having measured one arm of five. Nothing failed; nothing said so.
+# `sshx` now passes -n as well -- either fix alone is sufficient, which is exactly why both are
+# here: the next command added to an arm might also read stdin, and the next ssh call might be
+# written without the helper.
 printf '%s\n' "$ARMS" | grep '|' > "$LOGDIR/arms.txt"
-while read -r row; do
+arms_wanted=0; arms_ran=0
+while read -r row <&3; do
   [ -n "$row" ] || continue
+  want_arm "$(field "$row" 1)" && arms_wanted=$(( arms_wanted + 1 ))
   write_env "$(field "$row" 1)" "$(field "$row" 2)" "$(field "$row" 3)"
   run_arm "$row"
-done < "$LOGDIR/arms.txt"
+  arms_ran=$(( arms_ran + 1 ))
+done 3< "$LOGDIR/arms.txt"
 
-say "ALL ARMS DONE -- artefacts in $OUTROOT"
+# ⚠️ "ALL ARMS DONE" is a claim, so it has to be earned. die() exits, so a failed arm never
+# reaches here -- the only way to arrive with a short count is the loop ending quietly, which is
+# the failure above and is invisible by construction. Count the rows actually read against the
+# rows in the file, and refuse to print the banner if they disagree.
+arms_total=$(grep -c '|' "$LOGDIR/arms.txt")
+if [ "$arms_ran" -ne "$arms_total" ]; then
+  echo
+  echo "ABORT: the arm loop ended after $arms_ran of $arms_total rows without any arm failing."
+  echo "  That is not a result. Something in an arm consumed the arms table on stdin -- see the"
+  echo "  fd-3 note above. The arms that DID run are valid; the rest were never attempted."
+  echo "  Arms in the table : $(awk -F'|' '{gsub(/ /,"",$1); printf "%s ", $1}' "$LOGDIR/arms.txt")"
+  exit 1
+fi
+
+say "ALL ARMS DONE ($arms_ran of $arms_total arms; $arms_wanted selected) -- artefacts in $OUTROOT"
 ls -R "$OUTROOT" | head -40
 echo
 echo "  ⚠️ The lab is left TORN DOWN, with no cluster and no generator -- but NOT in its shipped"
