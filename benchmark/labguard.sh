@@ -18,6 +18,51 @@ r=json.load(sys.stdin)['data']['result']
 print(float(r[0]['value'][1]) if r else 'nan')" 2>/dev/null || echo nan
 }
 
+lab_cpu_profile() {
+  # $1 = server host, $2 = rate window (e.g. 12m), $3 = OPTIONAL evaluation time (RFC3339 or epoch;
+  # default now). The time argument is not decoration: it is how this gets tested against a window
+  # whose answer is already known, and how the CPU figures for an OLD campaign can be re-derived
+  # from Prometheus after the fact -- which was needed the day this was written, because every
+  # campaign before it recorded the wrong quantity. Prints three fields:
+  #     <percent of ONLINE logical CPU time busy>  <physical cores engaged>  <busy threads per core>
+  # or "nan nan nan". Never fails the caller, for the same reason lab_q does not.
+  #
+  # ⚠️ WHY A PERCENT AND NOT A COUNT. This used to print
+  # `sum(rate(node_cpu_seconds_total{mode!="idle"}))` raw -- busy logical CPUs -- under a column
+  # headed `srv`, which reads irresistibly as a percentage and is not one. It was quoted as
+  # "16% of 64 logical CPUs" in a written summary when the machine was at 25%. Worse, the
+  # denominator MOVES: at SMT=4 only 32 CPUs are online, so the identical number means twice as
+  # much. Dividing by the count of online CPUs makes the figure mean the same thing at any SMT.
+  #
+  # ⚠️ WHY NOT lparstat's physc, which is the obvious instrument and was the plan. These LPARs are
+  # `type=Dedicated mode=Capped`, and on a dedicated partition physc is the ENTITLEMENT, not
+  # consumption: measured 2026-12-07 on vm01, physc=8.00 at 100% idle AND physc=8.00 with 16
+  # threads spinning. It never moves, so a physc column would have been a constant dressed as a
+  # measurement. (On a SHARED partition it would mean what everyone expects. Ours are not.)
+  #
+  # So physical engagement is derived from the per-CPU series instead. Power allocates 8 CPU ids
+  # per core regardless of SMT level (cpu0-7 -> core 0, cpu8-15 -> core 8; verified on the lab),
+  # so `cpu // 8` is the core id at SMT=8, 4, 2 and 1 alike.
+  #
+  # `threads per core` is the figure that survives an SMT change: it says how much work each
+  # PHYSICAL core carries, in units of hardware threads. Cores-engaged saturates at 8 on this
+  # workload and discriminates nothing, but it is printed because a run that engages 3 cores
+  # instead of 8 is a pinning fault, and that must not be invisible.
+  curl -s --max-time 25 --data-urlencode \
+    "query=sum by (cpu) (rate(node_cpu_seconds_total{instance=\"$1:9100\",mode!=\"idle\"}[$2]))" \
+    ${3:+--data-urlencode "time=$3"} \
+    "$LAB_PROM/api/v1/query" \
+    | python3 -c "import json,sys,collections
+r=json.load(sys.stdin)['data']['result']
+if not r: print('nan nan nan'); raise SystemExit
+per={int(x['metric']['cpu']):float(x['value'][1]) for x in r}
+n=len(per); total=sum(per.values())
+cores=collections.defaultdict(float)
+for c,v in per.items(): cores[c//8]+=v
+eng=sum(1 for v in cores.values() if v>0.05)
+print('%.1f %d %.2f'%(100*total/n, eng, (total/eng) if eng else 0.0))" 2>/dev/null || echo "nan nan nan"
+}
+
 lab_active_generators() {
   # Every active generator unit across the estate, as "<host> <unit>" lines.
   for h in $LAB_ALL_HOSTS; do

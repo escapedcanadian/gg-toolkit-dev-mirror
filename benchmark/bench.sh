@@ -123,9 +123,15 @@ for i in $(seq 1 "$RUNS"); do
   lat=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum$sel[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count$sel[$WINDOW]))/1e6")
   put=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum${sel%\}},op=\"put\"}[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count${sel%\}},op=\"put\"}[$WINDOW]))/1e6")
   get=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum${sel%\}},op=\"get\"}[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count${sel%\}},op=\"get\"}[$WINDOW]))/1e6")
-  srv=""
+  # ⚠️ $WINDOW, not a hardcoded [3m]. The old version described the last THREE minutes while every
+  # other figure on the line described the last twelve, so the CPU column and the throughput it sat
+  # beside were measuring different intervals of the same run. Nothing flagged it because both
+  # numbers were plausible.
+  srv=""; cores=""
   for h in $LAB_SERVERS; do
-    srv="$srv$(lab_q "sum(rate(node_cpu_seconds_total{instance=\"$h:9100\",mode!=\"idle\"}[3m]))" | cut -c1-4)/"
+    read -r pct eng tpc <<<"$(lab_cpu_profile "$h" "$WINDOW")"
+    srv="$srv$pct/"
+    cores="$cores$eng@$tpc/"
   done
   # ⚠️ BOTH SCOPED TO service_name. This Prometheus serves every cluster in the lab, and these two
   # queries used to range over all of them. A second cluster (pilot-a2) has been parked on the
@@ -167,8 +173,11 @@ print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e
 " 2>/dev/null || echo "nan|nan|nan|nan|nan|999|DISCARD|nan|nan")
 
   IFS='|' read -r t f l pu ge err ok rp rw <<< "$line"
-  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %s | little %3s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
-    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$err" "$rp" "${copies%%.*}" "$rw" "$ok"
+  # `srv` is PERCENT of online logical CPU time, per server. `core` is <cores engaged>@<busy
+  # hardware threads per engaged core> -- see lab_cpu_profile for why that pair replaced a raw
+  # busy-CPU count, and why it is not lparstat's physc.
+  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | little %3s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
+    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$err" "$rp" "${copies%%.*}" "$rw" "$ok"
   # On its own line: a percentile set is wider than the throughput row and wrapping it into that
   # row made both unreadable. Printed even for a discarded run — the tail is often WHY it was
   # discarded.
