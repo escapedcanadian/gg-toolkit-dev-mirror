@@ -171,7 +171,13 @@ PARFLAGS="-XX:+UseParallelGC -XX:ParallelGCThreads=8"
 #          4          24    3.0  <- knee     1.5
 #          8          48    6.0              3.0  <- knee
 #         16          96   12.0              6.0
-RUNGS="2 4 8 16"
+#
+# Overridable so a run under a time limit can go DESCENDING -- `RUNGS="16 8 4 2"`. The order is not
+# cosmetic: the drift-control repeat follows the FIRST rung (see `first=` below), and every finished
+# rung is a complete datapoint against a baseline. Descending therefore degrades gracefully -- walk
+# away after one rung and you still have the hardest one, measured and comparable. Ascending does
+# not: it spends the first hour on the rungs that discriminate least.
+RUNGS="${RUNGS:-2 4 8 16}"
 
 # ⚠️ 900 s, not sweep-lpar.sh's 300. Checkpoints fire every 180 s, so a 300 s run holds 1.67 of
 # them and scores an arm partly on whether it happened to catch a burst. That artefact has already
@@ -226,6 +232,39 @@ die(){
   }
   exit 1
 }
+
+# ⚠️ SMT must be restored on EVERY exit path, not just the happy one. A run interrupted at the
+# keyboard, or killed when the controller's lid closes, leaves the machines at a reduced SMT that
+# nothing downstream complains about -- the next cluster starts fine and simply scores wrong. That
+# is the whole hazard, so it is handled by a trap rather than by remembering.
+#
+# Deliberately best-effort and non-fatal: if the trap fires because the LINK died, the restore
+# cannot work either, and dying inside the trap would replace a clear message with a confusing one.
+# It says so loudly instead, naming the command to run by hand.
+# ⚠️ Does its own ssh rather than calling set_smt, for two reasons learned on 2026-12-07. set_smt
+# can die(), and a die() inside an EXIT trap ends the trap early -- so the SECOND host would never
+# be restored. And the first version called it as `set_smt 8 >/dev/null 2>&1`, which swallowed that
+# die's message, so the restore ran, half-worked, and reported nothing at all. A safety net that
+# cannot explain itself is not one.
+restore_smt_on_exit(){
+  local rc=$? h got bad=0
+  [ "${LAB_SMT:-8}" = "8" ] && exit $rc
+  echo >&2
+  for h in "$SRV1" "$SRV2"; do
+    got=$(ssh -n $SSHOPT root@"$h" "ppc64_cpu --smt=8 >/dev/null 2>&1; ppc64_cpu --smt 2>&1 | tr -d ' '" 2>/dev/null)
+    case "$got" in
+      "SMT=8") echo "  ok   $h: SMT restored to 8" >&2 ;;
+      *)       bad=1; echo "  ⚠️ $h: SMT reads '${got:-<unreachable>}', NOT restored" >&2 ;;
+    esac
+  done
+  [ "$bad" = "1" ] && {
+    echo "     A server left below SMT=8 breaks nothing and silently skews the NEXT measurement" >&2
+    echo "     taken on this lab. Put it back by hand:" >&2
+    echo "         ssh root@$SRV1 ppc64_cpu --smt=8 ; ssh root@$SRV2 ppc64_cpu --smt=8" >&2
+  }
+  exit $rc
+}
+trap restore_smt_on_exit EXIT INT TERM
 # ⚠️ `-n` is load-bearing, not tidiness. Without it ssh reads its own stdin to forward to the
 # remote, and it inherits whatever stdin it is called under -- including, on 2026-12-06, the arms
 # table the campaign loop was reading from. One arm ran, ssh swallowed the other four rows, and
@@ -472,6 +511,48 @@ reset_jdk(){
   done
 }
 
+# ⚠️ SMT is MACHINE-WIDE and does NOT survive a reboot, and nothing in the toolkit manages it.
+# `ppc64_cpu --smt=N` is an OS call inside the LPAR -- no HMC, no IBM. Physical cores are untouched;
+# only the hardware threads per core change, so an arm at SMT=4 is the SAME cores as one at SMT=8.
+#
+# The CPUAffinity masks in the node units survive the change untouched, which is what makes this a
+# clean experiment. Power allocates 8 CPU ids PER CORE regardless of SMT level (verified on the lab:
+# cpu0-7 -> core 0, cpu8-15 -> core 8, cpu56-63 -> core 56), so lowering SMT takes ids offline
+# *within* each core's block and a mask like `CPUAffinity=8-15` still means exactly core 8 at
+# SMT=8, 4, 2 or 1.
+#
+# Set it BEFORE the nodes start: the JVM reads availableProcessors() once, at startup, and that
+# reading is the entire mechanism under test. Changing SMT under a running node proves nothing.
+#
+# ⚠️ Comparing the `srv` CPU column ACROSS SMT levels is wrong without renormalising. It is
+# sum(rate(node_cpu_seconds_total{mode!="idle"})) -- busy logical CPUs, not a percentage -- and the
+# denominator moves with SMT (64 -> 32 -> 16). "16 busy" is 25% at SMT=8 and 50% at SMT=4.
+# Throughput and the latency percentiles are unaffected.
+LAB_SMT="${LAB_SMT:-8}"
+set_smt(){
+  local want=$1 h got
+  for h in "$SRV1" "$SRV2"; do
+    # ⚠️ The result is read from OUTPUT and never from sshx's exit status, and that is not fussiness.
+    # sshx pipes through `grep -v`, and under `set -o pipefail` a pipeline whose grep matched nothing
+    # exits 1 -- so ANY remote command that succeeds SILENTLY reports failure. `ppc64_cpu --smt=N` is
+    # exactly that: exit 0, no output. The first version of this checked the status and aborted the
+    # campaign on a change it had just made correctly, which also left one machine at the new SMT
+    # while claiming it had failed to set it. Nothing else in this script trusts sshx's status
+    # either; the convention is to capture output and match it positively.
+    got=$(sshx "$h" "command -v ppc64_cpu >/dev/null 2>&1 || { echo NO_PPC64_CPU; exit 0; }
+                     ppc64_cpu --smt=$want >/dev/null 2>&1
+                     ppc64_cpu --smt 2>&1 | tr -d ' '")
+    case "$got" in
+      # "SMT=4" is the only acceptable answer. `ppc64_cpu --smt` says "SMT: Partially enabled" when a
+      # change half-applied across cores, which must fail here rather than score an arm on a machine
+      # whose cores disagree with each other.
+      "SMT=$want") echo "  ok   $h: $got  ($(sshx "$h" nproc | tr -cd '0-9') online cpus)" ;;
+      NO_PPC64_CPU) die "$h: ppc64_cpu is not installed -- cannot set SMT (package: powerpc-utils)" ;;
+      *) die "$h: asked for SMT=$want, machine reports '${got:-<no answer>}' -- refusing to measure a half-applied SMT change" ;;
+    esac
+  done
+}
+
 # ⚠️ DESTRUCTIVE, DELIBERATELY, AND ONLY FOR AN INSTANCE ABOUT TO BE DEPLOYED FRESH. Teardown keeps
 # the page store and the WAL, and the previous arm MOVED that instance's WAL onto /mnt/pmem. A
 # redeploy writes a node config pointing at the empty NVMe WAL directory while the surviving page
@@ -685,6 +766,7 @@ run_arm(){
 
   say "ARM $name -- put the JDK back to the shipped Semeru, and clear this instance's leftovers"
   reset_jdk
+  set_smt "$LAB_SMT"
   clear_instance_state "$instance"
 
   say "ARM $name -- deploy"
@@ -865,6 +947,17 @@ if [ "$arms_ran" -ne "$arms_total" ]; then
 fi
 
 say "ALL ARMS DONE ($arms_ran of $arms_total arms; $arms_wanted selected) -- artefacts in $OUTROOT"
+
+# ⚠️ SMT is restored HERE, not left to the operator, because unlike the JDK symlink nothing
+# downstream fails loudly on it. A cluster deployed later at SMT=4 comes up perfectly and simply
+# scores differently, which is the worst kind of leftover: it does not break anything, it just
+# quietly invalidates the next measurement. Restored even when this run never lowered it.
+if [ "$LAB_SMT" != "8" ]; then
+  say "RESTORE SMT=8 (this run measured at SMT=$LAB_SMT)"
+  set_smt 8
+  LAB_SMT=8          # the trap is the safety net for every OTHER exit path; disarm it here
+fi
+
 ls -R "$OUTROOT" | head -40
 echo
 echo "  ⚠️ The lab is left TORN DOWN, with no cluster and no generator -- but NOT in its shipped"
