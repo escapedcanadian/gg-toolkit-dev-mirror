@@ -197,6 +197,22 @@ done'
   # costs throughput. The driver only adds it when PARFLAGS is overridden for an attribution run,
   # so a run that forgets it still produces valid LEAF attribution -- `--call-graph fp` simply
   # yields one-frame stacks. That degrades quietly, so the report prints which mode it got.
+  #
+  # ⚠️ --no-call-graph ON THE FLAT REPORT, and it is not a style choice. `perf report` prints each
+  # symbol's call-graph tree whenever the data has one, so a `head -N` spends ~15 lines per symbol
+  # on trees. The 2026-12-08 attribution run asked for head -40 and captured THREE symbols --
+  # about 46% of samples -- while looking like a full report. Flat, the same budget reaches ~76%.
+  # If you cap this report with head, cap a report that is one line per symbol.
+  #
+  # ⚠️ The callers report needs --no-children. With children accumulated, every Java frame rolls
+  # up into the thread entry and the whole section reports `__clone 96.51%`, which is true and
+  # useless. --percent-limit 1 keeps the trees to symbols worth reading.
+  #
+  # ⚠️ perf.data is named PER POINT. It used to be one /tmp/perfrec.data that each point
+  # overwrote, so when the flat-report bug above was found, only the LAST point could be
+  # re-reported and the write-heavy half of the differential had to be re-measured. ~1.5 GB per
+  # point per host against 110 GB free; keeping them means a report bug costs a re-report, not a
+  # re-run.
   PR_SECS="${LAB_PERFREC_SECS:-0}"
   PR_EVENT="${LAB_PERFREC_EVENT:-pm_cmpl_stall_hwsync}"
   PR_CMD='JB=/opt/gridgain-demo/jdk/current/bin
@@ -218,11 +234,13 @@ for p in $P; do
     && echo "### FRAMEPOINTER on (call graphs valid)" \
     || echo "### FRAMEPOINTER OFF -- leaf attribution only, stacks will be one frame deep"
 done
-perf record -q -e '"$PR_EVENT"' -a --call-graph fp -o /tmp/perfrec.data -- sleep '"$PR_SECS"' 2>&1 | head -3
+D=/tmp/perfrec-'"$LABEL"'-run'"$i"'.data
+perf record -q -e '"$PR_EVENT"' -a --call-graph fp -o $D -- sleep '"$PR_SECS"' 2>&1 | head -3
+echo "### DATA $D $(ls -la $D 2>/dev/null | awk "{print \$5}") bytes"
 echo "### REPORT (self, by symbol)"
-perf report -i /tmp/perfrec.data --stdio --no-children -s sym,dso 2>/dev/null | grep -vE "^#|^$" | head -40
-echo "### REPORT (callers of the top Java symbols)"
-perf report -i /tmp/perfrec.data --stdio -g graph,0.5,caller -s sym 2>/dev/null | grep -vE "^#|^$" | head -60'
+perf report -i $D --stdio --no-children --no-call-graph -s sym,dso 2>/dev/null | grep -vE "^#|^$" | head -60
+echo "### REPORT (callers, symbols above 1%)"
+perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-limit 1 2>/dev/null | grep -vE "^#|^$" | head -150'
 
   t0=$(date +%s)
   PERF_PIDS=(); perf_fired=0; js_fired=0; pr_fired=0
