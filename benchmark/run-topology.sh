@@ -149,6 +149,31 @@ CFG="src/main/resources/demo-config-lpar-pilot.yaml"
 OUTROOT="${OUTROOT:-$B/topo-out}"
 LOGDIR="$OUTROOT/logs"
 
+# ⚠️ THE SAME DISEASE, one directory over. perf and jstack captures are named only for the arm and
+# rung -- perf-TOPO-T2x8-c48-run1-<host>.txt -- and every lab.env.* defaults LAB_CAPTURE_DIR to one
+# FLAT shared cache. So two campaigns that measure the same arm at the same rung write the same
+# filenames, and the second silently destroys the first.
+#
+# That is not hypothetical. On 2026-12-08 the JDK-25 re-baseline re-ran T2x8 at c1 and c48 and
+# overwrote the JDK-17 stall counters and EVERY JDK-17 thread dump -- the raw evidence behind the
+# barrier and thread-state analysis. The derived numbers survived only because they had already
+# been written into charts and a report; nothing in the harness noticed or warned. The gc logs and
+# snapshots were already protected (that is what OUTROOT above is for); the captures were missed
+# because they live outside OUTROOT.
+#
+# ⚠️ They stay OUT of OUTROOT deliberately. The HDR files beside them run 45-70 MB per point, and
+# OUTROOT sits inside the repo working tree where harvested logs and charts do get committed.
+# Namespacing the cache keeps multi-hundred-MB captures out of git while making a collision
+# impossible. The tag is the OUTROOT path RELATIVE TO benchmark/, flattened -- run-curve.sh invokes
+# this script once per rung with OUTROOT=<base>/c$r, so a bare basename would be "c48" for every
+# campaign and would collide exactly as before.
+CAPTAG=${OUTROOT#"$B"/}
+CAPTAG=${CAPTAG#/}
+CAPTAG=$(printf '%s' "$CAPTAG" | tr -c 'A-Za-z0-9._-' '-')
+LAB_CAPTURE_DIR="${LAB_CAPTURE_DIR:-$HOME/.cache/gridgain-bench/hdr/$CAPTAG}"
+export LAB_CAPTURE_DIR
+mkdir -p "$LAB_CAPTURE_DIR" || { echo "cannot create capture dir $LAB_CAPTURE_DIR" >&2; exit 1; }
+
 SRV1=129.40.56.124
 SRV2=129.40.56.120
 CLIENT=129.40.56.115
@@ -489,27 +514,50 @@ gradle_step(){
   done
 }
 
-# ⚠️ THE JDK SYMLINK IS HOST-GLOBAL AND SURVIVES TEARDOWN. `gcvm25.sh stage` points
-# /opt/gridgain-demo/jdk/current at HotSpot and deliberately does not restore, and teardown does
-# not touch it either. So the NEXT arm deploys a fresh cluster whose node.env carries the shipped
-# Semeru flags -- including -Xgcthreads1 -- against a HotSpot JVM, and HotSpot REFUSES to start on
-# them. The deploy then dies with
-#     ❌ Unit 'gridgain-t2x4-0' on host 'vm01' is 'inactive'/'dead' after 0 restart(s)
-# and, in the journal, "Could not create the Java Virtual Machine" -- which names neither the JDK
-# nor the flag. This is the loud half of the asymmetry jvmswitch.sh exists for; the quiet half
-# (OpenJ9 silently ignoring HotSpot flags) would have been far worse.
-JDK_SHIPPED=17.0.20.10
+# THE JDK SYMLINK IS HOST-GLOBAL AND SURVIVES TEARDOWN, so reset_jdk points it at the shipped JDK
+# before every deploy and `gcvm25.sh stage` then moves the flags to the arm's.
+#
+# The shipped JDK is Red Hat's OpenJDK 25.0.5 (hotspot-25). It used to be Semeru 17.0.20.10, and
+# the switch removed a safety property that has to be replaced deliberately rather than missed:
+#
+#   Semeru shipped alongside OpenJ9-only flags (-Xgcthreads1), which HotSpot REFUSES to start on.
+#   That made a silently-failed stage LOUD -- the node simply would not come up. With a HotSpot
+#   JDK on both sides those flags start fine, so a failed stage would leave a node on the shipped
+#   2 GiB heap and report a plausible topology result that is quietly wrong.
+#
+# ⚠️ What replaces it: the shipped host_jvm_opts deliberately name NO COLLECTOR, so a fresh deploy
+# comes up on JDK 25's default, G1. Every arm here demands Parallel and the post-deploy GC-log
+# check asserts "Using Parallel", so a stage that failed to apply shows G1 and aborts the arm.
+# Do NOT put -XX:+UseParallelGC into the shipped config: it would make the failure silent again.
+JDK_SHIPPED=hotspot-25
+# ⚠️ The verification compares RESOLVED TARGETS, not the spelling of the path. It used to match
+# the shipped JDK's *name* as a substring of `readlink -f current`, which worked only because
+# every JDK then lived as a real directory under /opt/gridgain-demo/jdk/ -- `17.0.20.10` resolved
+# to `/opt/gridgain-demo/jdk/17.0.20.10` and the name survived into the resolved path.
+#
+# hotspot-25 is a SYMLINK to /usr/lib/jvm/java-25-openjdk (the distro's own install), so `-f`
+# resolves straight past it and the shipped name is nowhere in the answer. On 2026-12-08 that
+# aborted the arm on a host whose symlink had just been set CORRECTLY, reporting a JDK mismatch
+# that did not exist. The check had always been a path-spelling check wearing an identity check's
+# error message; a JDK installed outside that directory was all it took to expose it.
+#
+# Comparing `readlink -f current` to `readlink -f <shipped>` asks the question actually meant --
+# do these two names reach the same JDK -- and is indifferent to how many symlink levels lie
+# between, so it keeps working wherever a future JDK is installed.
 reset_jdk(){
-  local h t
+  local h t want
   for h in "$SRV1" "$SRV2"; do
     [ "$(sshx "$h" "[ -x /opt/gridgain-demo/jdk/$JDK_SHIPPED/bin/java ] && echo yes || echo no")" = "yes" ] \
       || die "$h: no runnable java at /opt/gridgain-demo/jdk/$JDK_SHIPPED -- refusing to deploy a cluster that cannot start"
     sshx "$h" "ln -sfn /opt/gridgain-demo/jdk/$JDK_SHIPPED /opt/gridgain-demo/jdk/current" >/dev/null
     t=$(sshx "$h" "readlink -f /opt/gridgain-demo/jdk/current")
-    case "$t" in
-      *"$JDK_SHIPPED"*) echo "  ok   $h: jdk/current -> $t" ;;
-      *) die "$h: jdk/current is '$t', not the shipped Semeru -- the deploy would fail at node start" ;;
-    esac
+    want=$(sshx "$h" "readlink -f /opt/gridgain-demo/jdk/$JDK_SHIPPED")
+    [ -n "$want" ] || die "$h: cannot resolve /opt/gridgain-demo/jdk/$JDK_SHIPPED -- refusing to verify against an empty target"
+    if [ "$t" = "$want" ]; then
+      echo "  ok   $h: jdk/current -> $JDK_SHIPPED -> $t"
+    else
+      die "$h: jdk/current resolves to '$t', but the shipped $JDK_SHIPPED resolves to '$want' -- the deploy would fail at node start"
+    fi
   done
 }
 
@@ -701,7 +749,7 @@ print(len(cores) if not unpinned else -1)" 2>/dev/null || echo -1)
 # The settled JVM is proved twice, and both are needed. verify_cmdline (inside `gcvm25.sh stage`)
 # reads the flags off the running JVM's own command line; this reads the COLLECTOR ACTUALLY IN USE
 # out of the GC log. HotSpot refuses to start on OpenJ9's flags, so stage 1 is loud; but a node
-# that fell back to the shipped Semeru config must not be scored.
+# that fell back to the shipped config must not be scored.
 #
 # ⚠️ THE BANNER ALONE IS NOT EVIDENCE, AND THIS IS NOT HYPOTHETICAL. The first version of this
 # check grepped "Using Parallel" out of $LOGROOT/node-N/gc.log and certified all four nodes of the
@@ -813,7 +861,7 @@ run_arm(){
   say "ARM $name -- config"
   select_arm "$entry"
 
-  say "ARM $name -- put the JDK back to the shipped Semeru, and clear this instance's leftovers"
+  say "ARM $name -- put the JDK back to the shipped $JDK_SHIPPED, and clear this instance's leftovers"
   reset_jdk
   set_smt "$LAB_SMT"
   clear_instance_state "$instance"
@@ -844,7 +892,7 @@ CAMPAIGN_TITLE="PHASE 3 TOPOLOGY: $name -- $total nodes x $cores cores, $per_hos
 OUT="$OUTROOT/$name"
 LABEL_PREFIX=TOPO
 campaign_arms(){
-arm  $name  hs  "$flags"  "Using Parallel"  ""  ""  "the settled JVM on this arm's topology"
+arm  $name  hs25  "$flags"  "Using Parallel"  ""  ""  "the settled JVM on this arm's topology"
 }
 EOF
   INSTANCE="$instance" NODES_PER_HOST="$per_host" SNAP="$snap" ENVF="$envf" ARMS_FILE="$armsf" \
@@ -932,6 +980,7 @@ echo "  rungs   : $RUNGS  (x6 generator processes = ${inflight}operations in fli
 echo "  per arm : ${per_arm}s of measurement (~$(( per_arm / 60 )) min) plus deploy, stage and teardown"
 echo "  total   : $n_arms arms, roughly $(( (per_arm + 1500) * n_arms / 3600 )) h unattended"
 echo "  output  : $OUTROOT"
+echo "  captures: $LAB_CAPTURE_DIR"
 
 if [ "$MODE" = plan ]; then
   echo
@@ -968,7 +1017,8 @@ if [ "$MODE" = probe ]; then
   echo
   echo "  probe done (overall rc=$rc). Nothing was changed."
   echo "  ⚠️ Expected on an untouched lab BEFORE Phase 3 deploys: require_clean and"
-  echo "     verify_collector both FAIL -- the shipped cluster is up and it is on Semeru."
+  echo "     verify_collector both FAIL -- the shipped cluster is up, and it is on the shipped"
+  echo "     flags, which name no collector and so come up on JDK 25's default G1, not Parallel."
   echo "     If those two PASS here, they are not checking what they claim to."
   exit 0
 fi
@@ -1023,10 +1073,7 @@ fi
 
 ls -R "$OUTROOT" | head -40
 echo
-echo "  ⚠️ The lab is left TORN DOWN, with no cluster and no generator -- but NOT in its shipped"
-echo "     state. /opt/gridgain-demo/jdk/current still points at HotSpot, because gcvm25.sh's"
-echo "     stage mode does not restore and teardown does not touch the symlink. The next cluster"
-echo "     deployed here by ANY route will come up on the shipped Semeru flags against a HotSpot"
-echo "     JVM and fail to start, reporting only 'Could not create the Java Virtual Machine'."
-echo "     This script calls reset_jdk before each of its own deploys; nothing else will."
-echo "     Put it back by hand with:  ./jvmswitch.sh use $JDK_SHIPPED"
+echo "  The lab is left TORN DOWN, with no cluster and no generator. The JDK symlink is left"
+echo "  where the campaign put it, and that is now FINE: shipped and measured are both"
+echo "  $JDK_SHIPPED, so the next deploy by any route starts. No restore step is needed."
+echo "  (It used to point back at Semeru 17.0.20.10, whose OpenJ9-only flags HotSpot refused.)"

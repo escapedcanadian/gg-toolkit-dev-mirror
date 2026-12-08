@@ -1,0 +1,40 @@
+  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)
+  on mains
+######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM (run) ########
+  ARM    ENTRY       INSTANCE   NODES CORES/N  TOTAL   CPUs  HEAP
+  T2x4   t2x4        t2x4           2      4      8     64  -Xms16g -Xmx16g
+  T4x2   power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+  T2x8   t2x8        t2x8           2      8     16    128  -Xms16g -Xmx16g
+  T4x4   t4x4        t4x4           4      4     16    128  -Xms8g -Xmx8g
+  T4x2B  power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+
+  rungs   : 1 48  (x6 generator processes = 6 288 operations in flight)
+  per arm : 3000s of measurement (~50 min) plus deploy, stage and teardown
+  total   : 5 arms, roughly 6 h unattended
+  output  : /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/jdk25-out
+
+---- skipping arm T2x4 (not in 'T2x8')
+
+---- skipping arm T4x2 (not in 'T2x8')
+
+######## ARM T2x8 -- 2 nodes x 8 physical cores, 1 per machine (t2x8) ########
+2026-12-08T17:17:09Z
+  heap    : -Xms16g -Xmx16g   (total heap held constant across arms)
+  licence : demands 128 logical CPUs
+  docker daemon reachable
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+######## ARM T2x8 -- config ########
+2026-12-08T17:17:16Z
+  t2x4=disabled, t2x8=enabled, t4x4=disabled, power-demo=disabled
+  pilot-load-big target_cluster -> t2x8
+
+######## ARM T2x8 -- put the JDK back to the shipped hotspot-25, and clear this instance's leftovers ########
+2026-12-08T17:17:16Z
+
+ABORT: 129.40.56.124: jdk/current is '/usr/lib/jvm/java-25-openjdk', not the shipped hotspot-25 -- the deploy would fail at node start
+
+  Resume this campaign, from this arm onward, with:
+      ./run-topology.sh run --from T2x8
+  ⚠️ First check what this arm left behind: it is NOT torn down, deliberately, so the
+     failure can be investigated -- and a resume will refuse on require_clean until it is.

@@ -195,8 +195,13 @@ done'
         PERF_PIDS+=($!)
       done
     fi
+    # ⚠️ Offset by PERF_TOTAL so the two probes never overlap. jcmd Thread.print stops the world
+    # briefly for every dump; 30 of them landing inside a perf window would be counted as the
+    # workload's own cycles and quietly shift the stall ratios the whole analysis rests on.
+    # Sampling runs FIRST and finishes ~25 s before perf starts. With perf unset PERF_TOTAL is 0
+    # and this reduces to the old trigger.
     if [ "$js_fired" = "0" ] && [ "$JS_N" -gt 0 ] \
-       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( JS_TOTAL + 25 )) ]; then
+       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( JS_TOTAL + PERF_TOTAL + 45 )) ]; then
       js_fired=1
       for h in $LAB_SERVERS; do
         $LAB_SSH "root@$h" "$JS_CMD" \

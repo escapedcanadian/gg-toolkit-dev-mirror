@@ -711,11 +711,12 @@ jdk_use(){
 # ⚠️ REBUILDING ALONE IS NOT ENOUGH, and assuming it was nearly cost every HotSpot arm. The
 # snapshot is the PRISTINE shipped config, and the shipped config reads:
 #
-#   JVM_OPTS=-Xms2g -Xmx2g -XX:MaxDirectMemorySize=1g -Xgcthreads1 -DIGNITE_WAL_MMAP=false ...
+#   JVM_OPTS=-Xms2g -Xmx2g -XX:MaxDirectMemorySize=1g -XX:ParallelGCThreads=1 -DIGNITE_WAL_MMAP=false ...
 #
-# -Xgcthreads1 is an OPENJ9 flag. Appended to a HotSpot arm it is an unrecognised -X option, and
-# HotSpot refuses to start rather than ignoring it -- so every hs/hs25 arm would have died at
-# start_nodes. -Xms2g/-Xmx2g would also have duplicated the arm's own heap flags.
+# It used to read -Xgcthreads1 there, an OPENJ9 flag. Appended to a HotSpot arm that was an
+# unrecognised -X option and HotSpot refused to start rather than ignoring it -- so a missed strip
+# killed the arm at start_nodes instead of mismeasuring it. -Xms2g/-Xmx2g would also have
+# duplicated the arm's own heap flags.
 #
 # So: rebuild, THEN strip, THEN append. The strip list here is a different animal from the one
 # this function used to carry. That one had to anticipate every flag any arm might ever set, which
@@ -723,6 +724,18 @@ jdk_use(){
 # pristine file -- a fixed, short, inspectable set that cannot grow as campaigns add arms.
 # -XX:MaxDirectMemorySize is deliberately KEPT: no arm controls it, and dropping it would quietly
 # change the baseline for every measurement.
+#
+# ⚠️ THE STRIP LIST IS A FUNCTION OF THE PRISTINE FILE, so editing one without the other breaks the
+# invariant silently. On 2026-12-08 the JDK-25 switchover rewrote the shipped -Xgcthreads1 as
+# -XX:ParallelGCThreads=1 (HotSpot on both sides now, so the OpenJ9 spelling could not stay) and
+# did NOT extend this list. The new spelling matched nothing here, survived the strip, and every
+# measured command line carried BOTH the shipped =1 and the arm's =8 -- precisely the "two values
+# for one knob" the guard below exists to refuse, waved through because the guard was looking for
+# the old spelling too. Measured on the lab afterwards: HotSpot takes the LAST occurrence, so =8
+# won and that campaign's numbers stood. An arm that sets no GC-thread count would not have been
+# so lucky -- it would have run the shipped 1 and reported it as the default.
+#
+# If you change the shipped JVM_OPTS, change this list in the same edit.
 #
 # ⚠️ The snapshot carries -DIGNITE_WAL_MMAP=FALSE, the shipped default, not the measurement base's
 # true. Callers must re-apply mmap_set after this; arm() does, and verify_cmdline fails the arm if
@@ -744,10 +757,10 @@ jvm_set(){
         cp -p \$s \$f || { echo 'COPY_FAILED'; exit 0; }
         # Strip only what the PRISTINE file itself carries: the VM-specific and heap flags this
         # campaign controls. -XX:MaxDirectMemorySize and every -D property are left alone.
-        sed -i -E 's#[ ]*-Xgcthreads[0-9]+##g; s#[ ]*-Xgcpolicy:[a-zA-Z]+##g; s#[ ]*-Xm[sxn][0-9]+[kKmMgG]?##g' \$f
+        sed -i -E 's#[ ]*-Xgcthreads[0-9]+##g; s#[ ]*-Xgcpolicy:[a-zA-Z]+##g; s#[ ]*-Xm[sxn][0-9]+[kKmMgG]?##g; s#[ ]*-XX:ParallelGCThreads=[0-9]+##g' \$f
         # Nothing the arm sets may survive from the pristine file. If one did, the arm would run
         # with two values for the same knob and the VM would silently pick one.
-        if grep -qE 'JVM_OPTS=.*(-Xgcthreads|-Xgcpolicy:|-Xm[sxn][0-9])' \$f; then
+        if grep -qE 'JVM_OPTS=.*(-Xgcthreads|-Xgcpolicy:|-Xm[sxn][0-9]|-XX:ParallelGCThreads=)' \$f; then
           echo \"STRIP_FAILED \$(grep -o '^JVM_OPTS=.*' \$f)\"; exit 0
         fi
         sed -i 's#^\(JVM_OPTS=.*\)\$#\1 $flags#' \$f

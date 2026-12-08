@@ -1,5 +1,12 @@
-import re, glob, os
-D=os.path.expanduser("~/.cache/gridgain-bench/hdr")
+import re, glob, os, sys
+# ⚠️ Captures are namespaced per campaign -- see the note in threadstats.py. Honour
+# LAB_CAPTURE_DIR, fall back to the old flat path for pre-2026-12-08 captures, and accept a
+# directory as argv[1] to read one specific campaign.
+D=os.path.expanduser(
+    (sys.argv[1] if len(sys.argv) > 1 else None)
+    or os.environ.get("LAB_CAPTURE_DIR")
+    or "~/.cache/gridgain-bench/hdr")
+print(f"captures: {D}")
 def parse(path):
     groups={}; cur=None
     for ln in open(path):

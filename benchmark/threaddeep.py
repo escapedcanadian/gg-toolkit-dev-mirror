@@ -2,6 +2,10 @@ import re, os, collections, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from threadstats import parse, norm, D, APP
 
+# D honours LAB_CAPTURE_DIR, which run-topology.sh namespaces per campaign. Name it: two
+# campaigns write identically-named dumps, so the wrong one reads as a valid report.
+print(f"captures: {D}")
+
 for rung,lab in (('c1','6 in flight'),('c48','288 in flight')):
     ns,th,_ = parse(f"{D}/jstack-TOPO-T2x8-{rung}-run1-129.40.56.124.txt")
     print(f"\n{'='*76}\n{lab}  ({ns} samples)")

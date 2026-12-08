@@ -8,7 +8,13 @@ other)? Those two have opposite remedies, and no hardware counter can tell them 
 """
 import re, sys, os, collections
 
-D = os.path.expanduser("~/.cache/gridgain-bench/hdr")
+# ⚠️ Captures are namespaced per campaign. They used to land in one flat cache keyed only by arm
+# and rung, so re-running T2x8/c48 overwrote the previous campaign's dumps -- which is how the
+# JDK-17 thread dumps were lost on 2026-12-08. run-topology.sh now exports LAB_CAPTURE_DIR as
+# <cache>/hdr/<campaign-tag>; honour it, and fall back to the old flat path for captures taken
+# before the change. Pass a directory explicitly to read a specific campaign.
+D = os.path.expanduser(
+    os.environ.get("LAB_CAPTURE_DIR") or "~/.cache/gridgain-bench/hdr")
 
 THREAD_RE = re.compile(r'^"(?P<name>.*?)"\s')
 STATE_RE  = re.compile(r'^\s*java\.lang\.Thread\.State:\s*(\w+)')
@@ -113,6 +119,11 @@ def report(label, path):
 
 if __name__ == '__main__':
     host = sys.argv[1] if len(sys.argv) > 1 else '129.40.56.124'
+    if len(sys.argv) > 2:
+        D = os.path.expanduser(sys.argv[2])
+    # Name the directory being read. Two campaigns produce identically-named files, so a report
+    # built from the wrong one is indistinguishable from the right one by its contents alone.
+    print(f"captures: {D}")
     for rung, lab in (('c1', '6 operations in flight'), ('c48', '288 operations in flight')):
         report(f"{lab}   (node {host})",
                f"{D}/jstack-TOPO-T2x8-{rung}-run1-{host}.txt")
