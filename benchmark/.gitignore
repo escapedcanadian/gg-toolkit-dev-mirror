@@ -5,3 +5,11 @@ lab.env.local
 # Percentile decoder venv and captured metric streams (the streams are hundreds of MB).
 hdrvenv/
 *.jsonl
+# Derived: curvefigs.py splits performance-curve.html into one HTML per figure purely so each can
+# be screenshotted at its own measured height. The PNGs under figures/ are the deliverable and are
+# tracked; these intermediates regenerate from the page in a second.
+curve-out/figures/*.html
+
+# threaddeep.py imports threadstats.py, so running it leaves a __pycache__ here. The root rule only
+# covers src/main/python.
+__pycache__/

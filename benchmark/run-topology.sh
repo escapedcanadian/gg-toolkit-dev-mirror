@@ -144,7 +144,9 @@ ONLY="$*"
 B="$(cd "$(dirname "$0")" && pwd)"
 P="$(dirname "$B")"
 CFG="src/main/resources/demo-config-lpar-pilot.yaml"
-OUTROOT="$B/topo-out"
+# Overridable so a sweep that invokes this script once PER RUNG does not have each invocation
+# overwrite the last one's harvested gc logs and snapshots under the same arm name.
+OUTROOT="${OUTROOT:-$B/topo-out}"
 LOGDIR="$OUTROOT/logs"
 
 SRV1=129.40.56.124
@@ -869,8 +871,21 @@ EOF
     say "ARM $name -- rung c$r ($(( r * 6 )) operations in flight, $(python3 -c "print('%.2f' % ($r*6/($total*$cores)))") per physical core)"
     run_point "$name" "c$r" "$r" "$RUN_SECS" "$RUN_WIN"
   done
-  say "ARM $name -- repeat of rung c$first, to price the drift WITHIN this arm"
-  run_point "$name" "c$first-REPEAT" "$first" "$RUN_SECS" "$RUN_WIN"
+  # ⚠️ Optional, and ON by default. The repeat is what prices drift WITHIN a deployment, so any
+  # multi-rung ladder must keep it -- without it, a ladder cannot tell a load effect from an uptime
+  # effect, and the far tail moves 46% over 75 minutes while throughput and p99 do not move at all.
+  #
+  # A sweep that gives every rung its OWN deployment has designed that confound away instead: every
+  # point starts from the same uptime, so there is no within-arm drift left to price, and paying 15
+  # minutes per rung to re-measure the only rung it has would double the campaign to answer a
+  # question it has already answered structurally. Set REPEAT_FIRST=0 there, and price the drift
+  # ONCE, deliberately, on one chosen rung.
+  if [ "${REPEAT_FIRST:-1}" = "1" ]; then
+    say "ARM $name -- repeat of rung c$first, to price the drift WITHIN this arm"
+    run_point "$name" "c$first-REPEAT" "$first" "$RUN_SECS" "$RUN_WIN"
+  else
+    say "ARM $name -- drift repeat SKIPPED (REPEAT_FIRST=0: this rung owns its own deployment)"
+  fi
 
   say "ARM $name -- harvest and tear down"
   harvest "$name" "$instance"

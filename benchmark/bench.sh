@@ -112,8 +112,103 @@ for i in $(seq 1 "$RUNS"); do
     continue
   fi
 
+  # ⚠️ Hardware counters are read INSIDE the measurement window, which is the LAST $WINDOW of the
+  # run -- not at t0, where they would describe the warm-up and look exactly as plausible. perf
+  # reads counters the core is already maintaining, so the capture costs nothing measurable; the
+  # only thing it can get wrong is the interval. Fires once, LAB_PERF_SECS before the end.
+  #
+  # This is here because "CPU utilization" cannot answer the capacity question on an SMT-8 machine:
+  # a thread stalled on a memory fetch counts as fully busy, so `srv` reports occupancy of thread
+  # slots rather than work performed. IPC is the instrument that separates the two. Unset
+  # LAB_PERF_SECS and nothing below runs -- the column reads nan and the run is otherwise identical.
+  # LAB_PERF_EVENTS, when set, is a ';'-separated list of event GROUPS, each captured as its own
+  # back-to-back `perf stat` lasting LAB_PERF_SECS.
+  #
+  # ⚠️ Groups exist because the POWER PMU holds only FOUR events at once. Ask for more in a single
+  # call and perf silently time-shares them, then scales each count up from whatever fraction of the
+  # interval it actually sampled. The scaled number is printed as a whole integer; the only trace is
+  # a "(40.02%)" in a column that is easy to read past. Every event here has been checked to report
+  # 100% enabled in its group -- a stall breakdown is a set of RATIOS, and extrapolated counters
+  # divided by each other produce a clean-looking attribution that is partly invention.
+  PERF_GROUPS="$(printf '%s' "${LAB_PERF_EVENTS:-}" | tr ';' ' ')"
+  PERF_N=$(echo "$PERF_GROUPS" | wc -w | tr -d ' ')
+  [ "$PERF_N" -lt 1 ] && PERF_N=1
+  PERF_TOTAL=$(( ${LAB_PERF_SECS:-0} * PERF_N ))
+  if [ -n "$PERF_GROUPS" ]; then
+    PERF_CMD='for g in '"$PERF_GROUPS"'; do echo "### GROUP $g"; perf stat -a -e "$g" -- sleep '"${LAB_PERF_SECS:-0}"'; done'
+  else
+    PERF_CMD="perf stat -a -- sleep ${LAB_PERF_SECS:-0}"
+  fi
+  # Thread-state sampling, fired in the same window. Hardware counters describe the cycles that
+  # HAPPEN; on this cluster the cores are idle ~77% of the time at the ceiling, and cycles that
+  # never happen cannot stall on anything -- so no counter can say why work fails to arrive. Only a
+  # thread dump can: it shows the threads that are not running and names what each is waiting on.
+  #
+  # ⚠️ jcmd must attach as the JVM's OWN user. Run as root against a JVM owned by someone else it
+  # fails with a bare "Unable to open socket file", which looks like a broken probe rather than a
+  # permissions problem -- so the owner is read from /proc and runuser is used, with a direct call
+  # kept as the fallback for the case where the node already runs as root.
+  JS_N="${LAB_JSTACK_N:-0}"; JS_EVERY="${LAB_JSTACK_EVERY:-4}"
+  JS_TOTAL=$(( JS_N * JS_EVERY ))
+  # ⚠️ The bracket classes are load-bearing, and so is the /proc/PID/exe check.
+  # `pgrep -f ignite.jar` matches THE PROBE'S OWN SHELL: this command string contains that text, so
+  # the remote `bash -c` carries the pattern in its own cmdline and pgrep returns it. The first
+  # version of this sampled two shell PIDs, got empty dumps, and printed a clean-looking run of
+  # SAMPLE headers with no threads under any of them -- a probe that had measured nothing and said
+  # so in a format indistinguishable from "nothing was waiting". Writing `[i]gnite` makes the
+  # pattern match the real process without matching the literal text of the pattern, and the exe
+  # check (the idiom jvmswitch.sh already uses) is the backstop.
+  #
+  # Every dump is also matched POSITIVELY on java.lang.Thread.State. An attach failure prints a
+  # short error and an empty body, which would otherwise be silently counted as zero threads.
+  JS_CMD='JB=/opt/gridgain-demo/jdk/current/bin
+P=""
+for pid in $(pgrep -f "[i]gnite.jar|org.apache.ignite.[s]tartup"); do
+  exe=$(readlink -f /proc/$pid/exe 2>/dev/null)
+  case "$exe" in *java) P="$P $pid" ;; esac
+done
+[ -z "$P" ] && { echo "### PROBE FAILED: no java process matched"; exit 0; }
+echo "### PIDS$P"
+n=1
+while [ $n -le '"$JS_N"' ]; do
+  for p in $P; do
+    echo "### SAMPLE $n PID $p T$(date +%s)"
+    U=$(stat -c %U /proc/$p 2>/dev/null)
+    out=$(runuser -u "$U" -- $JB/jcmd $p Thread.print -l 2>&1)
+    case "$out" in
+      *java.lang.Thread.State*) printf "%s\n" "$out" ;;
+      *) echo "### PROBE FAILED pid $p owner $U: $(printf "%s" "$out" | head -2 | tr "\n" " ")" ;;
+    esac
+  done
+  n=$(( n + 1 )); sleep '"$JS_EVERY"'
+done'
+
   t0=$(date +%s)
-  until [ $(( $(date +%s) - t0 )) -ge "$WARMUP" ]; do sleep 15; done
+  PERF_PIDS=(); perf_fired=0; js_fired=0
+  until [ $(( $(date +%s) - t0 )) -ge "$WARMUP" ]; do
+    if [ "$perf_fired" = "0" ] && [ -n "${LAB_PERF_SECS:-}" ] \
+       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( PERF_TOTAL + 20 )) ]; then
+      perf_fired=1
+      for h in $LAB_SERVERS; do
+        $LAB_SSH "root@$h" "$PERF_CMD" \
+          > "${LAB_CAPTURE_DIR:-/tmp}/perf-$LABEL-run$i-$h.txt" 2>&1 &
+        PERF_PIDS+=($!)
+      done
+    fi
+    if [ "$js_fired" = "0" ] && [ "$JS_N" -gt 0 ] \
+       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( JS_TOTAL + 25 )) ]; then
+      js_fired=1
+      for h in $LAB_SERVERS; do
+        $LAB_SSH "root@$h" "$JS_CMD" \
+          > "${LAB_CAPTURE_DIR:-/tmp}/jstack-$LABEL-run$i-$h.txt" 2>&1 &
+        PERF_PIDS+=($!)
+      done
+    fi
+    sleep 15
+  done
+  # ${ARR[@]+"${ARR[@]}"} -- bash 3.2 aborts on an unset array under `set -u`, and the empty case
+  # is exactly the path taken when LAB_PERF_SECS is unset.
+  for p in ${PERF_PIDS[@]+"${PERF_PIDS[@]}"}; do wait "$p" 2>/dev/null; done
 
   # One selector spanning every element's processes.
   alt=$(IFS='|'; echo "${RIDS[*]/%/.*}")
@@ -132,6 +227,25 @@ for i in $(seq 1 "$RUNS"); do
     read -r pct eng tpc <<<"$(lab_cpu_profile "$h" "$WINDOW")"
     srv="$srv$pct/"
     cores="$cores$eng@$tpc/"
+  done
+  # ⚠️ The CLIENT, which no column has ever carried. `pilot-load-big` is annotated "Client CPU
+  # peaked at 3% of a machine, so one suffices" -- a claim made in the same occupancy metric this
+  # campaign has since shown cannot answer a capacity question, and the entire topology ladder
+  # rests on it. If the generator host runs out first, every number above is a measurement of vm03
+  # wearing a cluster's name.
+  cli=""
+  for h in $LAB_CLIENTS; do
+    read -r cpct ceng ctpc <<<"$(lab_cpu_profile "$h" "$WINDOW")"
+    cli="$cli$cpct/"
+  done
+  # Instructions per cycle, per server, from the capture fired inside the window above. Low IPC
+  # beside a high `srv` is the signature of cores stalling rather than working -- the one reading
+  # that distinguishes "no capacity left" from "capacity that cannot be reached".
+  ipc=""
+  for h in $LAB_SERVERS; do
+    v=$(awk '/insn per cycle/{for(k=1;k<=NF;k++) if($k=="insn"){print $(k-1); exit}}' \
+          "${LAB_CAPTURE_DIR:-/tmp}/perf-$LABEL-run$i-$h.txt" 2>/dev/null)
+    ipc="$ipc${v:-nan}/"
   done
   # ⚠️ BOTH SCOPED TO service_name. This Prometheus serves every cluster in the lab, and these two
   # queries used to range over all of them. A second cluster (pilot-a2) has been parked on the
@@ -176,8 +290,8 @@ print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e
   # `srv` is PERCENT of online logical CPU time, per server. `core` is <cores engaged>@<busy
   # hardware threads per engaged core> -- see lab_cpu_profile for why that pair replaced a raw
   # busy-CPU count, and why it is not lparstat's physc.
-  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | little %3s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
-    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$err" "$rp" "${copies%%.*}" "$rw" "$ok"
+  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | cli %%%s | ipc %s | little %3s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
+    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$cli" "$ipc" "$err" "$rp" "${copies%%.*}" "$rw" "$ok"
   # On its own line: a percentile set is wider than the throughput row and wrapping it into that
   # row made both unreadable. Printed even for a discarded run — the tail is often WHY it was
   # discarded.
