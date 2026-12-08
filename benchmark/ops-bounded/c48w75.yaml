@@ -1,0 +1,41 @@
+schema_version: 10
+metrics:
+  broker:
+    kind: address
+    bootstrap_servers: "129.40.56.113:9092"
+  topic: datagen-metrics
+  interval_ms: 1000
+  histogram_highest_ms: 60000
+  histogram_significant_digits: 3
+control:
+  broker:
+    kind: address
+    bootstrap_servers: "129.40.56.113:9092"
+  topic: datagen-control
+otel:
+  exporter: otlp
+  endpoint: http://129.40.56.113:4318
+scenarios:
+- name: power-max-write
+  root_schemas:
+  - customer
+  concurrency: 48
+  rate:
+    kind: constant
+    ops_per_second: 1000000
+  duration:
+    kind: until_stop_condition
+  stop_conditions:
+  - kind: external_signal
+  provisioning: apply
+  warmup:
+    kind: time
+    value: "PT90S"
+  key_space:
+    kind: bounded
+    size: 2000000
+    distribution: uniform
+  operations:
+    put: 0.75
+    get: 0.25
+    put_get: 0.0

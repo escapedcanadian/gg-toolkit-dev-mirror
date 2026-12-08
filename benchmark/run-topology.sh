@@ -915,8 +915,21 @@ EOF
   say "ARM $name -- verify the collector actually in use"
   verify_collector "$instance" "$total"
 
+  # ⚠️ A rung token is the OPS-FILE SUFFIX (ops-bounded/c$r.yaml), not a number. Usually it is a
+  # bare concurrency -- 48 -> c48.yaml -- but a variant family appends a tag, as the write-mix
+  # ladder does with 48w10 .. 48w100: same concurrency 48, different put/get split.
+  #
+  # The arithmetic here needs the CONCURRENCY, so take the leading integer and keep $r for the
+  # file and the label. Before this, a tagged rung reached $(( r * 6 )) and bash failed with
+  # "value too great for base (error token is 48w10)". That killed the arm in mid-loop, and the
+  # only loud symptom was the stdin guard reporting that the ARMS table had ended early -- a
+  # second-order effect that points at ssh eating stdin, which was not what happened at all.
+  local conc
   for r in $RUNGS; do
-    say "ARM $name -- rung c$r ($(( r * 6 )) operations in flight, $(python3 -c "print('%.2f' % ($r*6/($total*$cores)))") per physical core)"
+    conc=${r%%[!0-9]*}
+    [ -n "$conc" ] || die "rung '$r' does not begin with a concurrency number, so ops-bounded/c$r.yaml cannot be priced.
+       Name variant rungs <concurrency><tag>, e.g. 48w10 for concurrency 48 at a 10% write mix."
+    say "ARM $name -- rung c$r ($(( conc * 6 )) operations in flight, $(python3 -c "print('%.2f' % ($conc*6/($total*$cores)))") per physical core)"
     run_point "$name" "c$r" "$r" "$RUN_SECS" "$RUN_WIN"
   done
   # ⚠️ Optional, and ON by default. The repeat is what prices drift WITHIN a deployment, so any
