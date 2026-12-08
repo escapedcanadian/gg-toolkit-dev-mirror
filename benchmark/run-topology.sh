@@ -188,7 +188,10 @@ SSHOPT="-i $HOME/.ssh/gridgain-demo -o BatchMode=yes -o StrictHostKeyChecking=no
 # count; Phase 2 settled the checkpoint interval at GridGain's default, so no property is set here.
 # ⚠️ -Xmn is DELIBERATELY ABSENT. It was the single biggest OpenJ9 lever and under Parallel it
 # trades p99.9 against time-to-full-GC; the settled recommendation does not carry it.
-PARFLAGS="-XX:+UseParallelGC -XX:ParallelGCThreads=8"
+# ⚠️ Overridable ONLY so an attribution run can add -XX:+PreserveFramePointer, which perf needs to
+# walk Java frames. It costs a little throughput and it is NOT the settled configuration, so a run
+# that sets it is for naming code, never for quoting a number. The default is the settled JVM.
+PARFLAGS="${PARFLAGS:--XX:+UseParallelGC -XX:ParallelGCThreads=8}"
 
 # Ops in flight = 6 generator processes x the rung's `concurrency`. The knee is 3 operations in
 # flight per PHYSICAL core, so these four rungs straddle it on both budgets and give three
@@ -988,7 +991,17 @@ n_rungs=$(echo "$RUNGS" | wc -w | tr -d ' ')
 n_arms=$(echo "$ARMS" | grep -c '|')
 per_arm=$(( WARM_SECS + (n_rungs + 1) * RUNS_PER_RUNG * RUN_SECS ))
 echo
-inflight=""; for r in $RUNGS; do inflight="$inflight$(( r * 6 )) "; done
+# ⚠️ Same rule as the loop in run_arm: a rung token is the ops-file suffix, so take the leading
+# integer. This line had the identical bug and is the reason to say it twice -- run_arm died loudly
+# in mid-campaign, but `plan` only printed a bash arithmetic error above its own table and then
+# carried on with an empty in-flight column, which reads as cosmetic. Both sites parse rungs, so
+# both sites need the rule; if a third appears, factor it out.
+inflight=""; for r in $RUNGS; do
+  c=${r%%[!0-9]*}
+  [ -n "$c" ] || die "rung '$r' does not begin with a concurrency number, so ops-bounded/c$r.yaml cannot be priced.
+       Name variant rungs <concurrency><tag>, e.g. 48w10 for concurrency 48 at a 10% write mix."
+  inflight="$inflight$(( c * 6 )) "
+done
 echo "  rungs   : $RUNGS  (x6 generator processes = ${inflight}operations in flight)"
 echo "  per arm : ${per_arm}s of measurement (~$(( per_arm / 60 )) min) plus deploy, stage and teardown"
 echo "  total   : $n_arms arms, roughly $(( (per_arm + 1500) * n_arms / 3600 )) h unattended"

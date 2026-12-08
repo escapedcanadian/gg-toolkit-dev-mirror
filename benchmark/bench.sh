@@ -183,8 +183,49 @@ while [ $n -le '"$JS_N"' ]; do
   n=$(( n + 1 )); sleep '"$JS_EVERY"'
 done'
 
+  # LAB_PERFREC_SECS: sample a HARDWARE event and attribute it to Java methods, rather than merely
+  # counting it. perf stat says 25% of cycles go to hwsync barriers; it cannot say which code
+  # issues them, and that attribution is the whole question.
+  #
+  # ⚠️ JIT symbols do not exist in any binary. perf resolves them from /tmp/perf-<pid>.map, which
+  # the JVM only writes when asked. Ask with `jcmd <pid> Compiler.perfmap` (JDK 21+, verified
+  # present on this lab's JDK 25) and ask BEFORE teardown -- the map is useless once the JVM is
+  # gone, and a profile taken without it resolves to bare addresses that look like a working
+  # report with unreadable symbols rather than an error.
+  #
+  # ⚠️ Call graphs need -XX:+PreserveFramePointer on the JVM, which is NOT the settled config and
+  # costs throughput. The driver only adds it when PARFLAGS is overridden for an attribution run,
+  # so a run that forgets it still produces valid LEAF attribution -- `--call-graph fp` simply
+  # yields one-frame stacks. That degrades quietly, so the report prints which mode it got.
+  PR_SECS="${LAB_PERFREC_SECS:-0}"
+  PR_EVENT="${LAB_PERFREC_EVENT:-pm_cmpl_stall_hwsync}"
+  PR_CMD='JB=/opt/gridgain-demo/jdk/current/bin
+P=""
+for pid in $(pgrep -f "[i]gnite.jar|org.apache.ignite.[s]tartup"); do
+  exe=$(readlink -f /proc/$pid/exe 2>/dev/null)
+  case "$exe" in *java) P="$P $pid" ;; esac
+done
+[ -z "$P" ] && { echo "### PROBE FAILED: no java process matched"; exit 0; }
+echo "### PIDS$P"
+for p in $P; do
+  U=$(stat -c %U /proc/$p 2>/dev/null)
+  out=$(runuser -u "$U" -- $JB/jcmd $p Compiler.perfmap 2>&1)
+  case "$out" in
+    *successfully*) echo "### PERFMAP ok pid $p owner $U: $(ls -la /tmp/perf-$p.map 2>/dev/null | awk "{print \$5\" bytes\"}")" ;;
+    *)              echo "### PERFMAP FAILED pid $p owner $U: $(printf "%s" "$out" | head -2 | tr "\n" " ")" ;;
+  esac
+  grep -q PreserveFramePointer /proc/$p/cmdline 2>/dev/null \
+    && echo "### FRAMEPOINTER on (call graphs valid)" \
+    || echo "### FRAMEPOINTER OFF -- leaf attribution only, stacks will be one frame deep"
+done
+perf record -q -e '"$PR_EVENT"' -a --call-graph fp -o /tmp/perfrec.data -- sleep '"$PR_SECS"' 2>&1 | head -3
+echo "### REPORT (self, by symbol)"
+perf report -i /tmp/perfrec.data --stdio --no-children -s sym,dso 2>/dev/null | grep -vE "^#|^$" | head -40
+echo "### REPORT (callers of the top Java symbols)"
+perf report -i /tmp/perfrec.data --stdio -g graph,0.5,caller -s sym 2>/dev/null | grep -vE "^#|^$" | head -60'
+
   t0=$(date +%s)
-  PERF_PIDS=(); perf_fired=0; js_fired=0
+  PERF_PIDS=(); perf_fired=0; js_fired=0; pr_fired=0
   until [ $(( $(date +%s) - t0 )) -ge "$WARMUP" ]; do
     if [ "$perf_fired" = "0" ] && [ -n "${LAB_PERF_SECS:-}" ] \
        && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( PERF_TOTAL + 20 )) ]; then
@@ -195,17 +236,35 @@ done'
         PERF_PIDS+=($!)
       done
     fi
-    # ⚠️ Offset by PERF_TOTAL so the two probes never overlap. jcmd Thread.print stops the world
-    # briefly for every dump; 30 of them landing inside a perf window would be counted as the
-    # workload's own cycles and quietly shift the stall ratios the whole analysis rests on.
-    # Sampling runs FIRST and finishes ~25 s before perf starts. With perf unset PERF_TOTAL is 0
-    # and this reduces to the old trigger.
+    # ⚠️ THE THREE PROBES MUST NOT OVERLAP, and the offsets are what keeps them apart. jcmd
+    # Thread.print stops the world briefly for every dump; 30 of them landing inside a perf window
+    # would be counted as the workload's own cycles and quietly shift the stall ratios the whole
+    # analysis rests on. perf record samples the same PMU perf stat counts, so overlapping those
+    # two would make each measure a fraction of an interval it reports as whole -- the
+    # multiplexing trap again, one level up.
+    #
+    # Read the arithmetic backwards from the END of the warmup window, which is where each probe
+    # finishes. perf stat occupies [PERF_TOTAL+20, 20]; perf record the window before it,
+    # [PR+PERF_TOTAL+45, PERF_TOTAL+45]; jstack the window before THAT. Each offset is the next
+    # probe's start plus its own duration plus a 25 s guard band. Any probe left unset contributes
+    # 0 to the others' offsets, so each subset reduces cleanly to the window it needs.
     if [ "$js_fired" = "0" ] && [ "$JS_N" -gt 0 ] \
-       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( JS_TOTAL + PERF_TOTAL + 45 )) ]; then
+       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( JS_TOTAL + PR_SECS + PERF_TOTAL + 70 )) ]; then
       js_fired=1
       for h in $LAB_SERVERS; do
         $LAB_SSH "root@$h" "$JS_CMD" \
           > "${LAB_CAPTURE_DIR:-/tmp}/jstack-$LABEL-run$i-$h.txt" 2>&1 &
+        PERF_PIDS+=($!)
+      done
+    fi
+    # Middle probe: after jstack, before perf stat. It also calls jcmd (for the symbol map), so it
+    # has to clear the thread-dump window on one side and the counter window on the other.
+    if [ "$pr_fired" = "0" ] && [ "$PR_SECS" -gt 0 ] \
+       && [ $(( WARMUP - ($(date +%s) - t0) )) -le $(( PR_SECS + PERF_TOTAL + 45 )) ]; then
+      pr_fired=1
+      for h in $LAB_SERVERS; do
+        $LAB_SSH "root@$h" "$PR_CMD" \
+          > "${LAB_CAPTURE_DIR:-/tmp}/perfrec-$LABEL-run$i-$h.txt" 2>&1 &
         PERF_PIDS+=($!)
       done
     fi
