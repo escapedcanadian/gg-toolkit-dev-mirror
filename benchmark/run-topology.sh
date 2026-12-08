@@ -649,6 +649,53 @@ verify_topology(){
   [ "$sum" = "$total" ] || die "$sum nodes total, expected $total"
 }
 
+# ⚠️ COUNT THE CORES, not just the node units. verify_topology above was the only check, and it
+# passed on every arm of the 2026-12-06 campaign while T2x4 ran on twice the cores its own table
+# claimed. The table said "2 nodes x 4 physical cores"; the arm actually used all 8 cores of each
+# machine at half SMT depth, so the headline "fat beats thin at equal total cores" compared 16
+# cores against 8. Nothing failed. The numbers were real; the label was not.
+#
+# ⚠️ AND THE PLUGIN IS RIGHT. `host_cpus_per_node` counts LOGICAL CPUs, and for a single node on a
+# machine CpuAffinity.spread hands them out round-robin BY CORE deliberately -- 32 on this hardware
+# is "four threads on each of eight cores", not "eight threads on each of four". That is tested
+# (CpuAffinityTest."spreads across every core rather than filling cores in turn") and it is the
+# right default, because a lone node should use every core's execution units. The toolkit simply
+# has no way to say "one node, four WHOLE cores, leave four idle" -- wholeCores() exists but is
+# reachable only when two elements share a machine. So a core-count sweep cannot be expressed with
+# one node per machine at all, and this check is what says so instead of letting an arm quietly
+# measure something other than its name.
+#
+# Reads the rendered mask rather than observed load, so it runs at deploy time and is deterministic.
+verify_cores(){
+  local instance=$1 cores_per_node=$2 total_nodes=$3 h masks sum=0
+  local want=$(( cores_per_node * total_nodes ))
+  for h in "$SRV1" "$SRV2"; do
+    masks=$(sshx "$h" "for u in \$(systemctl list-units 'gridgain-$instance-*' --no-legend --plain | awk '{print \$1}'); do
+                         printf '%s\n' \"\$(systemctl show -p CPUAffinity --value \"\$u\")\"
+                       done")
+    # Power gives 8 CPU ids per core at every SMT level, so cpu/8 is the core id. An EMPTY mask is
+    # not "no opinion" -- it is an unpinned node on the whole machine, and must be counted as such.
+    local n
+    n=$(printf '%s\n' "$masks" | python3 -c "
+import sys
+cores=set(); unpinned=0
+for line in sys.stdin.read().splitlines():
+    line=line.strip()
+    if not line: unpinned+=1; continue
+    for part in line.replace(',',' ').split():
+        a,_,b=part.partition('-')
+        for c in range(int(a), int(b or a)+1): cores.add(c//8)
+print(len(cores) if not unpinned else -1)" 2>/dev/null || echo -1)
+    [ "$n" = "-1" ] && die "$h: a node unit of '$instance' has NO CPUAffinity -- it is running on the whole machine, so this arm's core count is whatever the machine has"
+    echo "  $h: mask covers ${n} physical core(s)"
+    sum=$(( sum + n ))
+  done
+  [ "$sum" = "$want" ] || die "this arm's masks cover $sum physical cores across both machines, but the arms table says $cores_per_node cores x $total_nodes nodes = $want.
+     The numbers a run produces will be real and the arm's NAME will be wrong, which is worse than a failure.
+     'host_cpus_per_node' is LOGICAL CPUs and a lone node on a machine is spread across every core -- see the note above verify_cores."
+  echo "  cores: $sum total, matching $cores_per_node x $total_nodes"
+}
+
 # The settled JVM is proved twice, and both are needed. verify_cmdline (inside `gcvm25.sh stage`)
 # reads the flags off the running JVM's own command line; this reads the COLLECTOR ACTUALLY IN USE
 # out of the GC log. HotSpot refuses to start on OpenJ9's flags, so stage 1 is loud; but a node
@@ -772,6 +819,7 @@ run_arm(){
   say "ARM $name -- deploy"
   deploy_arm "$entry"
   verify_topology "$instance" "$per_host" "$total"
+  verify_cores "$instance" "$cores" "$total"
   assert_licence "$instance" "$demand"
 
   # ⚠️ Per arm, because a snapshot is node.env BYTES for a specific set of node directories. Taken
