@@ -824,17 +824,41 @@ harvest(){
 run_point(){
   local arm=$1 label=$2 rung=$3 secs=$4 win=$5
   local out rc preload=""
-  # ⚠️ A rung that performs NO WRITES must be preloaded, or it measures misses rather than reads.
-  # Every point starts by destroying the cache, so a `w0` rung would read a key space nothing has
-  # written. A miss is cheap and successful -- no data page read, no deserialisation -- so the run
-  # reports a healthy rate and a flattering latency while measuring the wrong thing.
+  # ⚠️ EVERY rung that performs any read is preloaded, not just `w0`. Every point starts by
+  # destroying the cache, so a rung's reads begin against a key space nothing has written. A miss
+  # is cheap and successful -- no data page read, no deserialisation -- so the run reports a
+  # healthy rate and a flattering latency while measuring the wrong thing.
+  #
+  # This used to cover `w0` only, on the reasoning that a rung with writes fills its own space.
+  # It does, but not fast enough and not uniformly: measured on 2026-12-09, the c1w10 point still
+  # took 28.98% misses across its whole measurement window, climbing from ~0 to 1.79M of 2M rows
+  # as it went. Comparing a `get` at w10 against a `get` at w50 would then be comparing miss
+  # rates, not write mixes -- and the miss rate differs per rung precisely BECAUSE the mix does,
+  # so the artefact aligns with the variable under test and looks like a result.
+  #
+  # w100 is preloaded too, even though it issues no gets and so has nothing to miss. The reason is
+  # the OTHER half of the comparison: on a full 2M space every put is an UPDATE of an existing key,
+  # while on an empty one every put is an INSERT, and those are not the same operation -- an insert
+  # allocates an entry and can split a page. Leaving w100 empty would make it the only rung whose
+  # puts are inserts, so the put-versus-mix curve would carry a step at its right-hand end that is
+  # an artefact of the fill, not of the mix. Uniformity across rungs is worth the extra minute.
   #
   # The fill uses the all-writes file at the same key space, which is already in the ladder, so
   # the preload and the measurement cannot drift apart as separate files would.
-  case "$rung" in
-    *w0) preload="$B/ops-bounded/c48w100.yaml" ;;
-  esac
-  out=$( cd "$B" && LAB_PRELOAD_OPS="$preload" bash bench.sh "$envf" "TOPO-$arm-$label" "$B/ops-bounded/c$rung.yaml" \
+  preload="$B/ops-bounded/c48w100.yaml"
+  # 99% of the 2,000,000-key space, not all of it. The space is `distribution: uniform`, i.e.
+  # random WITH replacement, so filling it is the coupon-collector problem: the last 1% of keys
+  # costs as long as the first 99%. Measured on the 2026-12-09 warm-up, 0 -> 1.97M took 60s and
+  # 1.97M -> 2.00M took four more minutes. Across 31 points that tail is ~2.5 hours spent on keys
+  # that cannot change the answer: the residual misses are FAST operations, so they sit at the
+  # bottom of the distribution and leave the p99/p99.9 this campaign exists to measure untouched.
+  # 1% is also comfortably inside the LAB_MISS_LIMIT gate, which stays armed at 2%.
+  local preload_rows=1980000
+  # The ladder's whole in-flight axis is "concurrency x 6 generator processes" (see the header).
+  # Tell bench.sh the 6 so it can refuse a point that measured fewer, instead of reporting their
+  # share of the throughput as the fleet's.
+  out=$( cd "$B" && LAB_PRELOAD_OPS="$preload" LAB_PRELOAD_ROWS="$preload_rows" LAB_EXPECT_PROCS=6 \
+                    bash bench.sh "$envf" "TOPO-$arm-$label" "$B/ops-bounded/c$rung.yaml" \
                                   "$RUNS_PER_RUNG" "$secs" "$win" 2>&1 )
   rc=$?
   printf '%s\n' "$out"
@@ -998,8 +1022,19 @@ echo "$ARMS" | while read -r row; do
     "$(( $(field "$row" 5) * $(field "$row" 6) * 8 ))" "$(field "$row" 7)"
 done
 n_rungs=$(echo "$RUNGS" | wc -w | tr -d ' ')
-n_arms=$(echo "$ARMS" | grep -c '|')
+# ⚠️ The arms that will RUN, not the arms that exist. This counted every row of $ARMS and so
+# quoted a 41-hour campaign for a one-arm run of 12 -- an operator budgeting a weekend around that
+# figure is being told the opposite of the truth, and the number is most load-bearing exactly when
+# the campaign is long enough that nobody will sit and watch it.
+n_arms=$(if [ -n "$ONLY" ]; then echo "$ONLY" | wc -w; else echo "$ARMS" | grep -c '|'; fi | tr -d ' ')
 per_arm=$(( WARM_SECS + (n_rungs + 1) * RUNS_PER_RUNG * RUN_SECS ))
+# Per-point overhead, which is NOT measurement and used to be a flat 1500s per arm -- written when
+# a point was "start the generators, wait, read". A point now also preloads the key space (~2 min:
+# confirm the destroy, fill, confirm the fill), waits for all six generator processes to become
+# visible in Prometheus before starting the clock (~2.5 min), and then waits out the OTLP
+# ingestion lag so the measurement can be read at a pinned instant (2 min). Those three gates are
+# why the figures can be trusted; they are also why a 7.8-hour measurement is a 12-hour campaign.
+per_point_overhead=450
 echo
 # ⚠️ Same rule as the loop in run_arm: a rung token is the ops-file suffix, so take the leading
 # integer. This line had the identical bug and is the reason to say it twice -- run_arm died loudly
@@ -1013,8 +1048,9 @@ inflight=""; for r in $RUNGS; do
   inflight="$inflight$(( c * 6 )) "
 done
 echo "  rungs   : $RUNGS  (x6 generator processes = ${inflight}operations in flight)"
-echo "  per arm : ${per_arm}s of measurement (~$(( per_arm / 60 )) min) plus deploy, stage and teardown"
-echo "  total   : $n_arms arms, roughly $(( (per_arm + 1500) * n_arms / 3600 )) h unattended"
+arm_overhead=$(( (n_rungs + 1) * RUNS_PER_RUNG * per_point_overhead + 900 ))
+echo "  per arm : ${per_arm}s of measurement (~$(( per_arm / 60 )) min) plus ~$(( arm_overhead / 60 )) min of preload, fleet gate, settle and deploy"
+echo "  total   : $n_arms arm(s), roughly $(( (per_arm + arm_overhead) * n_arms / 3600 )) h unattended"
 echo "  output  : $OUTROOT"
 echo "  captures: $LAB_CAPTURE_DIR"
 

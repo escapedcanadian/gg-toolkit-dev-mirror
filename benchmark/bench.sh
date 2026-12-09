@@ -91,13 +91,52 @@ teardown_all() {
 # flattering latency, and measures something that is not reading. `read_miss_count` is the tell,
 # and nothing in the harness was checking it.
 #
-# A mixed rung does not need this: at 10% writes over a 900 s run the generator writes far more
-# than the 2,000,000 bounded keys, so the space fills within the warm-up. Only the pure-read case
-# has no writer at all.
+# A mixed rung was assumed not to need this -- at 10% writes over a 900 s run the generator issues
+# far more writes than the 2,000,000 bounded keys, so the space "fills within the warm-up". That
+# assumption was measured on 2026-12-09 and is wrong: the key space is `distribution: uniform`,
+# i.e. random WITH replacement, so filling it is the coupon-collector problem and the approach to
+# full is asymptotic. The c1w10 point still took 28.98% misses across its entire measurement
+# window, climbing from ~0 to 1.79M of 2M rows as it went. Every rung that issues a get is
+# preloaded now; see run_point in run-topology.sh for why w100 is preloaded as well.
 lab_preload() {
   local target="${LAB_PRELOAD_ROWS:-2000000}" deadline=$(( $(date +%s) + ${LAB_PRELOAD_MAX_SECS:-900} ))
   local saved_ops="$OPS" prids=() rid rows
   OPS="$LAB_PRELOAD_OPS"
+
+  # ⚠️ PHASE 1 -- confirm the destroy BEFORE starting a single generator.
+  #
+  # The row gauge lags the cache destroy by up to a scrape interval plus export delay; it was
+  # measured holding the PREVIOUS point's value for ~50s afterwards. A fill loop that simply polls
+  # ">= target" therefore reads the cache we just destroyed, declares success, and returns with the
+  # space a third empty. On 2026-12-09 the c1w0 point did exactly that: it preloaded for ~20s, read
+  # a stale 2,000,000, stopped at 1,430,765 real rows, and measured a "read-only" run in which
+  # 28.47% of gets were misses -- exactly 1 - 1430765/2000000. A miss is cheap (no data page read,
+  # no deserialisation), so the point looked healthy and fast.
+  #
+  # The first attempt at this waited for the gauge to drop below a floor while the fill was already
+  # running. That cannot work and failed on the first try: the preload writes at ~115k ops/s, so it
+  # climbs back past any useful floor INSIDE one 15s poll interval, and the drop is never sampled.
+  # The window in which the destroy is observable is the quiet one before any writer starts -- so
+  # wait for it there, where nothing can refill underneath the measurement.
+  local floor=$(( target / 4 )) hits=0
+  echo "  [preload] waiting for the destroy to become visible (< $floor rows)"
+  while :; do
+    rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
+    # Integer compare on a Prometheus float, via awk: bash cannot, and an empty reply (a scrape
+    # gap) must read as "not there yet" rather than as an error that aborts the fill.
+    awk -v r="${rows:-0}" -v f="$floor" 'BEGIN{exit !(r+0 <= f+0)}' && break
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "  [preload] FAILED: row gauge still reads ${rows:-0} (> $floor) with nothing running," >&2
+      echo "            so the cache destroy never became visible. Measuring now would fill a" >&2
+      echo "            space that is already populated and report a miss rate that means nothing." >&2
+      OPS="$saved_ops"
+      return 1
+    fi
+    sleep 15
+  done
+  echo "  [preload] destroy visible (${rows%%.*} rows)"
+
+  # PHASE 2 -- fill.
   echo "  [preload] filling to $target rows with $(basename "$OPS")"
   for el in $LAB_ELEMENTS; do
     rid=$(start_one "$el") || { echo "  [preload] FAILED to start $el" >&2; OPS="$saved_ops"; return 1; }
@@ -106,15 +145,19 @@ lab_preload() {
   while :; do
     sleep 15
     rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
-    # Integer compare on a Prometheus float, via awk: bash cannot, and an empty reply (a scrape
-    # gap) must read as "not there yet" rather than as an error that aborts the fill.
     if awk -v r="${rows:-0}" -v t="$target" 'BEGIN{exit !(r+0 >= t+0)}'; then
-      echo "  [preload] reached ${rows%%.*} rows"
-      break
+      # Two consecutive readings, so a single spurious sample cannot end the fill either.
+      hits=$(( hits + 1 ))
+      if [ "$hits" -ge 2 ]; then
+        echo "  [preload] reached ${rows%%.*} rows"
+        break
+      fi
+    else
+      hits=0
     fi
     if [ "$(date +%s)" -ge "$deadline" ]; then
       echo "  [preload] FAILED: only ${rows:-0} of $target rows after ${LAB_PRELOAD_MAX_SECS:-900}s." >&2
-      echo "            A read-only point on a partly-filled space measures misses, not reads," >&2
+      echo "            A point on a partly-filled space measures misses, not reads," >&2
       echo "            so this aborts rather than producing a flattering number." >&2
       for rid in ${prids[@]+"${prids[@]}"}; do
         ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" \
@@ -142,17 +185,9 @@ for i in $(seq 1 "$RUNS"); do
   # thing that has failed, and when it does, runs 2 and 3 silently include the leftover's load.
   lab_require_quiet || exit 1
 
-  # ⚠️ Capture starts BEFORE the generators and runs past the window's end. hdr.py subtracts the
-  # histogram at the window's start from the one at its end, so it needs messages from before the
-  # window opens; a capture that starts late silently measures a shorter interval than the
-  # throughput it is compared against. +60s of slack covers start-up and the final publish.
   CAP="${LAB_CAPTURE_DIR:-/tmp}/hdr-$LABEL-run$i.jsonl"
   CAP_PID=""
-  if [ -n "${LAB_HDR_PYTHON:-}" ]; then
-    "$LAB_HDR_PYTHON" "$BENCH_DIR/metrics-capture.py" "$CAP" "$((WARMUP + 60))" "$LAB_KAFKA" "$LAB_METRICS_TOPIC" \
-      >/tmp/capture-$$.log 2>&1 &
-    CAP_PID=$!
-  fi
+  CAP_T0=""
 
   RIDS=()
   for el in $LAB_ELEMENTS; do
@@ -296,6 +331,50 @@ perf report -i $D --stdio --no-children --no-call-graph -s sym,dso 2>/dev/null |
 echo "### REPORT (callers, symbols above 1%)"
 perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-limit 1 2>/dev/null | grep -vE "^#|^$" | head -150'
 
+  # ⚠️ Do not start the measurement clock until the WHOLE fleet is visible in Prometheus.
+  #
+  # The generators reach Kafka almost at once (first metrics message ~8s after start_one returns),
+  # but the OTLP path to Prometheus lags: measured 2026-12-09, a rate() over the run's series was
+  # not computable for ANY process until ~2.5 minutes in, and the processes do not all appear at
+  # the same moment. Starting the clock at start_one meant the window could open while only part
+  # of the fleet had a computable rate, and every sum() below then describes that part: a third of
+  # the fleet reports a third of the throughput, with latency and in-flight still correct for what
+  # it saw, so no number in the row looks wrong. The PROCS gate catches it after the fact; this
+  # stops it happening.
+  #
+  # Match positively on the count reaching what was started -- never on the absence of an error.
+  if [ -n "${LAB_EXPECT_PROCS:-}" ]; then
+    vis_deadline=$(( $(date +%s) + ${LAB_VISIBLE_MAX_SECS:-420} ))
+    while :; do
+      seen=$(lab_q "count(count by (service_instance_id) (rate(data_generator_op_count_total{service_instance_id=~\"$(IFS='|'; echo "${RIDS[*]/%/.*}")\"}[1m])))")
+      awk -v s="${seen:-0}" -v e="$LAB_EXPECT_PROCS" 'BEGIN{exit !(s+0 >= e+0)}' && break
+      if [ "$(date +%s)" -ge "$vis_deadline" ]; then
+        echo "  run $i: only ${seen:-0} of $LAB_EXPECT_PROCS generator processes became visible in" >&2
+        echo "          Prometheus within ${LAB_VISIBLE_MAX_SECS:-420}s. Measuring now would report" >&2
+        echo "          that subset's throughput as the fleet's." >&2
+        teardown_all
+        continue 2
+      fi
+      sleep 10
+    done
+    echo "  [fleet] all $LAB_EXPECT_PROCS processes reporting; starting the $WARMUP""s clock"
+  fi
+
+  # ⚠️ The capture starts WITH the measurement clock, not with the generators. It used to start
+  # before start_one, on the reasoning that hdr.py needs messages from before the window opens --
+  # which it does, but the window opens at t0 + WARMUP - WINDOW, not at t0, so a capture running
+  # from t0 covers it with the whole warm-up to spare. Starting it earlier is what broke once the
+  # clock began waiting for the fleet: the capture's own deadline (WARMUP + 60) would then expire
+  # BEFORE the window closed, and hdr.py would summarise a window the capture had stopped
+  # recording partway through -- a shorter interval than the throughput beside it, which is the
+  # exact failure the old comment here warned about, arriving from the other direction.
+  CAP_T0=$(date +%s)
+  if [ -n "${LAB_HDR_PYTHON:-}" ]; then
+    "$LAB_HDR_PYTHON" "$BENCH_DIR/metrics-capture.py" "$CAP" "$((WARMUP + 60))" "$LAB_KAFKA" "$LAB_METRICS_TOPIC" \
+      >/tmp/capture-$$.log 2>&1 &
+    CAP_PID=$!
+  fi
+
   t0=$(date +%s)
   PERF_PIDS=(); perf_fired=0; js_fired=0; pr_fired=0
   until [ $(( $(date +%s) - t0 )) -ge "$WARMUP" ]; do
@@ -346,21 +425,36 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
   # is exactly the path taken when LAB_PERF_SECS is unset.
   for p in ${PERF_PIDS[@]+"${PERF_PIDS[@]}"}; do wait "$p" 2>/dev/null; done
 
+  # ⚠️ The window closed at t0+WARMUP. Wait for Prometheus to finish ingesting it, THEN ask about
+  # that instant explicitly -- see lab_q's header for what reading at "now" costs. The generators
+  # are deliberately left running through the settle: tearing them down first would make their
+  # series go stale, which is its own way of losing processes out of a sum().
+  QT=$(( t0 + WARMUP ))
+  sleep "${LAB_SETTLE_SECS:-120}"
+
   # One selector spanning every element's processes.
   alt=$(IFS='|'; echo "${RIDS[*]/%/.*}")
   sel="{service_instance_id=~\"$alt\"}"
-  tput=$(lab_q "sum(rate(data_generator_op_count_total$sel[$WINDOW]))")
-  flight=$(lab_q "sum(data_generator_in_flight$sel)")
-  lat=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum$sel[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count$sel[$WINDOW]))/1e6")
-  put=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum${sel%\}},op=\"put\"}[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count${sel%\}},op=\"put\"}[$WINDOW]))/1e6")
-  get=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum${sel%\}},op=\"get\"}[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count${sel%\}},op=\"get\"}[$WINDOW]))/1e6")
+  tput=$(lab_q "sum(rate(data_generator_op_count_total$sel[$WINDOW]))" "$QT")
+  # ⚠️ avg_over_time, not the bare gauge. Every other term on this line is a rate() across
+  # $WINDOW; in-flight was the one instantaneous sample, and Little's law below compares it
+  # against window AVERAGES. At c48 (288 in flight) a point sample is steady enough that the
+  # mismatch never showed. At c1 each of the 6 processes oscillates between 0 and 1 operations
+  # in flight, so a single scrape is a coin toss: the 2026-12-08 put/get campaign read 4 of 6
+  # and discarded a run whose own numbers were fine (6/0.110ms = 54.5k against 51.5k measured,
+  # 5.8% error -- well inside tolerance; the point sample made it look like 30%).
+  # Average each series over the window first, THEN sum: avg_over_time(sum(...)) is not a thing.
+  flight=$(lab_q "sum(avg_over_time(data_generator_in_flight${sel}[$WINDOW]))" "$QT")
+  lat=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum$sel[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count$sel[$WINDOW]))/1e6" "$QT")
+  put=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum${sel%\}},op=\"put\"}[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count${sel%\}},op=\"put\"}[$WINDOW]))/1e6" "$QT")
+  get=$(lab_q "sum(rate(data_generator_op_latency_nanoseconds_sum${sel%\}},op=\"get\"}[$WINDOW]))/sum(rate(data_generator_op_latency_nanoseconds_count${sel%\}},op=\"get\"}[$WINDOW]))/1e6" "$QT")
   # ⚠️ $WINDOW, not a hardcoded [3m]. The old version described the last THREE minutes while every
   # other figure on the line described the last twelve, so the CPU column and the throughput it sat
   # beside were measuring different intervals of the same run. Nothing flagged it because both
   # numbers were plausible.
   srv=""; cores=""
   for h in $LAB_SERVERS; do
-    read -r pct eng tpc <<<"$(lab_cpu_profile "$h" "$WINDOW")"
+    read -r pct eng tpc <<<"$(lab_cpu_profile "$h" "$WINDOW" "$QT")"
     srv="$srv$pct/"
     cores="$cores$eng@$tpc/"
   done
@@ -371,7 +465,7 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
   # wearing a cluster's name.
   cli=""
   for h in $LAB_CLIENTS; do
-    read -r cpct ceng ctpc <<<"$(lab_cpu_profile "$h" "$WINDOW")"
+    read -r cpct ceng ctpc <<<"$(lab_cpu_profile "$h" "$WINDOW" "$QT")"
     cli="$cli$cpct/"
   done
   # Instructions per cycle, per server, from the capture fired inside the window above. Low IPC
@@ -388,19 +482,35 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
   # 1-core LPARs with its own `customer` cache holding ~2.0M rows, so `rows` read ~4.0M in every
   # log when ours held 2.0M -- and a THRASH verdict could have been triggered by a neighbour's
   # replace rate, discarding a healthy run of ours for something happening on another machine.
-  repl=$(lab_q "max(io_dataregion_default_PagesReplaceRate{service_name=\"$LAB_CLUSTER\"})")
+  repl=$(lab_q "max(io_dataregion_default_PagesReplaceRate{service_name=\"$LAB_CLUSTER\"})" "$QT")
   regpct=$(lab_region_pct)
   rtt=$(lab_client_rtt)
-  rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
+  rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})" "$QT")
   # Live proof of the cache's backup count: 1 copy = backups 0, 2 copies = backups 1. CacheSize
   # counts PRIMARY entries only, so row count can never distinguish the two -- this can.
-  copies=$(lab_q "max(cacheGroups_${LAB_CACHE}_MaximumNumberOfPartitionCopies{service_name=\"$LAB_CLUSTER\"})")
+  copies=$(lab_q "max(cacheGroups_${LAB_CACHE}_MaximumNumberOfPartitionCopies{service_name=\"$LAB_CLUSTER\"})" "$QT")
+
+  # Independent of the preload's own success check, which is a poll against a LAGGING gauge and
+  # has already been fooled once: measure the effect instead. A get against a key that was never
+  # written is a miss -- cheap (no data page read, no deserialisation), successful, and invisible
+  # in throughput, so an under-filled key space reads as a fast cluster. Empty on a 100%-write
+  # rung, where there are no gets to miss; that must not discard the point.
+  miss=$(lab_q "sum(rate(cache_${LAB_CACHE}_CacheMisses{service_name=\"$LAB_CLUSTER\"}[$WINDOW]))/sum(rate(cache_${LAB_CACHE}_CacheGets{service_name=\"$LAB_CLUSTER\"}[$WINDOW]))" "$QT")
+
+  # ⚠️ How many generator processes did the selector actually MATCH? Every figure above is a
+  # sum() over whatever $sel happened to select, and sum() of a subset is a perfectly plausible
+  # number -- a third of the fleet reports a third of the throughput, with latency and in-flight
+  # both still correct for the processes it did see. Nothing in the row looks wrong. Count the
+  # series and compare against what was started; match positively, never on the absence of an
+  # error. (Same failure shape as the ssh work-list that silently ran 1 of 5 arms and exited 0.)
+  nser=$(lab_q "count(count by (service_instance_id) (rate(data_generator_op_count_total$sel[$WINDOW])))" "$QT")
 
   # Percentiles from the generator's own HdrHistograms, now ONE PER OPERATION KIND. Prometheus
   # carries only sum/count for latency; its bucketed histogram is correctly configured these days
   # but puts just seven buckets across 0.1-10 ms, measuring 37.7% high at p90 against these
   # histograms on the same population. See hdr.py's header for that comparison.
   PCTL=""
+  PCTL_MISSING=0
   if [ -n "$CAP_PID" ]; then
     wait "$CAP_PID" 2>/dev/null
     WIN_S=$(printf '%s' "$WINDOW" | sed 's/m/*60/;s/s//' | bc 2>/dev/null || echo 180)
@@ -408,13 +518,23 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
     # followed by the merged line, and taking the last would silently reduce the whole per-op
     # split back to the single blended number it exists to replace -- while still looking like
     # output. If you ever cap this again, cap it at the top, not the bottom.
-    PCTL=$("$LAB_HDR_PYTHON" "$BENCH_DIR/hdr.py" "$CAP" "$((WARMUP - WIN_S))" "$WARMUP" 2>&1 \
+    # ⚠️ Offsets are relative to the CAPTURE's start, but the measurement window is defined off
+    # t0 -- the moment the generators actually began, which is later by however long the gradle
+    # start task took (~50s, measured). Passing bare WARMUP offsets therefore handed hdr.py a
+    # window shifted ~50s EARLIER than the one every Prometheus rate() on this line describes, so
+    # the percentiles and the throughput they sit beside were summarising different intervals of
+    # the same run. Both were inside steady state, so neither looked wrong. Re-anchor to t0.
+    SKEW=$(( t0 - CAP_T0 ))
+    PCTL=$("$LAB_HDR_PYTHON" "$BENCH_DIR/hdr.py" "$CAP" "$((SKEW + WARMUP - WIN_S))" "$((SKEW + WARMUP))" 2>&1 \
             | grep -E "p50=" | sed 's/^ *//')
-    [ -z "$PCTL" ] && PCTL="(no percentiles: $(tail -1 /tmp/capture-$$.log 2>/dev/null | cut -c1-60))"
+    [ -z "$PCTL" ] && { PCTL_MISSING=1; PCTL="(NO PERCENTILES — run discarded: $(tail -1 /tmp/capture-$$.log 2>/dev/null | cut -c1-120))"; }
   fi
 
   line=$(python3 -c "
 t,f,l,pu,ge,rp,rw = [float(x) for x in '$tput $flight $lat $put $get $repl $rows'.split()]
+mi = float('${miss:-nan}' or 'nan')
+ns = float('${nser:-nan}' or 'nan')
+expect = ${LAB_EXPECT_PROCS:-0}
 # Little's law: in-flight / latency must reproduce throughput. Catches a sample taken across a
 # restart or against a partly-dead fleet.
 implied = f/(l/1000.0) if l>0 else 0
@@ -424,20 +544,43 @@ ok = 'ok' if err <= $LAB_LITTLE_TOLERANCE else 'DISCARD'
 # run measured the disk, not the variable under test.
 if rp > 0: ok = 'THRASH'
 if $regpct > $LAB_REGION_LIMIT: ok = 'REGION'
-print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e6:.1f}')
-" 2>/dev/null || echo "nan|nan|nan|nan|nan|999|DISCARD|nan|nan")
+# mi != mi is True only for NaN -- a rung with no gets, which this gate has nothing to say about.
+if mi == mi and mi * 100 > ${LAB_MISS_LIMIT:-2}: ok = 'MISSES'
+# Last, so it overrides the others: if the fleet was only partly measured, every figure they
+# judged describes a subset and their verdicts are meaningless.
+if expect and (ns != ns or int(ns) != expect): ok = 'PROCS'
+print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e6:.1f}|{mi*100:.1f}|{0 if ns!=ns else int(ns)}')
+" 2>/dev/null || echo "nan|nan|nan|nan|nan|999|DISCARD|nan|nan|nan|0")
 
-  IFS='|' read -r t f l pu ge err ok rp rw <<< "$line"
+  IFS='|' read -r t f l pu ge err ok rp rw mi nser <<< "$line"
+  # ⚠️ A run that asked for percentiles and got none is a FAILED measurement, not a successful
+  # one missing a nicety. Until 2026-12-08 it printed "(no percentiles: ...)" in parentheses and
+  # counted as valid, so a broken capture produced a full campaign of throughput with no tail --
+  # the precise thing this machinery exists to prevent. Discarding it makes the point report NO
+  # VALID RUNS, which run-topology.sh's abort gate already turns into a stopped campaign with
+  # the cluster left up. The warm-up point is the first to run, so the failure costs ~10 minutes.
+  [ "$PCTL_MISSING" = 1 ] && ok="NOHDR"
   # `srv` is PERCENT of online logical CPU time, per server. `core` is <cores engaged>@<busy
   # hardware threads per engaged core> -- see lab_cpu_profile for why that pair replaced a raw
   # busy-CPU count, and why it is not lparstat's physc.
-  printf '  run %d: %9s ops/s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | cli %%%s | ipc %s | little %3s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
-    "$i" "$t" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$cli" "$ipc" "$err" "$rp" "${copies%%.*}" "$rw" "$ok"
+  printf '  run %d: %9s ops/s | procs %s/%s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | cli %%%s | ipc %s | little %3s%% | miss %5s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
+    "$i" "$t" "$nser" "${LAB_EXPECT_PROCS:-?}" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$cli" "$ipc" "$err" "$mi" "$rp" "${copies%%.*}" "$rw" "$ok"
   # On its own line: a percentile set is wider than the throughput row and wrapping it into that
   # row made both unreadable. Printed even for a discarded run — the tail is often WHY it was
   # discarded.
   # %s on a multi-line value would print one blob with the indent applied only to the first line,
   # so the PUT/GET/MERGED rows would not align under each other. Indent each line.
+  # A gate that fires without showing what it saw sends you replaying Prometheus queries by hand
+  # to find out. Print the selector and the ids it was built from, which is the whole diagnosis.
+  if [ "$ok" = "PROCS" ]; then
+    printf '          PROCS: selector matched %s of %s generator processes\n' "$nser" "${LAB_EXPECT_PROCS:-?}"
+    printf '          run ids parsed from dataGenerate (%d entries):\n' "${#RIDS[@]}"
+    for r in ${RIDS[@]+"${RIDS[@]}"}; do printf '            [%s]\n' "$r"; done
+    printf '          selector: [%s]\n' "$sel"
+    printf '          queried at %s (t0 %s, +%ss; window %s)\n' \
+      "$(date -u +%H:%M:%SZ)" "$(date -u -r "$t0" +%H:%M:%SZ 2>/dev/null || echo '?')" \
+      "$(( $(date +%s) - t0 ))" "$WINDOW"
+  fi
   [ -n "$PCTL" ] && printf '%s\n' "$PCTL" | sed 's/^/          /'
   [ "$ok" = "ok" ] && results+=("$t")
 

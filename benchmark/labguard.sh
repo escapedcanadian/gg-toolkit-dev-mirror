@@ -12,7 +12,25 @@
 lab_q() {
   # One Prometheus instant query -> a bare number, or nan. Never fails the caller: a monitoring
   # hiccup should discard a run, not abort a sweep.
-  curl -s --max-time 15 --data-urlencode "query=$1" "$LAB_PROM/api/v1/query" \
+  #
+  # $2 = OPTIONAL evaluation time (epoch seconds). Default is the server's now, and for a
+  # measurement that default is WRONG.
+  #
+  # ⚠️ NEVER READ A MEASUREMENT AT "NOW". The OTLP path from the generators into Prometheus lags
+  # by up to ~2 minutes, and not evenly across processes. A rate() evaluated at wall-clock now
+  # therefore covers a window whose most recent samples have not all arrived: the instances that
+  # are behind contribute a partial rate or drop out of the expression altogether, and sum()
+  # returns their share of the fleet as if it were the fleet. Measured 2026-12-09: a run whose
+  # own histograms counted 49,960 ops/s read as 33,422 ops/s live, with 3 of 6 processes matching
+  # -- and the SAME query, for the SAME instant, replayed minutes later returned 49,517 across all
+  # 6. Nothing was wrong with the run; the question was asked too early.
+  #
+  # So a measurement passes the window's end explicitly and asks after ingestion has settled. That
+  # also makes the figure reproducible: the query can be re-run next week and give the same answer,
+  # which is how the lag was found at all.
+  local args=(--data-urlencode "query=$1")
+  [ -n "${2:-}" ] && args+=(--data-urlencode "time=$2")
+  curl -s --max-time 15 "${args[@]}" "$LAB_PROM/api/v1/query" \
     | python3 -c "import json,sys
 r=json.load(sys.stdin)['data']['result']
 print(float(r[0]['value'][1]) if r else 'nan')" 2>/dev/null || echo nan
