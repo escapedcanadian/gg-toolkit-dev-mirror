@@ -823,8 +823,18 @@ harvest(){
 # failure can be looked at.
 run_point(){
   local arm=$1 label=$2 rung=$3 secs=$4 win=$5
-  local out rc
-  out=$( cd "$B" && bash bench.sh "$envf" "TOPO-$arm-$label" "$B/ops-bounded/c$rung.yaml" \
+  local out rc preload=""
+  # ⚠️ A rung that performs NO WRITES must be preloaded, or it measures misses rather than reads.
+  # Every point starts by destroying the cache, so a `w0` rung would read a key space nothing has
+  # written. A miss is cheap and successful -- no data page read, no deserialisation -- so the run
+  # reports a healthy rate and a flattering latency while measuring the wrong thing.
+  #
+  # The fill uses the all-writes file at the same key space, which is already in the ladder, so
+  # the preload and the measurement cannot drift apart as separate files would.
+  case "$rung" in
+    *w0) preload="$B/ops-bounded/c48w100.yaml" ;;
+  esac
+  out=$( cd "$B" && LAB_PRELOAD_OPS="$preload" bash bench.sh "$envf" "TOPO-$arm-$label" "$B/ops-bounded/c$rung.yaml" \
                                   "$RUNS_PER_RUNG" "$secs" "$win" 2>&1 )
   rc=$?
   printf '%s\n' "$out"

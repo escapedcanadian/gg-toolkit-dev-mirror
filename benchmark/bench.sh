@@ -82,6 +82,60 @@ teardown_all() {
   done
 }
 
+# LAB_PRELOAD_OPS: fill the key space before measuring, with a DIFFERENT ops file (a put-only one).
+#
+# ⚠️ Required for any rung that performs no writes, and silently wrong without it. Every point
+# begins with `lab_reset_cache`, which destroys the cache, so a 0%-write rung would read a key
+# space that nothing has written: every get is a MISS. A miss is a cheap, successful operation --
+# no data page read, no deserialisation -- so the run completes, reports a healthy rate and a
+# flattering latency, and measures something that is not reading. `read_miss_count` is the tell,
+# and nothing in the harness was checking it.
+#
+# A mixed rung does not need this: at 10% writes over a 900 s run the generator writes far more
+# than the 2,000,000 bounded keys, so the space fills within the warm-up. Only the pure-read case
+# has no writer at all.
+lab_preload() {
+  local target="${LAB_PRELOAD_ROWS:-2000000}" deadline=$(( $(date +%s) + ${LAB_PRELOAD_MAX_SECS:-900} ))
+  local saved_ops="$OPS" prids=() rid rows
+  OPS="$LAB_PRELOAD_OPS"
+  echo "  [preload] filling to $target rows with $(basename "$OPS")"
+  for el in $LAB_ELEMENTS; do
+    rid=$(start_one "$el") || { echo "  [preload] FAILED to start $el" >&2; OPS="$saved_ops"; return 1; }
+    prids+=("$rid")
+  done
+  while :; do
+    sleep 15
+    rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
+    # Integer compare on a Prometheus float, via awk: bash cannot, and an empty reply (a scrape
+    # gap) must read as "not there yet" rather than as an error that aborts the fill.
+    if awk -v r="${rows:-0}" -v t="$target" 'BEGIN{exit !(r+0 >= t+0)}'; then
+      echo "  [preload] reached ${rows%%.*} rows"
+      break
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "  [preload] FAILED: only ${rows:-0} of $target rows after ${LAB_PRELOAD_MAX_SECS:-900}s." >&2
+      echo "            A read-only point on a partly-filled space measures misses, not reads," >&2
+      echo "            so this aborts rather than producing a flattering number." >&2
+      for rid in ${prids[@]+"${prids[@]}"}; do
+        ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" \
+          ${LAB_OUTPUT:+-PdemoOutputDirectory="$LAB_OUTPUT"} --console=plain -q >/dev/null 2>&1
+      done
+      OPS="$saved_ops"
+      return 1
+    fi
+  done
+  for rid in ${prids[@]+"${prids[@]}"}; do
+    ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" \
+      ${LAB_OUTPUT:+-PdemoOutputDirectory="$LAB_OUTPUT"} --console=plain -q >/dev/null 2>&1
+  done
+  OPS="$saved_ops"
+  # The measured run must start from a quiet estate exactly as it would without a preload.
+  lab_require_quiet || return 1
+  return 0
+}
+
+[ -n "${LAB_PRELOAD_OPS:-}" ] && { lab_preload || exit 1; }
+
 results=()
 for i in $(seq 1 "$RUNS"); do
   # Re-checked before EVERY run, not once per point: the teardown at the bottom of this loop is the
@@ -342,15 +396,20 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
   # counts PRIMARY entries only, so row count can never distinguish the two -- this can.
   copies=$(lab_q "max(cacheGroups_${LAB_CACHE}_MaximumNumberOfPartitionCopies{service_name=\"$LAB_CLUSTER\"})")
 
-  # Percentiles from the generator's own HdrHistogram. Prometheus carries only sum/count for
-  # latency — its bucketed histogram tops out at 0.01 ms against a workload at 0.15-0.3 ms, so
-  # every observation lands in +Inf and histogram_quantile returns nothing usable.
+  # Percentiles from the generator's own HdrHistograms, now ONE PER OPERATION KIND. Prometheus
+  # carries only sum/count for latency; its bucketed histogram is correctly configured these days
+  # but puts just seven buckets across 0.1-10 ms, measuring 37.7% high at p90 against these
+  # histograms on the same population. See hdr.py's header for that comparison.
   PCTL=""
   if [ -n "$CAP_PID" ]; then
     wait "$CAP_PID" 2>/dev/null
     WIN_S=$(printf '%s' "$WINDOW" | sed 's/m/*60/;s/s//' | bc 2>/dev/null || echo 180)
+    # ⚠️ EVERY percentile line, not `tail -1`. hdr.py now prints one line per operation kind
+    # followed by the merged line, and taking the last would silently reduce the whole per-op
+    # split back to the single blended number it exists to replace -- while still looking like
+    # output. If you ever cap this again, cap it at the top, not the bottom.
     PCTL=$("$LAB_HDR_PYTHON" "$BENCH_DIR/hdr.py" "$CAP" "$((WARMUP - WIN_S))" "$WARMUP" 2>&1 \
-            | grep -E "p50=" | tail -1 | sed 's/^ *//')
+            | grep -E "p50=" | sed 's/^ *//')
     [ -z "$PCTL" ] && PCTL="(no percentiles: $(tail -1 /tmp/capture-$$.log 2>/dev/null | cut -c1-60))"
   fi
 
@@ -377,7 +436,9 @@ print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e
   # On its own line: a percentile set is wider than the throughput row and wrapping it into that
   # row made both unreadable. Printed even for a discarded run — the tail is often WHY it was
   # discarded.
-  [ -n "$PCTL" ] && printf '          %s\n' "$PCTL"
+  # %s on a multi-line value would print one blob with the indent applied only to the first line,
+  # so the PUT/GET/MERGED rows would not align under each other. Indent each line.
+  [ -n "$PCTL" ] && printf '%s\n' "$PCTL" | sed 's/^/          /'
   [ "$ok" = "ok" ] && results+=("$t")
 
   teardown_all

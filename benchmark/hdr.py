@@ -1,11 +1,23 @@
 #!/usr/bin/env python3
-"""Percentiles for each benchmark point, from the generator's HdrHistogram on Kafka.
+"""Per-operation percentiles for each benchmark point, from the generator's HdrHistograms on Kafka.
 
 Why this exists: Prometheus carries only sum/count for operation latency. It also carries
-`data_generator_op_latency_nanoseconds_bucket`, but that histogram's largest finite bucket is
-0.01 ms while this workload sits at 0.15-0.3 ms -- every observation lands in +Inf and
-`histogram_quantile` returns nothing usable. The generator separately publishes a full
-HdrHistogram to the Kafka metrics topic, which is the only route to a real tail.
+`data_generator_op_latency_nanoseconds_bucket`, and that series is no longer broken -- the
+generator sets explicit boundaries, log-spaced 10 us to 10 s -- but it is still the wrong
+instrument here. Only SEVEN of those buckets span 0.1-10 ms, where this workload lives.
+
+⚠️ Measured 2026-12-08 against these histograms over an all-write run, where both instruments
+describe the IDENTICAL population: p50 -5.6%, p90 +37.7%, p99 +4.8%, p99.9 +37.5%. A 38% error at
+p90 is not a tail-resolution quibble, so percentiles come from here and not from `histogram_quantile`.
+(An earlier version of this comment said every observation landed in +Inf. That was true, it was
+fixed, and the conclusion survives for a different reason -- re-check the claim, not just the verdict.)
+
+⚠️ ONE HISTOGRAM PER OPERATION KIND since 2026-12-08 (`runLatencyHistograms`: put / get / put_get).
+A blended p99 over puts and gets moves when the read/write MIX changes even though neither operation
+got slower, because on GridGain 8 the put rate saturates near ~117k/s per node while the get rate
+does not. That makes a blended number a property of the benchmark rather than of the cluster, and it
+does not decompose afterwards. Percentiles compose neither across a fleet nor across kinds, so the
+merged figure below is computed by merging HISTOGRAMS, never by averaging percentiles.
 
 ⚠️ Units are MICROSECONDS. Recorded values run 52 .. 346,623 against a `runAvgLatencyMs` of
 0.136, so the scale is microseconds and not the nanoseconds the Prometheus metric name implies.
@@ -82,7 +94,8 @@ def main():
 
     for group in sorted(groups):
         print(f"\n=== run group {group} ===")
-        combined = None
+        # kind -> merged histogram across every instance in this group.
+        by_kind = {}
         for rid in sorted(groups[group]):
             ms = sorted(by_run[rid], key=lambda m: m["updatedAtMs"])
             t0 = ms[0]["updatedAtMs"]
@@ -93,15 +106,41 @@ def main():
                 print(f"  {rid}: run too short for the {w0:.0f}-{w1:.0f}s window "
                       f"({(ms[-1]['updatedAtMs']-t0)/1000.0:.0f}s of data)")
                 continue
-            h = interval(HdrHistogram.decode(end["runLatencyHistogram"]),
-                         HdrHistogram.decode(start["runLatencyHistogram"]))
-            pct_line(h, f"{rid}  [{span:.0f}s]")
-            if combined is None:
-                combined = h
-            else:
-                combined.add(h)
-        if combined is not None and len(groups[group]) > 1:
-            pct_line(combined, "COMBINED", indent="  -> ")
+            # ⚠️ Keyed access, not .get(...) with a default. A missing kind means a generator older
+            # than the per-op split, and quietly reporting the kinds that happen to be present
+            # would produce a report that silently describes fewer operations than it claims to.
+            end_h, start_h = end["runLatencyHistograms"], start["runLatencyHistograms"]
+            if set(end_h) != set(start_h):
+                print(f"  {rid}: operation kinds changed mid-window "
+                      f"({sorted(start_h)} -> {sorted(end_h)}); refusing to subtract")
+                continue
+            for kind in sorted(end_h):
+                h = interval(HdrHistogram.decode(end_h[kind]),
+                             HdrHistogram.decode(start_h[kind]))
+                if kind in by_kind:
+                    by_kind[kind].add(h)
+                else:
+                    by_kind[kind] = h
+            per_instance = " ".join(
+                f"{k}={HdrHistogram.decode(end_h[k]).get_total_count() - HdrHistogram.decode(start_h[k]).get_total_count():,}"
+                for k in sorted(end_h))
+            print(f"  {rid}  [{span:.0f}s]  {per_instance}")
+
+        # Per kind first, because that is the number this harness exists to report. The merged
+        # line stays, computed by merging the histograms, since the run's overall latency cannot
+        # be recovered from per-kind percentiles once the histograms are gone.
+        for kind in sorted(by_kind):
+            pct_line(by_kind[kind], f"{kind.upper()}", indent="  -> ")
+        if len(by_kind) > 1:
+            merged = None
+            for h in by_kind.values():
+                if merged is None:
+                    merged = HdrHistogram(h.lowest_trackable_value,
+                                          h.highest_trackable_value,
+                                          h.significant_figures)
+                merged.add(h)
+            if merged is not None:
+                pct_line(merged, "MERGED (all kinds)", indent="  -> ")
 
 
 main()
