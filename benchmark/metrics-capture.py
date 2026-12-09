@@ -34,7 +34,16 @@ DEFAULT_TOPIC = "datagen-metrics"
 
 # The fields hdr.py needs. A message lacking them is not a run-metrics message, and writing it
 # would make hdr.py raise a KeyError on a line that was never meant for it.
-REQUIRED = ("runId", "updatedAtMs", "runLatencyHistogram")
+#
+# ⚠️ `runLatencyHistograms` is PLURAL -- a map of operation kind to encoded histogram. It was
+# singular until 2026-12-08, when the generator started keeping one histogram per operation kind.
+# This file is the FOURTH consumer of that wire field (generator, UI, plugin dashboard, here), and
+# it was the one missed: every message then failed this membership test, was counted as "not a
+# metrics message", and the capture wrote an empty file. Nothing failed loudly -- bench.sh printed
+# a tidy "(no percentiles: ...)" and the campaign carried on measuring throughput with no tail,
+# which is the exact failure metrics-capture.py was written to end. If you rename a field on this
+# feed, grep every repo in the workspace for it, not just the Kotlin.
+REQUIRED = ("runId", "updatedAtMs", "runLatencyHistograms")
 
 stop = False
 
