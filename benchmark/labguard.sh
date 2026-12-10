@@ -81,12 +81,54 @@ eng=sum(1 for v in cores.values() if v>0.05)
 print('%.1f %d %.2f'%(100*total/n, eng, (total/eng) if eng else 0.0))" 2>/dev/null || echo "nan nan nan"
 }
 
+lab_finite() {
+  # True only when $1 is a plain finite number.
+  #
+  # ⚠️ DO NOT replace this with an awk comparison. awk on this controller (BSD awk 20200816)
+  # parses the string "nan" into a NaN and then returns TRUE for BOTH `<=` and `>=` against it,
+  # which is not IEEE behaviour and is the opposite of safe:
+  #
+  #     awk -v r=nan -v t=1980000 'BEGIN{print (r+0 >= t)}'   ->   1
+  #     awk -v r=nan -v f=495000  'BEGIN{print (r+0 <= f)}'   ->   1
+  #
+  # lab_q prints 'nan' for an empty result set or a failed curl, so every numeric gate built on
+  # that idiom passed on a monitoring blip. Measured 2026-12-09: the c16w25 preload read nan,
+  # passed its fill gate twice in 30s, announced "reached nan rows" having written almost nothing,
+  # and left six generators running on vm03 for 3.5 hours. Match positively on digits instead.
+  case "${1:-}" in
+    *[0-9]*) ;;                   # must contain at least one digit
+    *) return 1 ;;
+  esac
+  case "$1" in
+    *[!0-9.eE+-]*) return 1 ;;    # and nothing that is not part of a number
+  esac
+  return 0
+}
+
 lab_active_generators() {
   # Every active generator unit across the estate, as "<host> <unit>" lines.
+  #
+  # ⚠️ A host that cannot be reached reports "<host> UNREACHABLE-PROBE", never silence. This
+  # function used to send ssh's stderr to /dev/null and return its empty stdout, so a refused
+  # connection was indistinguishable from a quiet machine -- a failed probe read as a reassuring
+  # answer. On 2026-12-09 vm03's sshd started resetting connections under load at the exact moment
+  # six generators were starting; the quiet check could not reach it, reported quiet, and the
+  # campaign carried on into a point it then lost. The remote prints a sentinel last, so presence
+  # of the sentinel is what proves the probe ran.
+  # ⚠️ The monitor is excluded, deliberately. It runs Prometheus and Kafka in Docker, never a
+  # generator, and it does not accept this key for root -- so while it sat in the probe list every
+  # check quietly failed on one host and called the silence "quiet". That is the very confusion
+  # the sentinel above exists to end, so the host that can never answer is not asked.
+  local h out
   for h in $LAB_ALL_HOSTS; do
-    $LAB_SSH "root@$h" \
-      'systemctl list-units "gridgain-datagen-*" --state=active --no-legend --plain 2>/dev/null | awk "{print \$1}"' \
-      2>/dev/null | sed "s|^|$h |"
+    [ "$h" = "${LAB_MONITOR:-}" ] && continue
+    out=$($LAB_SSH "root@$h" \
+      'systemctl list-units "gridgain-datagen-*" --state=active --no-legend --plain 2>/dev/null | awk "{print \$1}"; echo __PROBED__' \
+      2>/dev/null)
+    case "$out" in
+      *__PROBED__*) printf '%s\n' "$out" | grep -v '^__PROBED__$' | grep . | sed "s|^|$h |" ;;
+      *) echo "$h UNREACHABLE-PROBE" ;;
+    esac
   done
 }
 
@@ -101,7 +143,12 @@ lab_require_quiet() {
   # evidence, in either direction.
   local found; found=$(lab_active_generators)
   if [ -n "$found" ]; then
-    echo "  ABORT: generators already running — every measurement would include their load:"
+    case "$found" in
+      *UNREACHABLE-PROBE*)
+        echo "  ABORT: a host could not be probed, so the estate cannot be shown to be quiet." ;;
+      *)
+        echo "  ABORT: generators already running — every measurement would include their load:" ;;
+    esac
     printf '    %s\n' "$found"
     echo "  Recover with: for u in \$(systemctl list-units 'gridgain-datagen-*' --state=active" \
          "--no-legend --plain | awk '{print \$1}'); do systemctl stop \"\$u\"; done"

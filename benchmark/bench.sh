@@ -122,9 +122,12 @@ lab_preload() {
   echo "  [preload] waiting for the destroy to become visible (< $floor rows)"
   while :; do
     rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
-    # Integer compare on a Prometheus float, via awk: bash cannot, and an empty reply (a scrape
-    # gap) must read as "not there yet" rather than as an error that aborts the fill.
-    awk -v r="${rows:-0}" -v f="$floor" 'BEGIN{exit !(r+0 <= f+0)}' && break
+    # Here a non-numeric reading is the RIGHT answer: destroying the cache removes the series
+    # altogether, so lab_q's 'nan' means "no cache" -- which is exactly what this gate waits for.
+    # That is stated rather than relied upon, because the fill gate below needs the opposite and
+    # the two used to share one awk idiom that happened to pass for both. See lab_finite.
+    lab_finite "$rows" || break
+    awk -v r="$rows" -v f="$floor" 'BEGIN{exit !(r+0 <= f+0)}' && break
     if [ "$(date +%s)" -ge "$deadline" ]; then
       echo "  [preload] FAILED: row gauge still reads ${rows:-0} (> $floor) with nothing running," >&2
       echo "            so the cache destroy never became visible. Measuring now would fill a" >&2
@@ -145,7 +148,10 @@ lab_preload() {
   while :; do
     sleep 15
     rows=$(lab_q "sum(cache_${LAB_CACHE}_CacheSize{service_name=\"$LAB_CLUSTER\"})")
-    if awk -v r="${rows:-0}" -v t="$target" 'BEGIN{exit !(r+0 >= t+0)}'; then
+    # ⚠️ A non-numeric reading must NOT satisfy this gate. The cache does not exist until the
+    # generators create it, so 'nan' here means zero rows written -- keep waiting. Letting nan
+    # through is what ended the c16w25 preload after 30s with "reached nan rows".
+    if lab_finite "$rows" && awk -v r="$rows" -v t="$target" 'BEGIN{exit !(r+0 >= t+0)}'; then
       # Two consecutive readings, so a single spurious sample cannot end the fill either.
       hits=$(( hits + 1 ))
       if [ "$hits" -ge 2 ]; then
@@ -167,9 +173,17 @@ lab_preload() {
       return 1
     fi
   done
+  # ⚠️ The teardown's exit status is checked, and its output kept on failure. It used to be
+  # `>/dev/null 2>&1` with no test, so a teardown that could not reach the host was silent -- and
+  # on 2026-12-09 that silence is how six preload generators survived into the next point and then
+  # outlived the campaign by 3.5 hours. lab_require_quiet below is the backstop, not the detector;
+  # say which step actually failed.
   for rid in ${prids[@]+"${prids[@]}"}; do
-    ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" \
-      ${LAB_OUTPUT:+-PdemoOutputDirectory="$LAB_OUTPUT"} --console=plain -q >/dev/null 2>&1
+    if ! ./gradlew dataGeneratorTeardown -PrunId="$rid" -PdemoConfigFile="$LAB_CONFIG" \
+           ${LAB_OUTPUT:+-PdemoOutputDirectory="$LAB_OUTPUT"} --console=plain -q >/tmp/preload-td-$$.log 2>&1; then
+      echo "  [preload] teardown of run $rid FAILED:" >&2
+      tail -3 /tmp/preload-td-$$.log >&2
+    fi
   done
   OPS="$saved_ops"
   # The measured run must start from a quiet estate exactly as it would without a preload.
