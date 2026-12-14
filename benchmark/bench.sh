@@ -516,10 +516,18 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
   # campaign has since shown cannot answer a capacity question, and the entire topology ladder
   # rests on it. If the generator host runs out first, every number above is a measurement of vm03
   # wearing a cluster's name.
-  cli=""
+  #
+  # ⚠️ The occupancy percent ALONE is the instrument that was wrong by 5x. On 2026-10-27 nmon read
+  # the client CPUs "~20% busy" while PURR read 2.03 of 2 physical cores -- saturated -- and two
+  # core-scaling slopes were computed from client-bound points and retracted. `lab_cpu_profile`
+  # has always returned the engaged-cores pair for the client too; this loop read it into `ceng`
+  # and `ctpc` and then dropped both on the floor, so every campaign since has recorded the one
+  # number that cannot answer "did the generator run out first?" and discarded the two that can.
+  cli=""; ccores=""
   for h in $LAB_CLIENTS; do
     read -r cpct ceng ctpc <<<"$(lab_cpu_profile "$h" "$WINDOW" "$QT")"
     cli="$cli$cpct/"
+    ccores="$ccores$ceng@$ctpc/"
   done
   # Instructions per cycle, per server, from the capture fired inside the window above. Low IPC
   # beside a high `srv` is the signature of cores stalling rather than working -- the one reading
@@ -616,8 +624,11 @@ print(f'{t:.0f}|{f:.0f}|{l:.3f}|{pu:.3f}|{ge:.3f}|{err:.0f}|{ok}|{rp:.0f}|{rw/1e
   # `srv` is PERCENT of online logical CPU time, per server. `core` is <cores engaged>@<busy
   # hardware threads per engaged core> -- see lab_cpu_profile for why that pair replaced a raw
   # busy-CPU count, and why it is not lparstat's physc.
-  printf '  run %d: %9s ops/s | procs %s/%s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | cli %%%s | ipc %s | little %3s%% | miss %5s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
-    "$i" "$t" "$nser" "${LAB_EXPECT_PROCS:-?}" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$cli" "$ipc" "$err" "$mi" "$rp" "${copies%%.*}" "$rw" "$ok"
+  # `cli`/`ccore` are the same two readings for each GENERATOR host. Read `ccore` before trusting
+  # any throughput number: a client whose cores are all engaged and carrying many threads each is
+  # the thing that ran out, whatever the cluster was doing.
+  printf '  run %d: %9s ops/s | procs %s/%s | flight %5s | mean %7s ms | put %6s | get %6s | rtt %6s | srv %%%s | core %s | cli %%%s | ccore %s | ipc %s | little %3s%% | miss %5s%% | repl %8s | cp %s | %6sM rows %-7s\n' \
+    "$i" "$t" "$nser" "${LAB_EXPECT_PROCS:-?}" "$f" "$l" "$pu" "$ge" "$rtt" "$srv" "$cores" "$cli" "$ccores" "$ipc" "$err" "$mi" "$rp" "${copies%%.*}" "$rw" "$ok"
   # On its own line: a percentile set is wider than the throughput row and wrapping it into that
   # row made both unreadable. Printed even for a discarded run — the tail is often WHY it was
   # discarded.
