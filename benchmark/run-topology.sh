@@ -300,12 +300,51 @@ T4x2B |power-demo|power-demo|2|4|2|-Xms8g -Xmx8g
 # one nobody disables -- a second cluster left running beside the arm, competing for the machine and
 # never torn down. The entries named by $ARMS are folded in automatically, so an override that
 # introduces a new entry cannot forget it; an entry that exists in the config but appears in no arm
-# still has to be listed, which is what the default below is for.
-ALL_ENTRIES="${ALL_ENTRIES:-t2x4 t2x8 t4x4 power-demo}"
-for _e in $(printf '%s\n' "$ARMS" | grep '|' | awk -F'|' '{gsub(/ /,"",$2); print $2}'); do
-  case " $ALL_ENTRIES " in *" $_e "*) ;; *) ALL_ENTRIES="$ALL_ENTRIES $_e" ;; esac
-done
-unset _e
+# still has to be listed.
+#
+# ⚠️ THAT LIST USED TO BE A LITERAL, AND IT WENT STALE EXACTLY AS THE PARAGRAPH ABOVE PREDICTED.
+# It read `t2x4 t2x8 t4x4 power-demo`. The cores-per-JVM campaign added t4x1, t4x1w3, t4x3 and
+# t16x1 to the config through its own arm table, so when a later campaign switched back to the
+# T table, nothing turned t16x1 off: validateDemoConfiguration refused with "cluster 't2x8' and
+# cluster(s) t16x1 are all deployed to host infrastructure 'power-two'", and the client JVM A/B
+# died at its first deploy (2026-12-14). A hand-maintained list of what is in a file is a copy of
+# that file, and copies drift.
+#
+# Derive it from the config instead: every cluster on the SAME host infrastructure as the arms
+# this campaign runs. That is precisely the set the toolkit's own one-cluster-per-infrastructure
+# rule can collide over, so it cannot be short, and it cannot touch clusters on other
+# infrastructures (pilot-a2 on power-small is a live neighbour and must be left alone).
+if [ -n "${ALL_ENTRIES:-}" ]; then
+  echo "  ALL_ENTRIES overridden: $ALL_ENTRIES"
+else
+  # ⚠️ The arm entries go in as ARGUMENTS, not on stdin: `python3 -` takes its PROGRAM from stdin,
+  # which is what the heredoc is. Piping the entries in as well silently fed the script an empty
+  # entry set, and the first version of this aborted with "could not resolve an infrastructure".
+  ALL_ENTRIES=$(
+    python3 - "$P/$CFG" \
+      $(printf '%s\n' "$ARMS" | grep '|' | awk -F'|' '{gsub(/ /,"",$2); print $2}') <<'EOPY'
+import io, re, sys
+want = {a for a in sys.argv[2:] if a}
+s = io.open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r'^clusters:\n((?:(?:  \S.*|    .*|      .*|        .*|\s*#.*)?\n)*)', s, re.M)
+if not m:
+    sys.exit("no 'clusters:' block in %s" % sys.argv[1])
+infra = {}
+for bm in re.finditer(r'^  ([A-Za-z0-9_-]+):\n((?:(?:    .*|\s*#.*)?\n)*)', m.group(1), re.M):
+    i = re.search(r'^    infrastructure:\s*"?([\w-]+)"?', bm.group(2), re.M)
+    if i:
+        infra[bm.group(1)] = i.group(1)
+missing = sorted(want - set(infra))
+if missing:
+    sys.exit("arm table names cluster(s) %s, which the config does not define" % ", ".join(missing))
+targets = {infra[e] for e in want}
+if not targets:
+    sys.exit("could not resolve an infrastructure for any arm entry -- refusing to guess")
+print(" ".join(sorted(n for n, i in infra.items() if i in targets)))
+EOPY
+  ) || { echo "ABORT: could not derive ALL_ENTRIES from $CFG (see the error above)" >&2; exit 1; }
+  echo "  ALL_ENTRIES (derived): $ALL_ENTRIES"
+fi
 
 # Resolve --from into the arm list it means. ⚠️ An unknown name must ABORT, not silently select
 # nothing: `--from T4X4` (wrong case) resolving to an empty list would start a campaign that runs
