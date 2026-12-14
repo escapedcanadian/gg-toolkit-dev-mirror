@@ -10,6 +10,10 @@
 #   ./run-topology.sh run               every arm, in order, unattended (~8 h)
 #   ./run-topology.sh run T2x4 T4x2     only these arms, in the order given
 #
+#   ARMS="..." ./run-topology.sh plan   a different arm table entirely (see the ARMS block below;
+#                                       always `plan` an override first -- it validates the table
+#                                       and prints what the lab would actually be asked to do)
+#
 # WHY THIS EXISTS. Every topology number in the report was measured with the cluster templates'
 # shipped `host_jvm_opts`:
 #
@@ -37,12 +41,20 @@
 #   - the return snapshot is per arm. gg8102-baseline holds power-demo's FOUR node.env files and
 #     is not a return path for a two-node cluster, so each arm saves its own first.
 #
-# ⚠️ THE pmem WAL CAPS THE CAMPAIGN AT 2 NODES PER MACHINE. /mnt/pmem is 1,875 MiB usable and the
-# default WAL is 10 x 64 MiB = 641 MiB a node. Two nodes fit (1,282 MiB); four do not (2,564 MiB).
-# Decided 2026-12-05 to keep the exact shipping base rather than deploy walSegments=4 to make a
-# packed arm fit -- that would add an unmeasured variable needing its own control. The cost, stated
-# plainly: the "more thinner JVMs" end of the p99.9 claim is out of reach. This tests the claim's
-# DIRECTION across a 2x change in JVM count, not its full range.
+# ⚠️ THE pmem WAL CAPS HOW MANY NODES SHARE A MACHINE, AND THE CAP IS NOW A SETTING. /mnt/pmem is
+# 1,875 MiB usable and the WAL ring is PER NODE at 64 MiB a segment, so at the default 10 segments
+# (641 MiB) two nodes fit and four do not. The five arms BELOW are all at the default and so are
+# capped at 2 per machine, which is why they test the "more thinner JVMs" claim's DIRECTION across
+# a 2x change in JVM count rather than its full range.
+#
+# That cap was a hard limit when this file was written (2026-12-05: keep the exact shipping base
+# rather than hand-patch a WAL to make a packed arm fit, because a hand-patched node is an
+# unmeasured variable with no control). It is now `host_storage.wal_segments` on the cluster
+# template -- schema v36 -- so a packed arm is reachable by CONFIGURATION, which deploy and
+# teardown reproduce like everything else. 8 nodes a machine needs 3 segments (1,538 MiB).
+# ⚠️ It still is not free: a shorter ring rotates into the archive more often, so an arm that
+# changes it has changed two things at once and needs its own same-segments control before any
+# number from it is compared with an arm at 10.
 #
 # ⚠️ WHAT MUST BE HELD, OR THE CAMPAIGN MEASURES NOTHING. All four are in the arm table or the
 # config, none is left to chance:
@@ -182,6 +194,45 @@ INFRA_SRV=power-two
 INFRA_GEN=power-gen
 GEN=pilot-load-big
 LAB_OUTPUT="build/gridgain/out-lpar"
+
+# How many generator PROCESSES the config will deploy: host_instances_per_host on the load
+# element, times the number of zones (hosts) in the infrastructure it names. Prints the number,
+# or nothing with a non-zero exit if either value cannot be read -- never a guess, because the
+# caller feeds this to bench.sh's fleet gate and a wrong number there either aborts a good arm
+# or waves through a point measured with part of the fleet.
+gen_instances(){
+  python3 -I - "$P/$CFG" "$GEN" <<'PY'
+import re, sys
+path, name = sys.argv[1], sys.argv[2]
+text = open(path).read()
+
+def block(key):
+    m = re.search(r'(^  ' + re.escape(key) + r':\n)(.*?)(?=^  [a-zA-Z0-9_-]+:$|^[a-zA-Z0-9_-]+:$|\Z)',
+                  text, re.S | re.M)
+    return m.group(2) if m else None
+
+el = block(name)
+if el is None:
+    sys.exit(1)
+m = re.search(r'^    host_instances_per_host:\s*(\d+)\s*$', el, re.M)
+if not m:
+    sys.exit(1)
+per_host = int(m.group(1))
+
+m = re.search(r'^    infrastructure:\s*(\S+)\s*$', el, re.M)
+if not m:
+    sys.exit(1)
+infra = block(m.group(1))
+if infra is None:
+    sys.exit(1)
+zones = re.findall(r'^    - (\S+)\s*$', infra, re.M)
+if not zones:
+    sys.exit(1)
+
+print(per_host * len(zones))
+PY
+}
+
 SSHOPT="-i $HOME/.ssh/gridgain-demo -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
 
 # The settled JVM, minus the heap, which is per arm. Phase 1 settled the collector and thread
@@ -220,14 +271,41 @@ WARM_SECS=300
 WARM_WIN=3m
 
 # name | config entry | instance | nodes/host | total nodes | phys cores/node | heap
-ARMS="
+#
+# Overridable, so a campaign that asks a different question does not need this file edited. The
+# columns are the whole contract -- `validate_arms` below checks every one of them before anything
+# is deployed, because a table supplied from outside is the one input nobody proof-reads:
+#
+#   ARMS="
+#   C4x1 |t4x1     |t4x1     |2|4 |1|-Xms8g -Xmx8g
+#   C16x1|t16x1    |t16x1    |8|16|1|-Xms2g -Xmx2g
+#   " ./run-topology.sh plan
+#
+# ⚠️ FOUR THINGS MUST MOVE TOGETHER and only the first is in this table. `nodes/host` and
+# `cores/node` are checked against the live masks by verify_cores, but the config entry must
+# separately carry a matching `host_cpus_per_node` (LOGICAL: physical x SMT 8), a `striped` pool
+# equal to PHYSICAL cores per node, a per-node data region that holds TOTAL region constant across
+# arms, and -- once more than two nodes share a machine -- a `host_storage.wal_segments` small
+# enough that the ring fits the WAL device. Run `plan` and read the table back before trusting it.
+ARMS="${ARMS:-
 T2x4  |t2x4      |t2x4      |1|2|4|-Xms16g -Xmx16g
 T4x2  |power-demo|power-demo|2|4|2|-Xms8g -Xmx8g
 T2x8  |t2x8      |t2x8      |1|2|8|-Xms16g -Xmx16g
 T4x4  |t4x4      |t4x4      |2|4|4|-Xms8g -Xmx8g
 T4x2B |power-demo|power-demo|2|4|2|-Xms8g -Xmx8g
-"
-ALL_ENTRIES="t2x4 t2x8 t4x4 power-demo"
+}"
+
+# ⚠️ Every cluster entry that could be ENABLED in the config, not just the ones this campaign runs.
+# select_arm turns the whole list off and the current arm back on, so an entry missing from here is
+# one nobody disables -- a second cluster left running beside the arm, competing for the machine and
+# never torn down. The entries named by $ARMS are folded in automatically, so an override that
+# introduces a new entry cannot forget it; an entry that exists in the config but appears in no arm
+# still has to be listed, which is what the default below is for.
+ALL_ENTRIES="${ALL_ENTRIES:-t2x4 t2x8 t4x4 power-demo}"
+for _e in $(printf '%s\n' "$ARMS" | grep '|' | awk -F'|' '{gsub(/ /,"",$2); print $2}'); do
+  case " $ALL_ENTRIES " in *" $_e "*) ;; *) ALL_ENTRIES="$ALL_ENTRIES $_e" ;; esac
+done
+unset _e
 
 # Resolve --from into the arm list it means. ⚠️ An unknown name must ABORT, not silently select
 # nothing: `--from T4X4` (wrong case) resolving to an empty list would start a campaign that runs
@@ -305,6 +383,96 @@ sshx(){ local h=$1; shift; ssh -n $SSHOPT root@"$h" "$@" 2>&1 | grep -v '^Warnin
 field(){ echo "$1" | awk -F'|' -v n="$2" '{gsub(/^ +| +$/,"",$n); print $n}'; }
 
 want_arm(){ [ -z "$ONLY" ] && return 0; case " $ONLY " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+# ⚠️ Checked BEFORE anything is deployed, and in `plan` as well as `run`. $ARMS is an input now,
+# and a malformed row does not fail where it was written -- it fails in the middle of the arm that
+# uses it, hours in, after the previous arms have been measured and torn down. Worse, several of
+# these mistakes do not fail at all: a `total` that disagrees with `nodes/host` prices the licence
+# demand and the ops-per-core axis off a node count the lab never ran, and every number the arm
+# produces is then real and mislabelled. That is the failure this file exists to prevent, so the
+# table is proof-read mechanically rather than by the operator who just typed it.
+#
+# ⚠️ A heredoc redirect, NOT `printf | while read`. The pipe puts the loop in a subshell and
+# `seen` dies with it, so duplicate arm names would go undetected -- and two arms sharing a name
+# share an output directory, a generated arms file and a return snapshot, so the second silently
+# overwrites the first's results.
+validate_arms(){
+  local row name entry instance per_host total cores heap seen="" rows machines n=0
+  machines=$(echo "$SRV1 $SRV2" | wc -w | tr -d ' ')
+  rows=$(printf '%s\n' "$ARMS" | grep '|' || true)
+  [ -n "$rows" ] || die "the arms table holds no rows (every row must contain '|').
+     Set ARMS to a table of 'name|entry|instance|nodes per host|total nodes|physical cores per node|heap',
+     or unset it to run the five shipped arms."
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    n=$(( n + 1 ))
+    local nf; nf=$(echo "$row" | awk -F'|' '{print NF}')
+    [ "$nf" = 7 ] || die "arms row $n has $nf field(s), not 7:
+       $row
+     Columns: name|entry|instance|nodes per host|total nodes|physical cores per node|heap"
+
+    name=$(field "$row" 1);  entry=$(field "$row" 2);  instance=$(field "$row" 3)
+    per_host=$(field "$row" 4); total=$(field "$row" 5); cores=$(field "$row" 6); heap=$(field "$row" 7)
+
+    # The first three become file names -- lab.env.topo-$name, arms-topo-$name.sh, $OUTROOT/$name,
+    # the snapshot topo-$name and a path under /opt/gridgain-demo/$instance. A space or a slash
+    # here does not fail; it writes somewhere nobody looks.
+    for pair in "name:$name" "entry:$entry" "instance:$instance"; do
+      case "${pair#*:}" in
+        "") die "arms row $n ($name) has an empty '${pair%%:*}' column:
+       $row" ;;
+        *[!A-Za-z0-9_-]*) die "arms row $n: '${pair%%:*}' is '${pair#*:}', which is not a bare name.
+     These become file and directory names (lab.env.topo-, arms-topo-, \$OUTROOT/, the return
+     snapshot, /opt/gridgain-demo/<instance>), so only letters, digits, '-' and '_' are allowed." ;;
+      esac
+    done
+
+    case " $seen " in *" $name "*) die "arms row $n repeats the arm name '$name'.
+     Two arms with one name share \$OUTROOT/$name, arms-topo-$name.sh and the return snapshot
+     topo-$name, so the second would overwrite the first's results and the campaign would report
+     both as measured. Name the repeat differently -- the shipped bracket uses T4x2 and T4x2B." ;; esac
+    seen="$seen $name"
+
+    for pair in "nodes per host:$per_host" "total nodes:$total" "physical cores per node:$cores"; do
+      case "${pair#*:}" in
+        ''|*[!0-9]*) die "arms row $n ($name): '${pair%%:*}' is '${pair#*:}', which is not a whole number:
+       $row" ;;
+      esac
+      [ "${pair#*:}" -ge 1 ] || die "arms row $n ($name): '${pair%%:*}' is ${pair#*:}; it must be at least 1."
+    done
+
+    # ⚠️ The arithmetic the whole campaign is indexed by. `total` drives the licence demand
+    # (total x cores x 8 logical CPUs), the core mask check and ops per physical core; `per_host`
+    # drives the deploy. If they disagree the arm still runs, still produces numbers, and labels
+    # them with a topology that was never on the lab.
+    [ "$total" -eq $(( per_host * machines )) ] || die "arms row $n ($name): $per_host node(s) per host across $machines machine(s) is $(( per_host * machines )) nodes, but the table says $total.
+     The arm would deploy one topology and be scored as another -- the licence demand, the core
+     mask check and every ops-per-core figure are all computed from the total."
+
+    case "$heap" in
+      *-Xmx*) ;;
+      *) die "arms row $n ($name): the heap column is '$heap', which names no -Xmx.
+     Total heap is held CONSTANT across arms (2-node arms -Xmx16g, 4-node arms -Xmx8g); an arm
+     without one silently runs the deployed default and is not comparable with the others." ;;
+    esac
+
+    # ⚠️ NOT a check that $entry is in $ALL_ENTRIES -- the union above puts it there, so such a
+    # check could never fail, and a guard that cannot fail is the expensive kind. This asks the
+    # question that is still open: does the entry EXIST? set-element.py matches `^  <name>:` and
+    # exits non-zero when it does not, which today happens inside the arm, after the previous arms
+    # have been measured and torn down. The same pattern is used here so the two cannot disagree.
+    grep -qx "  $entry:" "$P/$CFG" || die "arms row $n ($name): no cluster entry '$entry' in $CFG.
+     select_arm enables it by name before deploying, so the arm would fail there -- mid-campaign,
+     with every earlier arm already torn down. Cluster entries in that file:
+       $(awk '/^clusters:/{c=1;next} /^[^ ]/{c=0} c&&/^  [A-Za-z0-9_-]+:$/{gsub(/[ :]/,"");printf "%s ",$0}' "$P/$CFG")
+
+     ⚠️ Scoped to the 'clusters:' block deliberately. set-element.py matches any indent-2 key, so
+     an unscoped list would offer host, distribution and account names as though they were arms."
+  done <<EOF
+$rows
+EOF
+  echo "  arms    : $n row(s) validated"
+}
 
 # --------------------------------------------------------------------------- guards
 # ⚠️ Reachability FIRST and POSITIVELY. ssh merges stderr into stdout, so an unreachable host
@@ -854,10 +1022,21 @@ run_point(){
   # bottom of the distribution and leave the p99/p99.9 this campaign exists to measure untouched.
   # 1% is also comfortably inside the LAB_MISS_LIMIT gate, which stays armed at 2%.
   local preload_rows=1980000
-  # The ladder's whole in-flight axis is "concurrency x 6 generator processes" (see the header).
-  # Tell bench.sh the 6 so it can refuse a point that measured fewer, instead of reporting their
-  # share of the throughput as the fleet's.
-  out=$( cd "$B" && LAB_PRELOAD_OPS="$preload" LAB_PRELOAD_ROWS="$preload_rows" LAB_EXPECT_PROCS=6 \
+  # The ladder's whole in-flight axis is "concurrency x generator processes" (see the header).
+  # Tell bench.sh how many processes to expect so it can refuse a point that measured fewer,
+  # instead of reporting their share of the throughput as the fleet's.
+  #
+  # ⚠️ READ from the config, never written as a literal here. It was a literal 6 until
+  # 2026-12-11, which is correct for every arm that varies SERVER topology -- and silently wrong
+  # for any experiment that varies the generator fleet. run-shape-ab.sh sets
+  # host_instances_per_host per arm; its 3-process arm deployed 3, this gate still expected 6,
+  # and the arm aborted on "selector matched 3 of 6" after a full 300s warm-up. Deriving it means
+  # the expectation cannot drift from what was deployed.
+  local want_procs
+  want_procs=$(gen_instances) || die "could not read host_instances_per_host for element '$GEN'
+       from $P/$CFG. bench.sh cannot gate the fleet without it, and a point measured with part
+       of the fleet reports that part's throughput as the whole."
+  out=$( cd "$B" && LAB_PRELOAD_OPS="$preload" LAB_PRELOAD_ROWS="$preload_rows" LAB_EXPECT_PROCS="$want_procs" \
                     bash bench.sh "$envf" "TOPO-$arm-$label" "$B/ops-bounded/c$rung.yaml" \
                                   "$RUNS_PER_RUNG" "$secs" "$win" 2>&1 )
   rc=$?
@@ -961,12 +1140,21 @@ EOF
   # "value too great for base (error token is 48w10)". That killed the arm in mid-loop, and the
   # only loud symptom was the stdin guard reporting that the ARMS table had ended early -- a
   # second-order effect that points at ssh eating stdin, which was not what happened at all.
-  local conc
+  # ⚠️ PROCESSES, read from the config -- not a literal 6. Ops in flight is `concurrency x
+  # generator processes`, and it is the ladder's whole x-axis: every chart, every "ops per core"
+  # and every cross-arm comparison is indexed by it. A literal is right only while the fleet never
+  # changes, and the moment an experiment varies host_instances_per_host (12x2 read ladder,
+  # 2026-12-12) it labels each rung with half the load that was actually applied -- a number that
+  # is wrong, plausible, and copied straight into the report.
+  local conc procs
+  procs=$(gen_instances) || die "could not read host_instances_per_host for element '$GEN'
+       from $P/$CFG. Without it a rung cannot be priced in operations in flight, which is the
+       ladder's x-axis."
   for r in $RUNGS; do
     conc=${r%%[!0-9]*}
     [ -n "$conc" ] || die "rung '$r' does not begin with a concurrency number, so ops-bounded/c$r.yaml cannot be priced.
        Name variant rungs <concurrency><tag>, e.g. 48w10 for concurrency 48 at a 10% write mix."
-    say "ARM $name -- rung c$r ($(( conc * 6 )) operations in flight, $(python3 -c "print('%.2f' % ($conc*6/($total*$cores)))") per physical core)"
+    say "ARM $name -- rung c$r ($(( conc * procs )) operations in flight = $procs processes x $conc, $(python3 -c "print('%.2f' % ($conc*$procs/($total*$cores)))") per physical core)"
     run_point "$name" "c$r" "$r" "$RUN_SECS" "$RUN_WIN"
   done
   # ⚠️ Optional, and ON by default. The repeat is what prices drift WITHIN a deployment, so any
@@ -1011,6 +1199,12 @@ write_env(){
 mkdir -p "$OUTROOT" "$LOGDIR"
 
 echo "######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM ($MODE) ########"
+
+# ⚠️ Before the table is printed, not after. A bad row must not get as far as being displayed as
+# though it were a plan -- `plan` is exactly where an operator goes to check an override, so it is
+# the one mode that must not accept a table `run` would refuse.
+validate_arms
+
 printf "  %-6s %-11s %-10s %5s %6s %6s %6s  %s\n" ARM ENTRY INSTANCE NODES CORES/N TOTAL CPUs HEAP
 secs=0; n_arms=0
 echo "$ARMS" | while read -r row; do
@@ -1041,13 +1235,15 @@ echo
 # in mid-campaign, but `plan` only printed a bash arithmetic error above its own table and then
 # carried on with an empty in-flight column, which reads as cosmetic. Both sites parse rungs, so
 # both sites need the rule; if a third appears, factor it out.
+plan_procs=$(gen_instances) || die "could not read host_instances_per_host for element '$GEN'
+       from $P/$CFG, so the plan cannot price a rung in operations in flight."
 inflight=""; for r in $RUNGS; do
   c=${r%%[!0-9]*}
   [ -n "$c" ] || die "rung '$r' does not begin with a concurrency number, so ops-bounded/c$r.yaml cannot be priced.
        Name variant rungs <concurrency><tag>, e.g. 48w10 for concurrency 48 at a 10% write mix."
-  inflight="$inflight$(( c * 6 )) "
+  inflight="$inflight$(( c * plan_procs )) "
 done
-echo "  rungs   : $RUNGS  (x6 generator processes = ${inflight}operations in flight)"
+echo "  rungs   : $RUNGS  (x$plan_procs generator processes = ${inflight}operations in flight)"
 arm_overhead=$(( (n_rungs + 1) * RUNS_PER_RUNG * per_point_overhead + 900 ))
 echo "  per arm : ${per_arm}s of measurement (~$(( per_arm / 60 )) min) plus ~$(( arm_overhead / 60 )) min of preload, fleet gate, settle and deploy"
 echo "  total   : $n_arms arm(s), roughly $(( (per_arm + arm_overhead) * n_arms / 3600 )) h unattended"
