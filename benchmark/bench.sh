@@ -360,8 +360,40 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
   if [ -n "${LAB_EXPECT_PROCS:-}" ]; then
     vis_deadline=$(( $(date +%s) + ${LAB_VISIBLE_MAX_SECS:-420} ))
     while :; do
-      seen=$(lab_q "count(count by (service_instance_id) (rate(data_generator_op_count_total{service_instance_id=~\"$(IFS='|'; echo "${RIDS[*]/%/.*}")\"}[1m])))")
-      awk -v s="${seen:-0}" -v e="$LAB_EXPECT_PROCS" 'BEGIN{exit !(s+0 >= e+0)}' && break
+      # ⚠️ [3m], NOT [1m]. These counters arrive in Prometheus at EXACTLY 60-second spacing --
+      # the OTLP collector exports once a minute whatever the generator's `interval_ms: 1000`
+      # says -- and rate() needs two samples strictly inside its window. A 1-minute window over
+      # 60-second samples therefore holds one sample, or two only when the alignment is perfect,
+      # so the query returned no series at EVERY evaluation time, not merely early ones. The gate
+      # could never pass. It did not look broken for as long as the awk comparison above waved
+      # "nan" through; the two defects hid each other, and fixing only the comparison turned a
+      # gate that confirmed nothing into one that failed a whole campaign (2026-12-12, the 12x2
+      # read ladder, 420s of waiting on a fleet that had been fully reporting since minute three).
+      #
+      # Replayed against that run's own history, with the identical selector:
+      #       instant   [1m]   [2m]   [3m]   [5m]
+      #       00:58     --      12     12     12
+      #       01:02     --      12     12     12
+      # [2m] is not chosen because it is exactly two sample intervals: one late-arriving sample
+      # (ingestion lags up to ~2 min and not evenly across processes) drops it back to a single
+      # point and the gate stalls again, just less often -- which is worse, not better. [3m] holds
+      # three samples and tolerates one late. Not wider: a process whose newest sample is four
+      # minutes old is not evidence that it is generating load now.
+      seen=$(lab_q "count(count by (service_instance_id) (rate(data_generator_op_count_total{service_instance_id=~\"$(IFS='|'; echo "${RIDS[*]/%/.*}")\"}[3m])))")
+      # ⚠️ The count must be a PLAIN INTEGER before it is compared. This was
+      #     awk -v s="${seen:-0}" ... 'BEGIN{exit !(s+0 >= e+0)}'
+      # and lab_q returns the string "nan" whenever the query matches no series -- which is exactly
+      # the state the gate exists to wait out. macOS awk (BWK, 20200816) parses "nan" to NaN and
+      # then evaluates `NaN >= 6` as TRUE, so the gate broke on its first poll, every time, having
+      # confirmed nothing. It had never once waited: the 2026-12-11 run that printed "all 6
+      # processes reporting" for a 3-process fleet was this, not an over-count.
+      # ⚠️ lab_q prints through python float(), so a count of six arrives as "6.0", NOT "6".
+      # An integer-only test here rejects every valid reading and the gate then deadlocks until
+      # LAB_VISIBLE_MAX_SECS and tears the run down -- an inert gate turned into a campaign-killer.
+      case "$seen" in
+        ''|*[!0-9.]*|.*|*.*.*) : ;;   # nan, empty, an error string: NOT a count. Keep waiting.
+        *) [ "${seen%%.*}" -ge "$LAB_EXPECT_PROCS" ] && break ;;
+      esac
       if [ "$(date +%s)" -ge "$vis_deadline" ]; then
         echo "  run $i: only ${seen:-0} of $LAB_EXPECT_PROCS generator processes became visible in" >&2
         echo "          Prometheus within ${LAB_VISIBLE_MAX_SECS:-420}s. Measuring now would report" >&2
@@ -371,7 +403,14 @@ perf report -i $D --stdio --no-children -g graph,0.5,caller -s sym --percent-lim
       fi
       sleep 10
     done
-    echo "  [fleet] all $LAB_EXPECT_PROCS processes reporting; starting the $WARMUP""s clock"
+    # ⚠️ Print what was SEEN, not what was expected. This line used to read
+    # "all $LAB_EXPECT_PROCS processes reporting", which restates the expectation in the voice of a
+    # measurement: on 2026-12-11 it printed "all 6 processes reporting" for a 3-process fleet and
+    # the PROCS gate then rejected the same rung for having 3. The break condition is `seen >= e`,
+    # so seen can EXCEED the expectation -- and when it does, something is being counted that is
+    # not this run's fleet, which is worth seeing rather than rounding away.
+    echo "  [fleet] $seen of $LAB_EXPECT_PROCS expected processes reporting; starting the $WARMUP""s clock"
+    [ "${seen%%.*}" -eq "$LAB_EXPECT_PROCS" ] || echo "  ⚠️ [fleet] counted MORE series than processes started -- the selector is matching something else" >&2
   fi
 
   # ⚠️ The capture starts WITH the measurement clock, not with the generators. It used to start
