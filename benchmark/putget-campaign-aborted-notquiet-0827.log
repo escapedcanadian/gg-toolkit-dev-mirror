@@ -1,0 +1,34 @@
+  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)
+  on mains
+######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM (run) ########
+  ARM    ENTRY       INSTANCE   NODES CORES/N  TOTAL   CPUs  HEAP
+  T2x4   t2x4        t2x4           2      4      8     64  -Xms16g -Xmx16g
+  T4x2   power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+  T2x8   t2x8        t2x8           2      8     16    128  -Xms16g -Xmx16g
+  T4x4   t4x4        t4x4           4      4     16    128  -Xms8g -Xmx8g
+  T4x2B  power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+
+  rungs   : 1w0 1w10 1w25 1w50 1w100 2w0 2w10 2w25 2w50 2w100 4w0 4w10 4w25 4w50 4w100 8w0 8w10 8w25 8w50 8w100 16w0 16w10 16w25 16w50 16w100 48w0 48w10 48w25 48w50 48w100  (x6 generator processes = 6 6 6 6 6 12 12 12 12 12 24 24 24 24 24 48 48 48 48 48 96 96 96 96 96 288 288 288 288 288 operations in flight)
+  per arm : 28200s of measurement (~470 min) plus ~247 min of preload, fleet gate, settle and deploy
+  total   : 1 arm(s), roughly 11 h unattended
+  output  : /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out
+  captures: /Users/davidbrown/.cache/gridgain-bench/hdr/putget-out
+
+---- skipping arm T2x4 (not in 'T2x8')
+
+---- skipping arm T4x2 (not in 'T2x8')
+
+######## ARM T2x8 -- 2 nodes x 8 physical cores, 1 per machine (t2x8) ########
+2026-12-09T16:27:26Z
+  heap    : -Xms16g -Xmx16g   (total heap held constant across arms)
+  licence : demands 128 logical CPUs
+  docker daemon reachable
+  FAIL 129.40.56.124: 1 java process(es) still running
+  FAIL 129.40.56.120: 1 java process(es) still running
+
+ABORT: the estate is not quiet -- a deploy here would fail and a measurement here would be poisoned
+
+  Resume this campaign, from this arm onward, with:
+      ./run-topology.sh run --from T2x8
+  ⚠️ First check what this arm left behind: it is NOT torn down, deliberately, so the
+     failure can be investigated -- and a resume will refuse on require_clean until it is.

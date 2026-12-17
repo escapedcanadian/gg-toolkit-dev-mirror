@@ -1,0 +1,180 @@
+
+######## DOES GENERATIONAL ZGC ON JAVA 25 BEAT WHAT WE HAVE? ########
+2026-12-03T06:50:56Z
+
+  THE STACK MOVED. This campaign runs on GridGain 8.10.2, not the 8.9.33 everything before it was
+  measured on. Nothing here is comparable to an older number and no attempt is made to pretend
+  otherwise -- the headline figures get re-measured at the settled configuration afterwards.
+
+  WHERE WE ARE. Seven collectors were compared on 8.9.33. Every HotSpot collector beat the tuned
+  OpenJ9 reference on both tails. The far-tail order was ZGC 4.115 ms, Parallel 4.655, against the
+  reference's 10.135. The decisive negative result: ZGC's stop-the-world window is 0.06 ms median
+  against gencon's 7.84 -- about 130x shorter -- and it bought only 18% of application p99.9. So
+  the GC pause is a MINOR term in p99.9, roughly 1.2 ms of floor belongs to something else, and
+  what is left to win is the far tail.
+
+  THE CHOICE THIS CAMPAIGN SERVES. Latency tails are worth more than throughput here, so ZGC's
+  5.1% throughput cost is acceptable and its best-in-campaign p99.99 is what we want. Generational
+  ZGC should reduce that cost: the 5.1% is the price of tracing the WHOLE 4 GiB heap every cycle
+  against 318 MiB/s per node of allocation on 2 physical cores. Tracing mostly young should give
+  most of it back while keeping the 0.06 ms pause.
+
+  ⚠️ ON JDK 25 THERE IS NO GENERATIONAL FLAG TO SET, AND NONE TO READ BACK. Non-generational ZGC
+  was removed in JDK 24 and -XX:+ZGenerational went with it, so -XX:+UseZGC simply IS generational.
+  The startup banner is the same string in both. The only honest proof is the log: generational ZGC
+  splits its work into "Minor Collection" and "Major Collection" where the old one logged a single
+  "Garbage Collection". Each ZGC arm asserts its own form, so an arm that quietly ran the other
+  collector aborts instead of reporting a number.
+
+  ⚠️ PAR25 IS NOT PADDING. Without it, 17 -> 25 and non-generational -> generational move together
+  and a ZGC25 win cannot be told apart from "Java 25 is faster". PAR25 holds the collector fixed
+  while the JDK moves, so its gap to PAR17 is the JDK effect, and whatever ZGC25 shows beyond that
+  is the collector. PAR17 plays the same role for the GridGain upgrade: same arm as the 8.9.33
+  campaign, so its shift is 8.9.33 -> 8.10.2 and nothing else.
+
+  FIVE THINGS THIS CAN SHOW, all falsifiable:
+    1. ZGC25 recovers most of ZGC17's throughput deficit. If it does not, generational tracing is
+       not what was costing us and the 5.1% is somewhere else entirely.
+    2. ZGC25 holds or improves ZGC17's p99.99 of 4.115 ms. A worse far tail would mean the young
+       collection's own pauses cost more than whole-heap tracing did.
+    3. PAR25 ties PAR17. A gap here is a pure JDK effect and every other comparison has to be
+       corrected by it before it means anything.
+    4. PAR17 ties the 8.9.33 Parallel arm (78,703 ops/s, p99.9 1.282, p99.99 4.655). A gap is the
+       GridGain upgrade, and worth knowing on its own.
+    5. p99.9 stays near 1.2 ms whatever wins, because the pause is already a minor term in it. If
+       something here breaks 1.0 ms, that model is wrong and the floor is not where we think.
+
+  BRACKETED OJ9 ... OJ92, because the far tail on this lab drifts with campaign time. Arms are
+  compared to the bracket, never to a number from another day.
+
+######## GATE ########
+2026-12-03T06:50:56Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  cluster: Cluster is active
+  ok   129.40.56.124: return snapshot 'gg8102-baseline' present
+  ok   129.40.56.120: return snapshot 'gg8102-baseline' present
+  ok   129.40.56.124: running GridGain 8.10.2 (jar and banner agree)
+  ok   129.40.56.120: running GridGain 8.10.2 (jar and banner agree)
+  gate passed
+  -- state: before
+    129.40.56.124 archive=0MiB store=2MiB up_since=Thu 2026-12-03 01:49:30 EST
+    129.40.56.120 archive=0MiB store=2MiB up_since=Thu 2026-12-03 01:49:31 EST
+
+######## MEASUREMENT BASE: WAL on vPMEM, memory-mapping on ########
+2026-12-03T06:51:27Z
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-03T06:51:27Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+  walPath already points at /mnt/pmem -- base already applied, moving nothing
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-03T06:51:53Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+  node-2: value="/mnt/pmem/node-2/wal"
+  node-3: value="/mnt/pmem/node-3/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-03T06:51:59Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+  node-2: -DIGNITE_WAL_MMAP=true
+  node-3: -DIGNITE_WAL_MMAP=true
+
+######## PREFLIGHT -- GridGain 8.10.2 on Java 25, generational ZGC, mmap WAL on vPMEM ########
+2026-12-03T06:52:05Z
+
+######## SWITCH JDK -> hotspot-25 ########
+2026-12-03T06:52:05Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+
+######## SET GC FLAGS: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ########
+2026-12-03T06:52:09Z
+  node-0: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-1: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-2: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+  node-3: -Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 
+
+######## ENABLE GC LOGGING (hs25) ########
+2026-12-03T06:52:16Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-1/gc.log:time,uptime,level,tags
+  node-2: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-2/gc.log:time,uptime,level,tags
+  node-3: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/power-demo/node-3/gc.log:time,uptime,level,tags
+
+######## START ALL FOUR NODES ########
+2026-12-03T06:52:28Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-03T06:53:05Z
+  ok   node-0: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8313B
+       jvm: /usr/lib/jvm/java-25-openjdk/bin/java
+  ok   node-1: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8314B
+       jvm: /usr/lib/jvm/java-25-openjdk/bin/java
+  ok   node-2: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8320B
+       jvm: /usr/lib/jvm/java-25-openjdk/bin/java
+  ok   node-3: [-Xms4g -Xmx4g -XX:+UseZGC -XX:ParallelGCThreads=8 -XX:ConcGCThreads=2 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=8313B
+       jvm: /usr/lib/jvm/java-25-openjdk/bin/java
+
+######## BENCH GCVM25-PREFLIGHT: 1 x 240s, 2m window ########
+2026-12-03T06:53:35Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### GCVM25-PREFLIGHT  (ops=c4.yaml, 1 runs x 240s, 2m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     62741 ops/s | flight    21 | mean   0.295 ms | put  0.390 | get  0.199 | rtt  0.013 | srv 8.03/8.64/ | little  14% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n=  8,964,299  mean= 0.295  p50= 0.297  p90= 0.475  p99= 0.677  p99.9=  1.303  p99.99=  4.171  max=  19.167
+  => MEDIAN 62,741 ops/s  from 1 valid run(s), spread 0%
+
+######## VERIFY STAGE 2 -- what hs25 did with the flags (arm PREFLIGHT) ########
+2026-12-03T06:59:02Z
+  ok   node-0: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses:      55 Pause Relocate Start      55 Pause Mark End      39 Pause Mark Start   'Minor Collection' x46
+  ok   node-1: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses:      52 Pause Relocate Start      52 Pause Mark End      37 Pause Mark Start   'Minor Collection' x44
+  ok   node-2: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses:      56 Pause Relocate Start      56 Pause Mark End      39 Pause Mark Start   'Minor Collection' x44
+  ok   node-3: collector='Using The Z Garbage Collector' (want 'Using The Z Garbage Collector')  evacWorkers=? (want any)  pauses:      58 Pause Relocate Start      58 Pause Mark End      43 Pause Mark Start   'Minor Collection' x56
+
+  PREFLIGHT PASSED -- GridGain 8.10.2 runs on Java 25 here, ZGC is generational
+  (Minor/Major collections in the log), and the mmap WAL on DAX is fine.
+
+######## RESTORE -- WAL to NVMe, then node.env and the JDK from snapshot 'gg8102-baseline' ########
+2026-12-03T06:59:21Z
+  no generator units running on 129.40.56.115
+
+######## STOP ALL FOUR NODES (clean shutdown) ########
+2026-12-03T06:59:25Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+  live walPath is on vPMEM -- moving the WAL back
+
+######## MOVE THE WAL /mnt/pmem -> /data2/gridgain-demo/power-demo (moved, never recreated) ########
+2026-12-03T06:59:51Z
+  node-0: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-0/wal
+  node-1: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-1/wal
+  node-2: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-2/wal
+  node-3: moved 11 entries -> 11 at /data2/gridgain-demo/power-demo/node-3/wal
+
+######## POINT THE WAL AT /data2/gridgain-demo/power-demo ########
+2026-12-03T06:59:58Z
+  node-0: value="/data2/gridgain-demo/power-demo/node-0/wal"
+  node-1: value="/data2/gridgain-demo/power-demo/node-1/wal"
+  node-2: value="/data2/gridgain-demo/power-demo/node-2/wal"
+  node-3: value="/data2/gridgain-demo/power-demo/node-3/wal"
+  129.40.56.124: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+  129.40.56.120: node.env restored verbatim, jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+
+######## START ALL FOUR NODES ########
+2026-12-03T07:00:17Z
+  running nodes: 4/4  (0s)
+  running nodes after settle: 4/4
+  NOTE: /mnt/pmem is left MOUNTED on both machines. There is no fstab entry, so a reboot drops it.
+
+######## PREFLIGHT DONE -- lab restored ########
+2026-12-03T07:00:53Z

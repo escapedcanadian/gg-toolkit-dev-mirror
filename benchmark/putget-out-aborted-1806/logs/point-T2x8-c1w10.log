@@ -1,0 +1,6 @@
+  [reset] cache destroyed; region holds 15% of pages (reused, not leaked)
+### TOPO-T2x8-c1w10  (ops=c1w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51537 ops/s | flight     4 | mean   0.110 ms | put  0.245 | get  0.095 | rtt  0.022 | srv %4.0/4.1/ | core 8@0.32/8@0.33/ | cli %3.7/ | ipc nan/nan/ | little  30% | repl        0 | cp 2 |    1.8M rows DISCARD
+          (no percentiles: captured 0 message(s) across 0 run(s) -> /Users/davidbrown/.)
+  => NO VALID RUNS

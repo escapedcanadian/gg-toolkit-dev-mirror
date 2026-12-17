@@ -1,0 +1,75 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+> Task :deployCluster
+👩‍🍳 Preparing to deploy cluster: t2x4 ..
+⚙️ Preparing artifacts for cluster 't2x4' on 2 machine(s)…
+    ✅ Cluster artifacts written to /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/gridgain/out-lpar/hosts/clusters/t2x4
+    ℹ️  Reusing 'gg8-gridgain-1bd78808-51f3c5f4.tar.gz', extracted earlier from 'docker.io/gridgain/ultimate:8.10.2-openjdk17'.
+    ℹ️  Reusing 'gg8-gridgain-1bd78808-51f3c5f4.tar.gz', extracted earlier from 'docker.io/gridgain/ultimate:8.10.2-openjdk17'.
+    ℹ️  Reusing 'gg8-gridgain-1bd78808-51f3c5f4.tar.gz', extracted earlier from 'docker.io/gridgain/ultimate:8.10.2-openjdk17'.
+🚀 Installing cluster 't2x4' on 2 machine(s)…
+    ▸ Verify script library on 'vm01'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm01'
+    ▸ Create directories for node 0 of cluster 't2x4' on 'vm01'
+    ▸ Verify script library on 'vm02'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm02'
+    ▸ Create directories for node 1 of cluster 't2x4' on 'vm02'
+    ▸ Transfer gg8-8.10.2-any.tar.gz to 'vm01'
+    ▸ Transfer gg8-8.10.2-any.tar.gz to 'vm02'
+    ▸ Install GridGain 8.10.2 for 't2x4' on 'vm01'
+    ▸ Transfer ignite-node-cfg.xml to 'vm01'
+    ▸ Place ignite-node-cfg.xml for node 0 of cluster 't2x4' on 'vm01'
+    ▸ Transfer node.env to 'vm01'
+    ▸ Place node.env for node 0 of cluster 't2x4' on 'vm01'
+    ▸ Transfer gridgain-license.xml to 'vm01'
+    ▸ Place GridGain licence for cluster 't2x4' on 'vm01'
+    ▸ Transfer gridgain-t2x4-0.service to 'vm01'
+    ▸ Install systemd unit 'gridgain-t2x4-0' on 'vm01'
+    ▸ Enable 'gridgain-t2x4-0' on 'vm01'
+    ▸ Start 'gridgain-t2x4-0' on 'vm01'
+    ▸ Install GridGain 8.10.2 for 't2x4' on 'vm02'
+    ▸ Transfer ignite-node-cfg.xml to 'vm02'
+    ▸ Place ignite-node-cfg.xml for node 1 of cluster 't2x4' on 'vm02'
+    ▸ Transfer node.env to 'vm02'
+    ▸ Place node.env for node 1 of cluster 't2x4' on 'vm02'
+    ▸ Transfer gridgain-license.xml to 'vm02'
+    ▸ Place GridGain licence for cluster 't2x4' on 'vm02'
+    ▸ Transfer gridgain-t2x4-1.service to 'vm02'
+    ▸ Install systemd unit 'gridgain-t2x4-1' on 'vm02'
+    ▸ Enable 'gridgain-t2x4-1' on 'vm02'
+    ▸ Start 'gridgain-t2x4-1' on 'vm02'
+    ▸ Wait for 'gridgain-t2x4-0' to be active on 'vm01'
+    ⏳ Starting node 0 on 'vm01'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ❌ Unit 'gridgain-t2x4-0' on host 'vm01' is 'inactive'/'dead' after 0 restart(s)
+
+> Task :deployCluster FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':deployCluster'.
+> See previously logged message: Cluster deployment of 't2x4' failed — see above.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 3m 16s
+7 actionable tasks: 2 executed, 5 up-to-date

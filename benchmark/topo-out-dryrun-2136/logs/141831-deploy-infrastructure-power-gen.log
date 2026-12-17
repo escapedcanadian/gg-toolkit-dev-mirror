@@ -1,0 +1,79 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :deployInfrastructure
+👩‍🍳 Preparing to deploy infrastructure: power-gen ..
+🚀 Starting deployment for infrastructure: power-gen . . . .
+🛠️ Checking for required tools . . . .
+    ▸ Verify ssh client is available
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+🔍 Inspecting infrastructure state for 'power-gen'…
+    ▸ Prepare script directory on 'vm03'
+    ▸ Transfer preflight.sh to 'vm03'
+    ▸ Probe host 'vm03'
+    ℹ️  Infrastructure 'power-gen' not found — will be created
+🏗️  Creating infrastructure 'power-gen'…
+    ▸ Prepare script directory on 'vm03'
+    ▸ Transfer preflight.sh to 'vm03'
+    ▸ Transfer ensure-identity.sh to 'vm03'
+    ▸ Transfer ensure-dirs.sh to 'vm03'
+    ▸ Transfer stage-artifact.sh to 'vm03'
+    ▸ Transfer ensure-jdk.sh to 'vm03'
+    ▸ Transfer install-archive.sh to 'vm03'
+    ▸ Transfer place-config.sh to 'vm03'
+    ▸ Transfer install-unit.sh to 'vm03'
+    ▸ Transfer service-control.sh to 'vm03'
+    ▸ Transfer node-ready.sh to 'vm03'
+    ▸ Transfer http-ready.sh to 'vm03'
+    ▸ Transfer node-log.sh to 'vm03'
+    ▸ Transfer serve-artifact.sh to 'vm03'
+    ▸ Transfer stop-serving.sh to 'vm03'
+    ▸ Transfer topology.sh to 'vm03'
+    ▸ Transfer activate.sh to 'vm03'
+    ▸ Transfer gg9-node-state.sh to 'vm03'
+    ▸ Transfer gg9-topology.sh to 'vm03'
+    ▸ Transfer gg9-cluster-init.sh to 'vm03'
+    ▸ Transfer gg9-metrics-config.sh to 'vm03'
+    ▸ Transfer tuning.sh to 'vm03'
+    ▸ Transfer firewall.sh to 'vm03'
+    ▸ Transfer uninstall.sh to 'vm03'
+    ▸ Create service identity on 'vm03'
+    ▸ Create directory tree on 'vm03'
+    ▸ Publish the script library on 'vm03'
+    ▸ Transfer gridgain-sysctl.conf to 'vm03'
+    ▸ Transfer gridgain-limits.conf to 'vm03'
+    ▸ Transfer gridgain-thp.service to 'vm03'
+    ▸ Transfer gridgain-nic-offload.service to 'vm03'
+    ▸ Apply OS tuning on 'vm03'
+    ▸ Fetch JDK archive on 'vm03'
+    ▸ Ensure a usable JDK on 'vm03'
+    ▸ Fetch node-exporter archive on 'vm03'
+    ▸ Install node-exporter 1.12.1 on 'vm03'
+    ▸ Transfer unit gg-node-exporter-power-gen to 'vm03'
+    ▸ Install systemd unit 'gg-node-exporter-power-gen' on 'vm03'
+    ▸ Enable metrics agent on 'vm03'
+    ▸ Start metrics agent on 'vm03'
+    ▸ Record preparation on 'vm03'
+    ✅ Infrastructure 'power-gen' created successfully.
+🔍 Verifying infrastructure state after creation…
+    ▸ Prepare script directory on 'vm03'
+    ▸ Transfer preflight.sh to 'vm03'
+    ▸ Probe host 'vm03'
+    ✅ Infrastructure state captured and recorded.
+    ℹ️  No kubectl configuration required.
+    ℹ️  No CSI driver installation required for this platform.
+
+BUILD SUCCESSFUL in 50s
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

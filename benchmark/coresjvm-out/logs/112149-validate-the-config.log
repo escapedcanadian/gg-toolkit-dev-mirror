@@ -1,0 +1,21 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+⚠️  Cluster 't4x4' sets '-Xmx2g' in 'host_jvm_opts' on cluster template 't4x4-gg8', and that one string is applied to EVERY node — so each machine runs 2 × 2g of maximum heap, before GridGain's off-heap data region and the JVM's own non-heap use on top. Check that against the memory of the machines in this cluster's infrastructure; the toolkit cannot, because a machine's memory is observed at deploy time and this is a configuration check. If it does not fit, lower '-Xmx' in 'host_jvm_opts' rather than raising the machine count.
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+BUILD SUCCESSFUL in 738ms
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

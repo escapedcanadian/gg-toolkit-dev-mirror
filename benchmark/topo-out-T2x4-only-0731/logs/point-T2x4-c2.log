@@ -1,0 +1,6 @@
+  [reset] cache destroyed; region holds 21% of pages (reused, not leaked)
+### TOPO-T2x4-c2  (ops=c2.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51219 ops/s | flight    10 | mean   0.213 ms | put  0.279 | get  0.146 | rtt  0.026 | srv 4.56/4.57/ | little   8% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 36,813,616  mean= 0.212  p50= 0.222  p90= 0.340  p99= 0.456  p99.9=  0.692  p99.99=  2.817  max=  16.831
+  => MEDIAN 51,219 ops/s  from 1 valid run(s), spread 0%

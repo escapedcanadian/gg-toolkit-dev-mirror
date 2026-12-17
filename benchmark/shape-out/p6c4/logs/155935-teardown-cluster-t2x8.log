@@ -1,0 +1,31 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :teardownCluster
+🧹 Preparing to tear down cluster: t2x8 ..
+🗑️  Removing cluster 't2x8' from 2 machine(s) (data will be removed)…
+    ▸ Stop 'gridgain-t2x8-0' on 'vm01'
+    ▸ Remove systemd unit 'gridgain-t2x8-0' from 'vm01'
+    ▸ Remove cluster 't2x8' files from 'vm01'
+    ▸ Stop 'gridgain-t2x8-1' on 'vm02'
+    ▸ Remove systemd unit 'gridgain-t2x8-1' from 'vm02'
+    ▸ Remove cluster 't2x8' files from 'vm02'
+    ✅ Cluster 't2x8' removed from all 2 machine(s).
+    ℹ️  Logs are kept under '/var/log/gridgain-demo/t2x8' on each machine.
+    ℹ️  The JDK and the GridGain distribution are kept, so redeploying this cluster does not re-download them. Tear down infrastructure 'power-two' to reclaim the machines completely.
+    client-endpoints.yaml: removed cluster 't2x8' (1 cluster(s) remaining)
+    test-client-job: removed test-client-t2x8-job.yaml for cluster 't2x8' (existed=false)
+
+BUILD SUCCESSFUL in 4s
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

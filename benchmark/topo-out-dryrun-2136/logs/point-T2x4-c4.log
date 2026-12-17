@@ -1,0 +1,7 @@
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x4-c4  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1: 'pilot-load-big' FAILED TO START — Execution failed for task ':dataGenerate'. > Data generator run '20261206T030108Z' failed to start (6 process(es) across vm03).   Reason: Transfer of '/Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/gridgain/out-lpar/client/client-endpoints.yaml' to '.gridgain-demo/bin/client-endpoints.yaml' on host 'vm03' failed (exit 255): stderr: scp: Connection closed      Inspect the 
+Execution failed for task ':dataGenerate'. > Data generator run '20261206T034551Z' failed to start (6 process(es) across vm03).   Reason: Script 'verify-unit-installed' failed on host 'vm03' (exit 255): stderr: ssh: connect to host 129.40.56.115 port 22: Operation timed out      Inspect the first instance with:      ssh <vm03> 'systemctl status gridgain-datagen-pilot-load-big@20261206T034551Z-i0' 
+  run 1: DISCARDED — only 0 of 1 elements started
+  => NO VALID RUNS

@@ -1,0 +1,82 @@
+  keeping the machine awake: caffeinate -i -s
+######## PHASE 4 -- PERFORMANCE CURVE (run) ########
+  started 2026-12-07 20:05 PST
+
+======== rung c1 -- 6 operations in flight ========
+  20:05 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c1.log
+  ok   c1: 2 measured point(s)
+      run 1:     29993 ops/s | flight     4 | mean   0.172 ms | put  0.243 | get  0.102 | rtt  0.025 | srv %5.4/5.5/ | core 8@0.43/8@0.44/ | cli %3.4/ | ipc 0.37/0.38/ | little  23% | repl        0 | cp 2 |    1.8M rows ok     
+              -> COMBINED                   n=  5,553,079  mean= 0.173  p50= 0.189  p90= 0.260  p99= 0.318  p99.9=  0.444  p99.99=  1.751  max=  18.959
+      => MEDIAN 29,993 ops/s  from 1 valid run(s), spread 0%
+      run 1:     30960 ops/s | flight     5 | mean   0.174 ms | put  0.244 | get  0.104 | rtt  0.023 | srv %5.3/5.2/ | core 8@0.42/8@0.41/ | cli %3.3/ | ipc 0.37/0.38/ | little   7% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 22,229,903  mean= 0.173  p50= 0.188  p90= 0.259  p99= 0.317  p99.9=  0.398  p99.99=  0.994  max=  16.895
+      => MEDIAN 30,960 ops/s  from 1 valid run(s), spread 0%
+
+======== rung c2 -- 12 operations in flight ========
+  20:33 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c2.log
+  ok   c2: 2 measured point(s)
+      run 1:     49286 ops/s | flight     9 | mean   0.221 ms | put  0.291 | get  0.152 | rtt  0.026 | srv %8.0/8.1/ | core 8@0.64/8@0.65/ | cli %5.2/ | ipc 0.37/0.36/ | little  18% | repl        0 | cp 2 |    1.9M rows ok     
+              -> COMBINED                   n=  8,843,392  mean= 0.221  p50= 0.233  p90= 0.356  p99= 0.474  p99.9=  0.617  p99.99=  1.779  max=  15.999
+      => MEDIAN 49,286 ops/s  from 1 valid run(s), spread 0%
+      run 1:     49141 ops/s | flight    10 | mean   0.222 ms | put  0.293 | get  0.152 | rtt  0.022 | srv %8.2/7.9/ | core 8@0.65/8@0.63/ | cli %5.1/ | ipc 0.37/0.36/ | little   8% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 35,375,505  mean= 0.222  p50= 0.234  p90= 0.357  p99= 0.478  p99.9=  0.601  p99.99=  1.788  max=  24.511
+      => MEDIAN 49,141 ops/s  from 1 valid run(s), spread 0%
+
+======== rung c4 -- 24 operations in flight ========
+  21:01 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c4.log
+  ok   c4: 2 measured point(s)
+      run 1:     83891 ops/s | flight    20 | mean   0.261 ms | put  0.335 | get  0.188 | rtt  0.012 | srv %12.4/12.3/ | core 8@0.99/8@0.99/ | cli %9.0/ | ipc 0.35/0.35/ | little   9% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 15,023,834  mean= 0.262  p50= 0.264  p90= 0.406  p99= 0.560  p99.9=  1.058  p99.99=  3.949  max=  14.991
+      => MEDIAN 83,891 ops/s  from 1 valid run(s), spread 0%
+      run 1:     83556 ops/s | flight    23 | mean   0.263 ms | put  0.337 | get  0.188 | rtt  0.012 | srv %11.8/12.2/ | core 8@0.95/8@0.98/ | cli %8.9/ | ipc 0.35/0.35/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 60,144,871  mean= 0.262  p50= 0.265  p90= 0.407  p99= 0.559  p99.9=  0.953  p99.99=  3.679  max=  19.535
+      => MEDIAN 83,556 ops/s  from 1 valid run(s), spread 0%
+
+======== rung c8 -- 48 operations in flight ========
+  21:30 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c8.log
+  ok   c8: 2 measured point(s)
+      run 1:    125863 ops/s | flight    45 | mean   0.341 ms | put  0.439 | get  0.244 | rtt  0.012 | srv %16.1/16.9/ | core 8@1.29/8@1.35/ | cli %13.8/ | ipc 0.35/0.35/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 23,237,527  mean= 0.343  p50= 0.330  p90= 0.508  p99= 1.091  p99.9=  2.323  p99.99=  4.823  max=  18.511
+      => MEDIAN 125,863 ops/s  from 1 valid run(s), spread 0%
+      run 1:    129953 ops/s | flight    42 | mean   0.342 ms | put  0.443 | get  0.240 | rtt  0.012 | srv %16.3/17.0/ | core 8@1.30/8@1.36/ | cli %13.7/ | ipc 0.35/0.35/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 93,577,538  mean= 0.341  p50= 0.329  p90= 0.510  p99= 1.073  p99.9=  2.265  p99.99=  4.723  max=  21.999
+      => MEDIAN 129,953 ops/s  from 1 valid run(s), spread 0%
+
+======== rung c16 -- 96 operations in flight  (+ drift repeat) ========
+  21:58 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c16.log
+  ok   c16: 3 measured point(s)
+      run 1:    172577 ops/s | flight    91 | mean   0.503 ms | put  0.688 | get  0.319 | rtt  0.013 | srv %20.9/21.2/ | core 8@1.67/8@1.70/ | cli %20.4/ | ipc 0.35/0.34/ | little   5% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 32,071,611  mean= 0.505  p50= 0.488  p90= 0.776  p99= 1.213  p99.9=  2.969  p99.99=  9.871  max=  34.559
+      => MEDIAN 172,577 ops/s  from 1 valid run(s), spread 0%
+      run 1:    180538 ops/s | flight    92 | mean   0.497 ms | put  0.672 | get  0.323 | rtt  0.013 | srv %21.4/21.6/ | core 8@1.71/8@1.73/ | cli %20.8/ | ipc 0.35/0.34/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n=130,030,986  mean= 0.497  p50= 0.483  p90= 0.748  p99= 1.175  p99.9=  2.891  p99.99= 10.031  max=  40.895
+      => MEDIAN 180,538 ops/s  from 1 valid run(s), spread 0%
+      run 1:    180109 ops/s | flight    88 | mean   0.499 ms | put  0.674 | get  0.324 | rtt  0.013 | srv %21.4/21.3/ | core 8@1.71/8@1.70/ | cli %20.7/ | ipc 0.35/0.34/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n=129,801,452  mean= 0.498  p50= 0.486  p90= 0.748  p99= 1.143  p99.9=  2.983  p99.99=  9.903  max=  45.183
+      => MEDIAN 180,109 ops/s  from 1 valid run(s), spread 0%
+
+======== rung c24 -- 144 operations in flight ========
+  22:43 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c24.log
+  ok   c24: 2 measured point(s)
+      run 1:    193111 ops/s | flight   139 | mean   0.702 ms | put  0.967 | get  0.437 | rtt  0.012 | srv %22.2/21.7/ | core 8@1.77/8@1.74/ | cli %24.8/ | ipc 0.35/0.35/ | little   2% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 34,750,424  mean= 0.704  p50= 0.572  p90= 1.353  p99= 2.625  p99.9=  5.347  p99.99= 13.207  max=  31.567
+      => MEDIAN 193,111 ops/s  from 1 valid run(s), spread 0%
+      run 1:    191977 ops/s | flight   140 | mean   0.708 ms | put  0.984 | get  0.431 | rtt  0.012 | srv %21.8/21.4/ | core 8@1.75/8@1.71/ | cli %24.3/ | ipc 0.35/0.35/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n=138,219,557  mean= 0.707  p50= 0.582  p90= 1.340  p99= 2.567  p99.9=  5.139  p99.99= 12.679  max=  30.831
+      => MEDIAN 191,977 ops/s  from 1 valid run(s), spread 0%
+
+======== rung c48 -- 288 operations in flight ========
+  23:11 PST  -> /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/curve-out/logs/rung-c48.log
+  ok   c48: 2 measured point(s)
+      run 1:    218342 ops/s | flight   257 | mean   1.256 ms | put  1.818 | get  0.698 | rtt  0.012 | srv %23.3/23.1/ | core 8@1.86/8@1.85/ | cli %34.3/ | ipc 0.36/0.36/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n= 39,545,429  mean= 1.251  p50= 1.026  p90= 2.485  p99= 4.103  p99.9=  9.807  p99.99= 18.591  max=  48.959
+      => MEDIAN 218,342 ops/s  from 1 valid run(s), spread 0%
+      run 1:    217369 ops/s | flight   286 | mean   1.262 ms | put  1.832 | get  0.693 | rtt  0.013 | srv %22.9/22.8/ | core 8@1.84/8@1.82/ | cli %33.8/ | ipc 0.36/0.36/ | little   4% | repl        0 | cp 2 |    2.0M rows ok     
+              -> COMBINED                   n=156,505,364  mean= 1.262  p50= 1.030  p90= 2.503  p99= 4.111  p99.9= 10.431  p99.99= 21.183  max= 216.319
+      => MEDIAN 217,369 ops/s  from 1 valid run(s), spread 0%
+
+######## SWEEP COMPLETE -- 23:40 PST ########
+  c1:ok c2:ok c4:ok c8:ok c16:ok c24:ok c48:ok
+
+  ⚠️ The lab is torn down but /opt/gridgain-demo/jdk/current still points at HotSpot.
+     Put it back before any other deploy:  ./jvmswitch.sh use 17.0.20.10

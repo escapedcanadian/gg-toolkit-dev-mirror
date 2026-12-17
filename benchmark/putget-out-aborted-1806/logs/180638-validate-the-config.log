@@ -1,0 +1,37 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:copySkillDoc
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors
+> Task :gridgain-demo-gradle-plugin:processResources
+
+> Task :gridgain-demo-gradle-plugin:compileKotlin
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/ClusterSpecAssembler.kt:341:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/ClusterSpecAssembler.kt:1558:9 Type 'ConfiguredHostClusterTemplate' is final, so the value of the type parameter is predetermined.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/ClusterSpecAssembler.kt:2343:9 Type 'ConfiguredDockerClusterTemplate' is final, so the value of the type parameter is predetermined.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/ConfigurationParser.kt:297:35 'fun fields(): (Mutable)Iterator<(Mutable)Map.(Mutable)Entry<String!, JsonNode!>!>!' is deprecated. Deprecated in Java.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/InfrastructureSpecAssembler.kt:154:9 Type 'ConfiguredHostInfrastructureTemplate' is final, so the value of the type parameter is predetermined.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/InfrastructureSpecAssembler.kt:446:9 Type 'ConfiguredDockerInfrastructureTemplate' is final, so the value of the type parameter is predetermined.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/PlatformSupport.kt:260:5 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/PlatformSupport.kt:400:5 'when' is exhaustive so 'else' is redundant here.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/wizard/SchemaBranch.kt:113:37 'fun fields(): (Mutable)Iterator<(Mutable)Map.(Mutable)Entry<String!, JsonNode!>!>!' is deprecated. Deprecated in Java.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/wizard/WizardSession.kt:130:34 'fun fields(): (Mutable)Iterator<(Mutable)Map.(Mutable)Entry<String!, JsonNode!>!>!' is deprecated. Deprecated in Java.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/configuration/wizard/WizardSession.kt:141:59 'fun fields(): (Mutable)Iterator<(Mutable)Map.(Mutable)Entry<String!, JsonNode!>!>!' is deprecated. Deprecated in Java.
+w: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-gradle-plugin/src/main/kotlin/com/gridgain/demo/core/infrastructure/ProxyPlugin.kt:31:30 Type 'GkeProxySpec' is final, so the value of the type parameter is predetermined.
+
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:classes
+> Task :gridgain-demo-gradle-plugin:jar
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+Unknown keyword x-override-source - you should define your own Meta Schema. If the keyword is irrelevant for validation, just use a NonValidationKeyword or if it should generate annotations AnnotationKeyword
+Unknown keyword x-key-source - you should define your own Meta Schema. If the keyword is irrelevant for validation, just use a NonValidationKeyword or if it should generate annotations AnnotationKeyword
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+[Incubating] Problems report is available at: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 19s
+6 actionable tasks: 6 executed

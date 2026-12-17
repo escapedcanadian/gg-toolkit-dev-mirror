@@ -1,0 +1,24 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :teardownDataGenerator
+🧹 Preparing to tear down data generator: pilot-load-big ..
+🗑️  Removing data generator 'pilot-load-big' from 'vm03'...
+    ▸ Stop any running 'pilot-load-big' run on 'vm03'
+    ▸ Remove systemd unit 'gridgain-datagen-pilot-load-big@' from 'vm03'
+    ▸ Remove data generator 'pilot-load-big' configuration from 'vm03'
+    ✅ Data generator 'pilot-load-big' removed from 'vm03'.
+
+BUILD SUCCESSFUL in 2s
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

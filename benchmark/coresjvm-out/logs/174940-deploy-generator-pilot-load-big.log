@@ -1,0 +1,36 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+⚠️  Cluster 't4x1' sets '-Xmx2g' in 'host_jvm_opts' on cluster template 't4x1-gg8', and that one string is applied to EVERY node — so each machine runs 2 × 2g of maximum heap, before GridGain's off-heap data region and the JVM's own non-heap use on top. Check that against the memory of the machines in this cluster's infrastructure; the toolkit cannot, because a machine's memory is observed at deploy time and this is a configuration check. If it does not fit, lower '-Xmx' in 'host_jvm_opts' rather than raising the machine count.
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+> Task :deployDataGenerator
+👩‍🍳 Preparing to deploy data generator: pilot-load-big ..
+⚙️ Writing host install files for data generator 'pilot-load-big'...
+🚀 Installing data generator 'pilot-load-big' on 'vm03'...
+    ▸ Verify the toolkit script library is present on 'vm03'
+    ▸ Verify the JDK is installed at '/opt/gridgain-demo/jdk/current' on 'vm03'
+    ▸ Transfer ensure-datagen-dirs-pilot-load-big.sh for 'pilot-load-big' to 'vm03'
+    ▸ Create data generator 'pilot-load-big' directories on 'vm03'
+    ▸ Transfer data-generator-gg8-0.8.0-SNAPSHOT-any.tar.gz to 'vm03'
+    ▸ Install data-generator-gg8 0.8.0-SNAPSHOT for 'pilot-load-big' on 'vm03'
+    ▸ Transfer unit gridgain-datagen-pilot-load-big@ for 'pilot-load-big' to 'vm03'
+    ▸ Install systemd unit 'gridgain-datagen-pilot-load-big@' on 'vm03'
+    ▸ Verify systemd registered unit 'gridgain-datagen-pilot-load-big@' on 'vm03'
+    ✅ Data generator 'pilot-load-big' is installed on 'vm03'. Start a run with the data generate task in hosts mode.
+
+BUILD SUCCESSFUL in 1m 38s
+7 actionable tasks: 2 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

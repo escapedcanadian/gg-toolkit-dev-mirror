@@ -1,0 +1,36 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :teardownCluster
+🧹 Preparing to tear down cluster: t4x4 ..
+⚠️  Cluster 't4x4' sets '-Xmx2g' in 'host_jvm_opts' on cluster template 't4x4-gg8', and that one string is applied to EVERY node — so each machine runs 2 × 2g of maximum heap, before GridGain's off-heap data region and the JVM's own non-heap use on top. Check that against the memory of the machines in this cluster's infrastructure; the toolkit cannot, because a machine's memory is observed at deploy time and this is a configuration check. If it does not fit, lower '-Xmx' in 'host_jvm_opts' rather than raising the machine count.
+🗑️  Removing cluster 't4x4' from 2 machine(s) (data will be removed)…
+    ▸ Stop 'gridgain-t4x4-0' on 'vm01'
+    ▸ Remove systemd unit 'gridgain-t4x4-0' from 'vm01'
+    ▸ Stop 'gridgain-t4x4-1' on 'vm01'
+    ▸ Remove systemd unit 'gridgain-t4x4-1' from 'vm01'
+    ▸ Remove cluster 't4x4' files from 'vm01'
+    ▸ Stop 'gridgain-t4x4-2' on 'vm02'
+    ▸ Remove systemd unit 'gridgain-t4x4-2' from 'vm02'
+    ▸ Stop 'gridgain-t4x4-3' on 'vm02'
+    ▸ Remove systemd unit 'gridgain-t4x4-3' from 'vm02'
+    ▸ Remove cluster 't4x4' files from 'vm02'
+    ✅ Cluster 't4x4' removed from all 2 machine(s).
+    ℹ️  Logs are kept under '/var/log/gridgain-demo/t4x4' on each machine.
+    ℹ️  The JDK and the GridGain distribution are kept, so redeploying this cluster does not re-download them. Tear down infrastructure 'power-two' to reclaim the machines completely.
+    client-endpoints.yaml: removed cluster 't4x4' (1 cluster(s) remaining)
+    test-client-job: removed test-client-t4x4-job.yaml for cluster 't4x4' (existed=false)
+
+BUILD SUCCESSFUL in 8s
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

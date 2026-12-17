@@ -1,0 +1,43 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+> Task :deployDataGenerator
+👩‍🍳 Preparing to deploy data generator: pilot-load-big ..
+⚙️ Writing host install files for data generator 'pilot-load-big'...
+🚀 Installing data generator 'pilot-load-big' on 'vm03'...
+    ▸ Verify the toolkit script library is present on 'vm03'
+    ▸ Verify the JDK is installed at '/opt/gridgain-demo/jdk/current' on 'vm03'
+    ▸ Transfer ensure-datagen-dirs-pilot-load-big.sh for 'pilot-load-big' to 'vm03'
+    ▸ Create data generator 'pilot-load-big' directories on 'vm03'
+    ▸ Transfer data-generator-gg8-0.8.0-SNAPSHOT-any.tar.gz to 'vm03'
+    ❌ Transfer of '../gridgain-demo-data-generator/data-generator-gg8-dist/build/distributions/data-generator-gg8-0.8.0-SNAPSHOT.tar.gz' to '/var/cache/gridgain-demo/data-generator-gg8-0.8.0-SNAPSHOT-any.tar.gz' on host 'vm03' failed (exit 1): stderr: lost connection
+
+> Task :deployDataGenerator FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':deployDataGenerator'.
+> See previously logged message: Data generator deployment of 'pilot-load-big' failed — see above.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 16m 44s
+7 actionable tasks: 2 executed, 5 up-to-date

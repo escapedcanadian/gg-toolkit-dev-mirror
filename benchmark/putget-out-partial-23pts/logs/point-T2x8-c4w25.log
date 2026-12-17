@@ -1,0 +1,13 @@
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c4w25  (ops=c4w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995274 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    102300 ops/s | procs 6/6 | flight    22 | mean   0.220 ms | put  0.337 | get  0.182 | rtt  0.012 | srv %10.7/10.5/ | core 8@0.86/8@0.84/ | cli %8.7/ | ipc nan/nan/ | little   2% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 55,322,337  mean= 0.181  p50= 0.154  p90= 0.303  p99= 0.445  p99.9=  0.670  p99.99=  3.201  max=  23.727
+          -> PUT                        n= 18,441,850  mean= 0.336  p50= 0.313  p90= 0.451  p99= 0.620  p99.9=  1.034  p99.99=  4.215  max=  23.983
+          -> MERGED (all kinds)         n= 73,764,187  mean= 0.220  p50= 0.187  p90= 0.363  p99= 0.537  p99.9=  0.788  p99.99=  3.495  max=  23.983
+  => MEDIAN 102,300 ops/s  from 1 valid run(s), spread 0%

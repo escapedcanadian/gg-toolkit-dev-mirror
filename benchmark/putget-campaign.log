@@ -1,0 +1,753 @@
+  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)
+  on mains
+######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM (run) ########
+  ARM    ENTRY       INSTANCE   NODES CORES/N  TOTAL   CPUs  HEAP
+  T2x4   t2x4        t2x4           2      4      8     64  -Xms16g -Xmx16g
+  T4x2   power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+  T2x8   t2x8        t2x8           2      8     16    128  -Xms16g -Xmx16g
+  T4x4   t4x4        t4x4           4      4     16    128  -Xms8g -Xmx8g
+  T4x2B  power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+
+  rungs   : 1w0 1w10 1w25 1w50 1w100 2w0 2w10 2w25 2w50 2w100 4w0 4w10 4w25 4w50 4w100 8w0 8w10 8w25 8w50 8w100 16w0 16w10 16w25 16w50 16w100 48w0 48w10 48w25 48w50 48w100  (x6 generator processes = 6 6 6 6 6 12 12 12 12 12 24 24 24 24 24 48 48 48 48 48 96 96 96 96 96 288 288 288 288 288 operations in flight)
+  per arm : 28200s of measurement (~470 min) plus ~247 min of preload, fleet gate, settle and deploy
+  total   : 1 arm(s), roughly 11 h unattended
+  output  : /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out
+  captures: /Users/davidbrown/.cache/gridgain-bench/hdr/putget-out
+
+---- skipping arm T2x4 (not in 'T2x8')
+
+---- skipping arm T4x2 (not in 'T2x8')
+
+######## ARM T2x8 -- 2 nodes x 8 physical cores, 1 per machine (t2x8) ########
+2026-12-10T17:05:12Z
+  heap    : -Xms16g -Xmx16g   (total heap held constant across arms)
+  licence : demands 128 logical CPUs
+  docker daemon reachable
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+######## ARM T2x8 -- config ########
+2026-12-10T17:05:19Z
+  t2x4=disabled, t2x8=enabled, t4x4=disabled, power-demo=disabled
+  pilot-load-big target_cluster -> t2x8
+
+######## ARM T2x8 -- put the JDK back to the shipped hotspot-25, and clear this instance's leftovers ########
+2026-12-10T17:05:19Z
+  ok   129.40.56.124: jdk/current -> hotspot-25 -> /usr/lib/jvm/java-25-openjdk
+  ok   129.40.56.120: jdk/current -> hotspot-25 -> /usr/lib/jvm/java-25-openjdk
+  ok   129.40.56.124: SMT=8  (64 online cpus)
+  ok   129.40.56.120: SMT=8  (64 online cpus)
+  cleared 129.40.56.124: page store, NVMe WAL and /mnt/pmem for 't2x8'
+  cleared 129.40.56.120: page store, NVMe WAL and /mnt/pmem for 't2x8'
+
+######## ARM T2x8 -- deploy ########
+2026-12-10T17:05:33Z
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+    ✅ Infrastructure 'power-two' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+    ✅ Infrastructure 'power-gen' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ✅ ready
+    ✅ ready
+    ✅ Cluster 't2x8' is running on all 2 machine(s).
+    ✅ Cluster 't2x8' is active.
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+    ✅ Data generator 'pilot-load-big' is installed on 'vm03'. Start a run with the data generate task in hosts mode.
+  ok   129.40.56.115: unit template gridgain-datagen-pilot-load-big@.service installed
+  129.40.56.124: 1 node unit(s), expected 1
+  129.40.56.120: 1 node unit(s), expected 1
+  129.40.56.124: mask covers 8 physical core(s)
+  129.40.56.120: mask covers 8 physical core(s)
+  cores: 16 total, matching 8 x 2
+  ok   129.40.56.124: unlimited licence (max-cpus 0), expires 12/31/2026; this arm demands 128 CPUs
+       licence expires in 21 day(s)
+  ok   129.40.56.120: unlimited licence (max-cpus 0), expires 12/31/2026; this arm demands 128 CPUs
+       licence expires in 21 day(s)
+
+######## ARM T2x8 -- return snapshot 'topo-T2x8' ########
+2026-12-10T17:07:10Z
+
+######## SAVE SNAPSHOT 'topo-T2x8' ########
+2026-12-10T17:07:12Z
+  129.40.56.124 node-0  3182 bytes
+  129.40.56.124 jdk -> /usr/lib/jvm/java-25-openjdk
+  129.40.56.120 node-1  3182 bytes
+  129.40.56.120 jdk -> /usr/lib/jvm/java-25-openjdk
+  held on the hosts at /opt/gridgain-demo/jvm-snapshots/topo-T2x8 and in the repo at /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/jvm-snapshots/topo-T2x8
+
+######## ARM T2x8 -- stage the settled JVM ########
+2026-12-10T17:07:27Z
+
+######## PHASE 3 TOPOLOGY: T2x8 -- 2 nodes x 8 cores, 1 per machine ########
+2026-12-10T17:07:27Z
+
+######## GATE ########
+2026-12-10T17:07:27Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  cluster: Cluster is active
+  ok   129.40.56.124: return snapshot 'topo-T2x8' present
+  ok   129.40.56.120: return snapshot 'topo-T2x8' present
+  ok   129.40.56.124: running GridGain 8.10.2 (jar and banner agree)
+  ok   129.40.56.120: running GridGain 8.10.2 (jar and banner agree)
+  gate passed
+  -- state: before
+    129.40.56.124 archive=0MiB store=1MiB up_since=Thu 2026-12-10 12:06:12 EST
+    129.40.56.120 archive=0MiB store=1MiB up_since=Thu 2026-12-10 12:06:18 EST
+
+######## MEASUREMENT BASE: WAL on vPMEM, memory-mapping on ########
+2026-12-10T17:08:00Z
+
+######## STOP ALL 2 NODES (clean shutdown) ########
+2026-12-10T17:08:00Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/t2x8 -> /mnt/pmem (moved, never recreated) ########
+2026-12-10T17:08:25Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-10T17:08:29Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-10T17:08:34Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+
+######## ARM T2x8 (hs25): -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 -- the settled JVM on this arm's topology ########
+2026-12-10T17:08:38Z
+
+######## STOP ALL 2 NODES (clean shutdown) ########
+2026-12-10T17:08:38Z
+Too few arguments.
+Too few arguments.
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-25 ########
+2026-12-10T17:09:02Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+
+######## SET GC FLAGS: -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8  (node.env rebuilt from snapshot 'topo-T2x8') ########
+2026-12-10T17:09:07Z
+  node-0: -XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-1: -XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+
+######## CLUSTER PROPERTIES: <none -- shipped defaults> ########
+2026-12-10T17:09:13Z
+  node-0: cleared, shipped defaults
+  node-1: cleared, shipped defaults
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-10T17:09:17Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING (hs25) ########
+2026-12-10T17:09:21Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/t2x8/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/t2x8/node-1/gc.log:time,uptime,level,tags
+
+######## START ALL 2 NODES ########
+2026-12-10T17:09:30Z
+  running nodes: 2/2  (0s)
+  running nodes after settle: 2/2
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-10T17:10:06Z
+  ok   node-0: [-XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=3018B
+       jvm: /usr/lib/jvm/java-25-openjdk/bin/java
+  ok   node-1: [-XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=3018B
+       jvm: /usr/lib/jvm/java-25-openjdk/bin/java
+
+  STAGED: the nodes are up on arm T2x8 and the lab is NOT restored.
+    flags : -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8
+    base  : WAL on /mnt/pmem, mmap on, GC logging to /var/log/gridgain-demo/t2x8/node-N/gc.log
+
+  ⚠️ verify_effect has NOT run. It reads the collector and worker count out of the GC
+     log, which needs collections to have happened, and no load has run yet. Check it
+     once the generator has been going a few minutes:
+       grep -m1 'Using ' /var/log/gridgain-demo/t2x8/node-0/gc.log
+
+  Next: start ONE generator, give it a host-side stop so it cannot outlive its welcome,
+  and when you are done:  ./gcvm25.sh restore
+  -- state: arm T2x8, staged
+    129.40.56.124 archive=0MiB store=1MiB up_since=Thu 2026-12-10 12:09:31 EST
+    129.40.56.120 archive=0MiB store=1MiB up_since=Thu 2026-12-10 12:09:32 EST
+
+######## STAGED -- lab left configured ON PURPOSE. Put it back with: ./gcvm25.sh restore ########
+2026-12-10T17:10:27Z
+
+######## ARM T2x8 -- warm-up (DISCARDED, but it must still SUCCEED) ########
+2026-12-10T17:10:27Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### TOPO-T2x8-WARMUP-DISCARDED  (ops=c1w0.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1999272 rows
+  [fleet] all 6 processes reporting; starting the 300s clock
+  run 1:     62801 ops/s | procs 6/6 | flight     6 | mean   0.093 ms | put    nan | get  0.093 | rtt  0.027 | srv %3.0/3.0/ | core 8@0.24/8@0.24/ | cli %3.7/ | ipc nan/nan/ | little   3% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 11,295,748  mean= 0.093  p50= 0.088  p90= 0.109  p99= 0.168  p99.9=  0.190  p99.99=  0.302  max=   4.027
+          -> MERGED (all kinds)         n= 11,295,748  mean= 0.093  p50= 0.088  p90= 0.109  p99= 0.168  p99.9=  0.190  p99.99=  0.302  max=   4.027
+  => MEDIAN 62,801 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- verify the collector actually in use ########
+2026-12-10T17:20:55Z
+  ok   129.40.56.124 node-0: Using Parallel, logged 0s after the unit started
+  ok   129.40.56.120 node-1: Using Parallel, logged 0s after the unit started
+
+######## ARM T2x8 -- rung c1w0 (6 operations in flight, 0.38 per physical core) ########
+2026-12-10T17:20:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c1w0  (ops=c1w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1993499 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     63088 ops/s | procs 6/6 | flight     6 | mean   0.093 ms | put    nan | get  0.093 | rtt  0.023 | srv %3.2/3.1/ | core 8@0.25/8@0.25/ | cli %3.5/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 45,389,114  mean= 0.092  p50= 0.088  p90= 0.109  p99= 0.166  p99.9=  0.189  p99.99=  0.300  max=   2.167
+          -> MERGED (all kinds)         n= 45,389,114  mean= 0.092  p50= 0.088  p90= 0.109  p99= 0.166  p99.9=  0.189  p99.99=  0.300  max=   2.167
+  => MEDIAN 63,088 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c1w10 (6 operations in flight, 0.38 per physical core) ########
+2026-12-10T17:45:44Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c1w10  (ops=c1w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1993672 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     49785 ops/s | procs 6/6 | flight     6 | mean   0.114 ms | put  0.253 | get  0.099 | rtt  0.022 | srv %4.1/4.1/ | core 8@0.33/8@0.33/ | cli %3.5/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 32,267,339  mean= 0.099  p50= 0.095  p90= 0.116  p99= 0.171  p99.9=  0.205  p99.99=  0.358  max=  15.047
+          -> PUT                        n=  3,587,473  mean= 0.252  p50= 0.248  p90= 0.284  p99= 0.340  p99.9=  0.495  p99.99=  0.902  max=  14.959
+          -> MERGED (all kinds)         n= 35,854,812  mean= 0.114  p50= 0.097  p90= 0.204  p99= 0.284  p99.9=  0.342  p99.99=  0.571  max=  15.047
+  => MEDIAN 49,785 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c1w25 (6 operations in flight, 0.38 per physical core) ########
+2026-12-10T18:10:50Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c1w25  (ops=c1w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1996795 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     39726 ops/s | procs 6/6 | flight     5 | mean   0.139 ms | put  0.250 | get  0.102 | rtt  0.024 | srv %4.6/4.5/ | core 8@0.37/8@0.36/ | cli %3.5/ | ipc nan/nan/ | little   2% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 21,483,415  mean= 0.102  p50= 0.098  p90= 0.118  p99= 0.174  p99.9=  0.212  p99.99=  0.368  max=  19.471
+          -> PUT                        n=  7,159,792  mean= 0.250  p50= 0.245  p90= 0.283  p99= 0.341  p99.9=  0.493  p99.99=  0.996  max=  19.663
+          -> MERGED (all kinds)         n= 28,643,207  mean= 0.139  p50= 0.104  p90= 0.250  p99= 0.308  p99.9=  0.374  p99.99=  0.765  max=  19.663
+  => MEDIAN 39,726 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c1w50 (6 operations in flight, 0.38 per physical core) ########
+2026-12-10T18:35:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c1w50  (ops=c1w50.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1993359 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     30791 ops/s | procs 6/6 | flight     5 | mean   0.174 ms | put  0.245 | get  0.104 | rtt  0.022 | srv %5.4/5.0/ | core 8@0.44/8@0.40/ | cli %3.3/ | ipc nan/nan/ | little   7% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 11,093,730  mean= 0.103  p50= 0.100  p90= 0.117  p99= 0.170  p99.9=  0.210  p99.99=  0.374  max=  13.247
+          -> PUT                        n= 11,092,810  mean= 0.244  p50= 0.239  p90= 0.276  p99= 0.332  p99.9=  0.496  p99.99=  1.186  max=  13.543
+          -> MERGED (all kinds)         n= 22,186,540  mean= 0.174  p50= 0.189  p90= 0.259  p99= 0.316  p99.9=  0.413  p99.99=  0.998  max=  13.543
+  => MEDIAN 30,791 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c1w100 (6 operations in flight, 0.38 per physical core) ########
+2026-12-10T19:01:26Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### TOPO-T2x8-c1w100  (ops=c1w100.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995133 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     21061 ops/s | procs 6/6 | flight     5 | mean   0.247 ms | put  0.247 | get    nan | rtt  0.023 | srv %5.7/5.9/ | core 8@0.46/8@0.47/ | cli %2.7/ | ipc nan/nan/ | little   7% | miss   nan% | repl        0 | cp 2 |    2.0M rows ok     
+          -> PUT                        n= 15,175,924  mean= 0.246  p50= 0.241  p90= 0.279  p99= 0.334  p99.9=  0.487  p99.99=  1.231  max=  12.615
+          -> MERGED (all kinds)         n= 15,175,924  mean= 0.246  p50= 0.241  p90= 0.279  p99= 0.334  p99.9=  0.487  p99.99=  1.231  max=  12.615
+  => MEDIAN 21,061 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c2w0 (12 operations in flight, 0.75 per physical core) ########
+2026-12-10T19:26:21Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c2w0  (ops=c2w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995612 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    103488 ops/s | procs 6/6 | flight    12 | mean   0.113 ms | put    nan | get  0.113 | rtt  0.024 | srv %4.9/5.2/ | core 8@0.39/8@0.41/ | cli %5.9/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 74,530,209  mean= 0.113  p50= 0.104  p90= 0.159  p99= 0.205  p99.9=  0.241  p99.99=  0.377  max=   4.747
+          -> MERGED (all kinds)         n= 74,530,209  mean= 0.113  p50= 0.104  p90= 0.159  p99= 0.205  p99.9=  0.241  p99.99=  0.377  max=   4.747
+  => MEDIAN 103,488 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c2w10 (12 operations in flight, 0.75 per physical core) ########
+2026-12-10T19:51:10Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c2w10  (ops=c2w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995615 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     81330 ops/s | procs 6/6 | flight    12 | mean   0.141 ms | put  0.277 | get  0.126 | rtt  0.024 | srv %6.3/6.3/ | core 8@0.50/8@0.51/ | cli %6.0/ | ipc nan/nan/ | little   3% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 52,710,942  mean= 0.125  p50= 0.109  p90= 0.179  p99= 0.323  p99.9=  0.395  p99.99=  0.666  max=  18.495
+          -> PUT                        n=  5,858,739  mean= 0.276  p50= 0.261  p90= 0.340  p99= 0.468  p99.9=  0.585  p99.99=  2.821  max=  18.623
+          -> MERGED (all kinds)         n= 58,569,681  mean= 0.140  p50= 0.114  p90= 0.251  p99= 0.361  p99.9=  0.477  p99.99=  0.828  max=  18.623
+  => MEDIAN 81,330 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c2w25 (12 operations in flight, 0.75 per physical core) ########
+2026-12-10T20:16:16Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c2w25  (ops=c2w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994420 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     63321 ops/s | procs 6/6 | flight    11 | mean   0.177 ms | put  0.290 | get  0.139 | rtt  0.023 | srv %7.2/7.2/ | core 8@0.57/8@0.58/ | cli %5.4/ | ipc nan/nan/ | little   2% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 34,214,318  mean= 0.138  p50= 0.114  p90= 0.244  p99= 0.354  p99.9=  0.427  p99.99=  0.937  max=  21.423
+          -> PUT                        n= 11,397,965  mean= 0.289  p50= 0.268  p90= 0.386  p99= 0.502  p99.9=  0.643  p99.99=  3.171  max=  21.487
+          -> MERGED (all kinds)         n= 45,612,283  mean= 0.176  p50= 0.132  p90= 0.302  p99= 0.445  p99.9=  0.548  p99.99=  1.213  max=  21.487
+  => MEDIAN 63,321 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c2w50 (12 operations in flight, 0.75 per physical core) ########
+2026-12-10T20:41:26Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c2w50  (ops=c2w50.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995525 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     49066 ops/s | procs 6/6 | flight    10 | mean   0.223 ms | put  0.293 | get  0.152 | rtt  0.026 | srv %8.0/8.1/ | core 8@0.64/8@0.65/ | cli %4.9/ | ipc nan/nan/ | little   5% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 17,698,538  mean= 0.152  p50= 0.118  p90= 0.281  p99= 0.360  p99.9=  0.441  p99.99=  1.183  max=  19.583
+          -> PUT                        n= 17,701,989  mean= 0.292  p50= 0.265  p90= 0.402  p99= 0.501  p99.9=  0.717  p99.99=  3.333  max=  19.663
+          -> MERGED (all kinds)         n= 35,400,527  mean= 0.222  p50= 0.234  p90= 0.357  p99= 0.475  p99.9=  0.602  p99.99=  1.716  max=  19.663
+  => MEDIAN 49,066 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c2w100 (12 operations in flight, 0.75 per physical core) ########
+2026-12-10T21:06:23Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c2w100  (ops=c2w100.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995844 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     34027 ops/s | procs 6/6 | flight    11 | mean   0.313 ms | put  0.313 | get    nan | rtt  0.024 | srv %8.9/8.8/ | core 8@0.71/8@0.71/ | cli %4.1/ | ipc nan/nan/ | little   1% | miss   nan% | repl        0 | cp 2 |    2.0M rows ok     
+          -> PUT                        n= 24,483,352  mean= 0.313  p50= 0.281  p90= 0.430  p99= 0.522  p99.9=  0.841  p99.99=  3.549  max=  17.695
+          -> MERGED (all kinds)         n= 24,483,352  mean= 0.313  p50= 0.281  p90= 0.430  p99= 0.522  p99.9=  0.841  p99.99=  3.549  max=  17.695
+  => MEDIAN 34,027 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c4w0 (24 operations in flight, 1.50 per physical core) ########
+2026-12-10T21:31:20Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c4w0  (ops=c4w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1991974 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    141850 ops/s | procs 6/6 | flight    23 | mean   0.166 ms | put    nan | get  0.166 | rtt  0.013 | srv %6.4/6.4/ | core 8@0.51/8@0.51/ | cli %7.4/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=102,341,122  mean= 0.166  p50= 0.157  p90= 0.226  p99= 0.279  p99.9=  0.932  p99.99=  2.349  max=  27.759
+          -> MERGED (all kinds)         n=102,341,122  mean= 0.166  p50= 0.157  p90= 0.226  p99= 0.279  p99.9=  0.932  p99.99=  2.349  max=  27.759
+  => MEDIAN 141,850 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c4w10 (24 operations in flight, 1.50 per physical core) ########
+2026-12-10T21:56:25Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c4w10  (ops=c4w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1992238 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    119402 ops/s | procs 6/6 | flight    23 | mean   0.193 ms | put  0.333 | get  0.178 | rtt  0.013 | srv %8.7/8.8/ | core 8@0.70/8@0.71/ | cli %7.9/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 77,393,696  mean= 0.177  p50= 0.156  p90= 0.263  p99= 0.473  p99.9=  0.988  p99.99=  2.763  max=  15.967
+          -> PUT                        n=  8,605,080  mean= 0.332  p50= 0.313  p90= 0.425  p99= 0.646  p99.9=  1.215  p99.99=  4.987  max=  15.959
+          -> MERGED (all kinds)         n= 85,998,776  mean= 0.193  p50= 0.164  p90= 0.314  p99= 0.519  p99.9=  1.023  p99.99=  2.895  max=  15.967
+  => MEDIAN 119,402 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c4w25 (24 operations in flight, 1.50 per physical core) ########
+2026-12-10T22:21:33Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c4w25  (ops=c4w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995006 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    101623 ops/s | procs 6/6 | flight    23 | mean   0.222 ms | put  0.339 | get  0.183 | rtt  0.013 | srv %10.7/10.7/ | core 8@0.86/8@0.86/ | cli %8.0/ | ipc nan/nan/ | little   2% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 54,922,191  mean= 0.183  p50= 0.156  p90= 0.306  p99= 0.451  p99.9=  0.684  p99.99=  3.225  max=  20.751
+          -> PUT                        n= 18,307,091  mean= 0.338  p50= 0.315  p90= 0.454  p99= 0.626  p99.9=  1.027  p99.99=  4.391  max=  20.895
+          -> MERGED (all kinds)         n= 73,229,282  mean= 0.221  p50= 0.189  p90= 0.365  p99= 0.543  p99.9=  0.796  p99.99=  3.511  max=  20.895
+  => MEDIAN 101,623 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c4w50 (24 operations in flight, 1.50 per physical core) ########
+2026-12-10T22:46:30Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c4w50  (ops=c4w50.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995794 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     81782 ops/s | procs 6/6 | flight    21 | mean   0.268 ms | put  0.344 | get  0.193 | rtt  0.013 | srv %12.3/12.3/ | core 8@0.99/8@0.98/ | cli %8.0/ | ipc nan/nan/ | little   4% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 29,467,451  mean= 0.192  p50= 0.161  p90= 0.329  p99= 0.445  p99.9=  0.596  p99.99=  3.573  max=  19.935
+          -> PUT                        n= 29,462,415  mean= 0.343  p50= 0.320  p90= 0.465  p99= 0.608  p99.9=  1.234  p99.99=  4.391  max=  20.063
+          -> MERGED (all kinds)         n= 58,929,866  mean= 0.268  p50= 0.271  p90= 0.415  p99= 0.571  p99.9=  0.888  p99.99=  4.099  max=  20.063
+  => MEDIAN 81,782 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c4w100 (24 operations in flight, 1.50 per physical core) ########
+2026-12-10T23:11:28Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c4w100  (ops=c4w100.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1996652 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     59454 ops/s | procs 6/6 | flight    21 | mean   0.357 ms | put  0.357 | get    nan | rtt  0.012 | srv %13.6/13.5/ | core 8@1.09/8@1.08/ | cli %7.7/ | ipc nan/nan/ | little   3% | miss   nan% | repl        0 | cp 2 |    2.0M rows ok     
+          -> PUT                        n= 42,799,889  mean= 0.356  p50= 0.334  p90= 0.478  p99= 0.615  p99.9=  1.587  p99.99=  4.683  max=  18.847
+          -> MERGED (all kinds)         n= 42,799,889  mean= 0.356  p50= 0.334  p90= 0.478  p99= 0.615  p99.9=  1.587  p99.99=  4.683  max=  18.847
+  => MEDIAN 59,454 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c8w0 (48 operations in flight, 3.00 per physical core) ########
+2026-12-10T23:36:26Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c8w0  (ops=c8w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995792 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    183877 ops/s | procs 6/6 | flight    47 | mean   0.258 ms | put    nan | get  0.258 | rtt  0.015 | srv %7.6/7.7/ | core 8@0.61/8@0.61/ | cli %10.5/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=132,517,421  mean= 0.257  p50= 0.262  p90= 0.324  p99= 0.371  p99.9=  0.424  p99.99=  1.282  max=  25.663
+          -> MERGED (all kinds)         n=132,517,421  mean= 0.257  p50= 0.262  p90= 0.324  p99= 0.371  p99.9=  0.424  p99.99=  1.282  max=  25.663
+  => MEDIAN 183,877 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c8w10 (48 operations in flight, 3.00 per physical core) ########
+2026-12-11T00:01:32Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c8w10  (ops=c8w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1995818 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    162750 ops/s | procs 6/6 | flight    46 | mean   0.287 ms | put  0.437 | get  0.270 | rtt  0.015 | srv %11.2/11.2/ | core 8@0.89/8@0.89/ | cli %11.5/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=105,612,898  mean= 0.269  p50= 0.264  p90= 0.350  p99= 0.482  p99.9=  0.599  p99.99=  5.507  max=  58.879
+          -> PUT                        n= 11,732,807  mean= 0.436  p50= 0.425  p90= 0.530  p99= 0.683  p99.9=  1.171  p99.99=  7.559  max=  40.799
+          -> MERGED (all kinds)         n=117,345,705  mean= 0.286  p50= 0.274  p90= 0.396  p99= 0.547  p99.9=  0.730  p99.99=  5.827  max=  58.879
+  => MEDIAN 162,750 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c8w25 (48 operations in flight, 3.00 per physical core) ########
+2026-12-11T00:26:41Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c8w25  (ops=c8w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1991338 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    150119 ops/s | procs 6/6 | flight    46 | mean   0.304 ms | put  0.439 | get  0.260 | rtt  0.013 | srv %14.6/14.5/ | core 8@1.16/8@1.16/ | cli %12.6/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 81,090,215  mean= 0.259  p50= 0.236  p90= 0.360  p99= 0.583  p99.9=  2.635  p99.99=  6.027  max=  37.343
+          -> PUT                        n= 27,023,831  mean= 0.438  p50= 0.414  p90= 0.538  p99= 0.895  p99.9=  3.333  p99.99=  7.687  max=  37.503
+          -> MERGED (all kinds)         n=108,114,046  mean= 0.304  p50= 0.271  p90= 0.458  p99= 0.702  p99.9=  2.823  p99.99=  6.575  max=  37.503
+  => MEDIAN 150,119 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c8w50 (48 operations in flight, 3.00 per physical core) ########
+2026-12-11T00:52:10Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c8w50  (ops=c8w50.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1991128 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    127760 ops/s | procs 6/6 | flight    44 | mean   0.348 ms | put  0.452 | get  0.244 | rtt  0.012 | srv %17.2/17.1/ | core 8@1.37/8@1.37/ | cli %13.4/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 46,061,849  mean= 0.243  p50= 0.207  p90= 0.376  p99= 0.870  p99.9=  1.927  p99.99=  4.955  max=  18.607
+          -> PUT                        n= 46,046,134  mean= 0.452  p50= 0.416  p90= 0.574  p99= 1.219  p99.9=  2.445  p99.99=  6.951  max=  19.295
+          -> MERGED (all kinds)         n= 92,107,983  mean= 0.347  p50= 0.336  p90= 0.521  p99= 1.064  p99.9=  2.237  p99.99=  5.799  max=  19.295
+  => MEDIAN 127,760 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c8w100 (48 operations in flight, 3.00 per physical core) ########
+2026-12-11T01:17:40Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c8w100  (ops=c8w100.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1992973 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     89692 ops/s | procs 6/6 | flight    42 | mean   0.481 ms | put  0.481 | get    nan | rtt  0.012 | srv %18.1/18.0/ | core 8@1.44/8@1.44/ | cli %13.6/ | ipc nan/nan/ | little   2% | miss   nan% | repl        0 | cp 2 |    2.0M rows ok     
+          -> PUT                        n= 64,560,334  mean= 0.481  p50= 0.457  p90= 0.616  p99= 0.863  p99.9=  2.255  p99.99=  6.023  max=  20.543
+          -> MERGED (all kinds)         n= 64,560,334  mean= 0.481  p50= 0.457  p90= 0.616  p99= 0.863  p99.9=  2.255  p99.99=  6.023  max=  20.543
+  => MEDIAN 89,692 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c16w0 (96 operations in flight, 6.00 per physical core) ########
+2026-12-11T01:43:09Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c16w0  (ops=c16w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1991759 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    213325 ops/s | procs 6/6 | flight    96 | mean   0.446 ms | put    nan | get  0.446 | rtt  0.014 | srv %8.2/8.2/ | core 8@0.66/8@0.66/ | cli %12.1/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=153,631,364  mean= 0.446  p50= 0.436  p90= 0.549  p99= 0.666  p99.9=  1.200  p99.99=  3.933  max=  19.311
+          -> MERGED (all kinds)         n=153,631,364  mean= 0.446  p50= 0.436  p90= 0.549  p99= 0.666  p99.9=  1.200  p99.99=  3.933  max=  19.311
+  => MEDIAN 213,325 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c16w10 (96 operations in flight, 6.00 per physical core) ########
+2026-12-11T02:08:29Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c16w10  (ops=c16w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1992457 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    200440 ops/s | procs 6/6 | flight    93 | mean   0.470 ms | put  0.610 | get  0.454 | rtt  0.017 | srv %13.1/13.1/ | core 8@1.05/8@1.05/ | cli %13.9/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=129,832,971  mean= 0.454  p50= 0.443  p90= 0.562  p99= 0.717  p99.9=  1.594  p99.99=  6.383  max=  23.359
+          -> PUT                        n= 14,425,351  mean= 0.609  p50= 0.598  p90= 0.748  p99= 0.944  p99.9=  2.417  p99.99=  8.919  max=  23.167
+          -> MERGED (all kinds)         n=144,258,322  mean= 0.469  p50= 0.452  p90= 0.596  p99= 0.792  p99.9=  1.682  p99.99=  6.871  max=  23.359
+  => MEDIAN 200,440 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c16w25 (96 operations in flight, 6.00 per physical core) ########
+2026-12-11T02:33:38Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c16w25  (ops=c16w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994039 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    194661 ops/s | procs 6/6 | flight    92 | mean   0.476 ms | put  0.635 | get  0.423 | rtt  0.015 | srv %17.7/17.7/ | core 8@1.42/8@1.41/ | cli %16.5/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=105,102,758  mean= 0.422  p50= 0.412  p90= 0.536  p99= 0.858  p99.9=  1.889  p99.99=  6.731  max=  22.031
+          -> PUT                        n= 35,047,733  mean= 0.634  p50= 0.596  p90= 0.796  p99= 1.437  p99.9=  3.449  p99.99=  8.687  max=  23.455
+          -> MERGED (all kinds)         n=140,150,491  mean= 0.475  p50= 0.447  p90= 0.657  p99= 1.062  p99.9=  2.407  p99.99=  7.603  max=  23.455
+  => MEDIAN 194,661 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c16w50 (96 operations in flight, 6.00 per physical core) ########
+2026-12-11T02:58:38Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c16w50  (ops=c16w50.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1993379 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    179178 ops/s | procs 6/6 | flight    90 | mean   0.501 ms | put  0.683 | get  0.320 | rtt  0.013 | srv %22.1/21.9/ | core 8@1.77/8@1.76/ | cli %20.6/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 64,541,431  mean= 0.320  p50= 0.299  p90= 0.446  p99= 0.696  p99.9=  2.137  p99.99=  8.015  max=  38.239
+          -> PUT                        n= 64,549,836  mean= 0.681  p50= 0.645  p90= 0.830  p99= 1.545  p99.9=  5.163  p99.99= 11.671  max=  38.751
+          -> MERGED (all kinds)         n=129,091,267  mean= 0.501  p50= 0.486  p90= 0.756  p99= 1.223  p99.9=  3.579  p99.99= 10.143  max=  38.751
+  => MEDIAN 179,178 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c16w100 (96 operations in flight, 6.00 per physical core) ########
+2026-12-11T03:23:37Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c16w100  (ops=c16w100.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994111 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    112769 ops/s | procs 6/6 | flight    90 | mean   0.776 ms | put  0.776 | get    nan | rtt  0.012 | srv %20.8/20.5/ | core 8@1.66/8@1.64/ | cli %21.1/ | ipc nan/nan/ | little   2% | miss   nan% | repl        0 | cp 2 |    2.0M rows ok     
+          -> PUT                        n= 81,426,279  mean= 0.774  p50= 0.722  p90= 0.979  p99= 1.752  p99.9=  5.503  p99.99= 14.215  max= 437.247
+          -> MERGED (all kinds)         n= 81,426,279  mean= 0.774  p50= 0.722  p90= 0.979  p99= 1.752  p99.9=  5.503  p99.99= 14.215  max= 437.247
+  => MEDIAN 112,769 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c48w0 (288 operations in flight, 18.00 per physical core) ########
+2026-12-11T03:48:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c48w0  (ops=c48w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994975 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    264347 ops/s | procs 6/6 | flight   287 | mean   1.085 ms | put    nan | get  1.085 | rtt  0.014 | srv %8.7/8.9/ | core 8@0.70/8@0.71/ | cli %13.8/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=190,426,630  mean= 1.084  p50= 0.966  p90= 1.352  p99= 2.933  p99.9=  4.707  p99.99=  9.015  max=  66.687
+          -> MERGED (all kinds)         n=190,426,630  mean= 1.084  p50= 0.966  p90= 1.352  p99= 2.933  p99.9=  4.707  p99.99=  9.015  max=  66.687
+  => MEDIAN 264,347 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c48w10 (288 operations in flight, 18.00 per physical core) ########
+2026-12-11T04:13:25Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c48w10  (ops=c48w10.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994725 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    264501 ops/s | procs 6/6 | flight   285 | mean   1.078 ms | put  1.284 | get  1.055 | rtt  0.016 | srv %15.7/15.5/ | core 8@1.25/8@1.24/ | cli %18.0/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=171,494,017  mean= 1.054  p50= 0.888  p90= 1.904  p99= 3.005  p99.9=  5.035  p99.99= 10.991  max=  22.943
+          -> PUT                        n= 19,062,487  mean= 1.283  p50= 1.059  p90= 2.495  p99= 3.417  p99.9=  6.987  p99.99= 12.927  max=  23.359
+          -> MERGED (all kinds)         n=190,556,504  mean= 1.077  p50= 0.904  p90= 1.973  p99= 3.065  p99.9=  5.171  p99.99= 11.295  max=  23.359
+  => MEDIAN 264,501 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c48w25 (288 operations in flight, 18.00 per physical core) ########
+2026-12-11T04:38:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c48w25  (ops=c48w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1996309 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    253415 ops/s | procs 6/6 | flight   279 | mean   1.112 ms | put  1.465 | get  0.995 | rtt  0.014 | srv %20.6/20.7/ | core 8@1.65/8@1.66/ | cli %23.6/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n=136,808,950  mean= 0.995  p50= 0.797  p90= 2.059  p99= 3.025  p99.9=  6.203  p99.99= 11.991  max=  28.767
+          -> PUT                        n= 45,604,965  mean= 1.464  p50= 1.157  p90= 2.787  p99= 4.435  p99.9=  8.455  p99.99= 15.823  max=  32.511
+          -> MERGED (all kinds)         n=182,413,915  mean= 1.112  p50= 0.867  p90= 2.291  p99= 3.447  p99.9=  6.871  p99.99= 13.415  max=  32.511
+  => MEDIAN 253,415 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c48w50 (288 operations in flight, 18.00 per physical core) ########
+2026-12-11T05:03:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c48w50  (ops=c48w50.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1996301 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    215442 ops/s | procs 6/6 | flight   274 | mean   1.275 ms | put  1.861 | get  0.689 | rtt  0.012 | srv %23.1/23.1/ | core 8@1.85/8@1.85/ | cli %33.9/ | ipc nan/nan/ | little   0% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 77,582,379  mean= 0.688  p50= 0.534  p90= 1.406  p99= 2.509  p99.9=  6.751  p99.99= 15.295  max= 165.119
+          -> PUT                        n= 77,553,988  mean= 1.860  p50= 1.605  p90= 2.955  p99= 4.675  p99.9= 14.935  p99.99= 23.535  max= 182.783
+          -> MERGED (all kinds)         n=155,136,367  mean= 1.274  p50= 1.040  p90= 2.529  p99= 4.171  p99.9= 11.447  p99.99= 22.159  max= 182.783
+  => MEDIAN 215,442 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- rung c48w100 (288 operations in flight, 18.00 per physical core) ########
+2026-12-11T05:28:38Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c48w100  (ops=c48w100.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1996052 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:    121126 ops/s | procs 6/6 | flight   272 | mean   2.211 ms | put  2.211 | get    nan | rtt  0.012 | srv %19.8/20.0/ | core 8@1.58/8@1.60/ | cli %39.1/ | ipc nan/nan/ | little   1% | miss   nan% | repl        0 | cp 2 |    2.0M rows ok     
+          -> PUT                        n= 87,029,315  mean= 2.217  p50= 2.087  p90= 3.035  p99= 5.047  p99.9= 14.087  p99.99= 20.207  max= 214.655
+          -> MERGED (all kinds)         n= 87,029,315  mean= 2.217  p50= 2.087  p90= 3.035  p99= 5.047  p99.9= 14.087  p99.99= 20.207  max= 214.655
+  => MEDIAN 121,126 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- repeat of rung c1w0, to price the drift WITHIN this arm ########
+2026-12-11T05:53:43Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c1w0-REPEAT  (ops=c1w0.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994205 rows
+  [fleet] all 6 processes reporting; starting the 900s clock
+  run 1:     62509 ops/s | procs 6/6 | flight     6 | mean   0.094 ms | put    nan | get  0.094 | rtt  0.024 | srv %2.9/2.9/ | core 8@0.23/8@0.23/ | cli %3.6/ | ipc nan/nan/ | little   1% | miss   0.0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> GET                        n= 44,965,036  mean= 0.093  p50= 0.089  p90= 0.110  p99= 0.168  p99.9=  0.190  p99.99=  0.323  max=   3.675
+          -> MERGED (all kinds)         n= 44,965,036  mean= 0.093  p50= 0.089  p90= 0.110  p99= 0.168  p99.9=  0.190  p99.99=  0.323  max=   3.675
+  => MEDIAN 62,509 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x8 -- harvest and tear down ########
+2026-12-11T06:18:34Z
+  /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out/T2x8/gc-node-0.log  19297 lines
+  /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out/T2x8/gc-node-1.log  19458 lines
+    ✅ Data generator 'pilot-load-big' removed from 'vm03'.
+    ✅ Cluster 't2x8' removed from all 2 machine(s).
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+---- skipping arm T4x4 (not in 'T2x8')
+
+---- skipping arm T4x2B (not in 'T2x8')
+
+######## ALL ARMS DONE (5 of 5 arms; 1 selected) -- artefacts in /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out ########
+2026-12-11T06:18:51Z
+T2x8
+logs
+
+/Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out/T2x8:
+gc-node-0.log
+gc-node-1.log
+
+/Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/putget-out/logs:
+090533-validate-the-config.log
+090534-deploy-infrastructure-power-two.log
+090540-deploy-infrastructure-power-gen.log
+090546-deploy-cluster-t2x8.log
+090623-deploy-generator-pilot-load-big.log
+090623-teardown-generator-pilot-load-big.log
+221840-teardown-generator-pilot-load-big.log
+221842-teardown-cluster-t2x8.log
+arms.txt
+point-T2x8-WARMUP-DISCARDED.log
+point-T2x8-c16w0.log
+point-T2x8-c16w10.log
+point-T2x8-c16w100.log
+point-T2x8-c16w25.log
+point-T2x8-c16w50.log
+point-T2x8-c1w0-REPEAT.log
+point-T2x8-c1w0.log
+point-T2x8-c1w10.log
+point-T2x8-c1w100.log
+point-T2x8-c1w25.log
+point-T2x8-c1w50.log
+point-T2x8-c2w0.log
+point-T2x8-c2w10.log
+point-T2x8-c2w100.log
+point-T2x8-c2w25.log
+point-T2x8-c2w50.log
+point-T2x8-c48w0.log
+point-T2x8-c48w10.log
+point-T2x8-c48w100.log
+point-T2x8-c48w25.log
+point-T2x8-c48w50.log
+point-T2x8-c4w0.log
+
+  The lab is left TORN DOWN, with no cluster and no generator. The JDK symlink is left
+  where the campaign put it, and that is now FINE: shipped and measured are both
+  hotspot-25, so the next deploy by any route starts. No restore step is needed.
+  (It used to point back at Semeru 17.0.20.10, whose OpenJ9-only flags HotSpot refused.)

@@ -1,0 +1,26 @@
+backup: /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/src/main/resources/demo-config-lpar-pilot.yaml.clientjvm-ab.bak
+
+######## CLIENT JVM A/B -- 2 arms, rungs: 4w0 8w50 48w50 ########
+2026-12-14T23:41:20Z
+
+######## ARM hotspot25 -- point the client JDK and set the matching GC-log flag ########
+2026-12-14T23:41:20Z
+
+######## STAGE hotspot-25 ON THE CLIENT 129.40.56.115 ########
+2026-12-14T23:41:20Z
+  trying the distro package first...
+      nss-sysinit-3.124.0-5.el9_6.ppc64le                                           
+      nss-util-3.124.0-5.el9_6.ppc64le                                              
+      tzdata-java-2026f-1.el9_8.noarch                                              
+    
+    Complete!
+  package installed at /usr/lib/jvm/java-25-openjdk -- linking it in as hotspot-25
+
+######## VERIFY THE STAGED TREE ACTUALLY RUNS ########
+2026-12-14T23:41:35Z
+  openjdk version "25.0.5" 2026-10-20 LTS
+  OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+  OpenJDK 64-Bit Server VM (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS, mixed mode, sharing)
+ABORT: the staged tree is not a HotSpot VM. OpenJ9 silently ignores HotSpot flags, so an arm
+       labelled HotSpot that is really OpenJ9 would record a control under a treatment's name.
+ABORT: arm hotspot25: could not point the client JDK

@@ -1,0 +1,775 @@
+[2026-12-12T12:56:39.132-0500][0.003s][info][gc] Using Parallel
+[2026-12-12T12:56:39.934-0500][0.804s][info][gc,phases] GC(0) Marking Phase 4.970ms
+[2026-12-12T12:56:39.934-0500][0.804s][info][gc,phases] GC(0) Summary Phase 0.005ms
+[2026-12-12T12:56:39.936-0500][0.806s][info][gc,phases] GC(0) Forward 2.157ms
+[2026-12-12T12:56:39.937-0500][0.808s][info][gc,phases] GC(0) Adjust Pointers 1.575ms
+[2026-12-12T12:56:39.938-0500][0.809s][info][gc,phases] GC(0) Compaction Phase 0.890ms
+[2026-12-12T12:56:39.941-0500][0.811s][info][gc,phases] GC(0) Post Compact 2.646ms
+[2026-12-12T12:56:39.941-0500][0.811s][info][gc       ] GC(0) Pause Full (Metadata GC Threshold) 738M->11M(15701M) 12.384ms
+[2026-12-12T12:56:39.941-0500][0.811s][info][gc,cpu   ] GC(0) User=0.04s Sys=0.00s Real=0.01s
+[2026-12-12T12:56:39.941-0500][0.811s][info][safepoint] Safepoint "CollectForMetadataAllocation", Time since last: 789634098 ns, Reaching safepoint: 3016 ns, At safepoint: 12925999 ns, Leaving safepoint: 3159 ns, Total: 12932174 ns, Threads: 0 runnable, 23 total
+[2026-12-12T12:56:40.456-0500][1.326s][info][gc,phases] GC(1) Marking Phase 7.664ms
+[2026-12-12T12:56:40.456-0500][1.326s][info][gc,phases] GC(1) Summary Phase 0.009ms
+[2026-12-12T12:56:40.458-0500][1.328s][info][gc,phases] GC(1) Forward 1.603ms
+[2026-12-12T12:56:40.460-0500][1.330s][info][gc,phases] GC(1) Adjust Pointers 2.118ms
+[2026-12-12T12:56:40.461-0500][1.331s][info][gc,phases] GC(1) Compaction Phase 0.869ms
+[2026-12-12T12:56:40.464-0500][1.334s][info][gc,phases] GC(1) Post Compact 3.110ms
+[2026-12-12T12:56:40.464-0500][1.334s][info][gc       ] GC(1) Pause Full (Metadata GC Threshold) 1371M->17M(15701M) 15.502ms
+[2026-12-12T12:56:40.464-0500][1.334s][info][gc,cpu   ] GC(1) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T12:56:40.464-0500][1.334s][info][safepoint] Safepoint "CollectForMetadataAllocation", Time since last: 507153565 ns, Reaching safepoint: 4317 ns, At safepoint: 15585945 ns, Leaving safepoint: 4721 ns, Total: 15594983 ns, Threads: 0 runnable, 76 total
+[2026-12-12T12:56:46.729-0500][7.599s][info][gc,phases] GC(2) Marking Phase 17.110ms
+[2026-12-12T12:56:46.729-0500][7.599s][info][gc,phases] GC(2) Summary Phase 0.011ms
+[2026-12-12T12:56:46.732-0500][7.603s][info][gc,phases] GC(2) Forward 3.240ms
+[2026-12-12T12:56:46.737-0500][7.607s][info][gc,phases] GC(2) Adjust Pointers 4.316ms
+[2026-12-12T12:56:46.738-0500][7.608s][info][gc,phases] GC(2) Compaction Phase 1.531ms
+[2026-12-12T12:56:46.741-0500][7.612s][info][gc,phases] GC(2) Post Compact 3.264ms
+[2026-12-12T12:56:46.742-0500][7.612s][info][gc       ] GC(2) Pause Full (Metadata GC Threshold) 1641M->28M(15701M) 29.648ms
+[2026-12-12T12:56:46.742-0500][7.612s][info][gc,cpu   ] GC(2) User=0.10s Sys=0.00s Real=0.03s
+[2026-12-12T12:56:46.742-0500][7.612s][info][safepoint] Safepoint "CollectForMetadataAllocation", Time since last: 6247950418 ns, Reaching safepoint: 7217 ns, At safepoint: 29769087 ns, Leaving safepoint: 9500 ns, Total: 29785804 ns, Threads: 0 runnable, 170 total
+[2026-12-12T12:58:00.683-0500][81.553s][info][gc       ] GC(3) Pause Young (Allocation Failure) 4124M->57M(15701M) 6.331ms
+[2026-12-12T12:58:00.683-0500][81.553s][info][gc,cpu   ] GC(3) User=0.04s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:00.683-0500][81.554s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 73935089299 ns, Reaching safepoint: 115129 ns, At safepoint: 6513475 ns, Leaving safepoint: 18252 ns, Total: 6646856 ns, Threads: 8 runnable, 436 total
+[2026-12-12T12:58:04.442-0500][85.312s][info][gc       ] GC(4) Pause Young (Allocation Failure) 4153M->65M(15701M) 7.585ms
+[2026-12-12T12:58:04.442-0500][85.312s][info][gc,cpu   ] GC(4) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:04.442-0500][85.312s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3750454809 ns, Reaching safepoint: 102480 ns, At safepoint: 7776194 ns, Leaving safepoint: 14061 ns, Total: 7892735 ns, Threads: 6 runnable, 433 total
+[2026-12-12T12:58:07.653-0500][88.524s][info][gc       ] GC(5) Pause Young (Allocation Failure) 4161M->71M(15701M) 8.392ms
+[2026-12-12T12:58:07.653-0500][88.524s][info][gc,cpu   ] GC(5) User=0.06s Sys=0.01s Real=0.01s
+[2026-12-12T12:58:07.653-0500][88.524s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3203086417 ns, Reaching safepoint: 103473 ns, At safepoint: 8557004 ns, Leaving safepoint: 17234 ns, Total: 8677711 ns, Threads: 9 runnable, 433 total
+[2026-12-12T12:58:10.572-0500][91.442s][info][gc       ] GC(6) Pause Young (Allocation Failure) 4167M->77M(15701M) 8.733ms
+[2026-12-12T12:58:10.572-0500][91.442s][info][gc,cpu   ] GC(6) User=0.08s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:10.572-0500][91.442s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 2909656789 ns, Reaching safepoint: 36479 ns, At safepoint: 8944099 ns, Leaving safepoint: 20250 ns, Total: 9000828 ns, Threads: 1 runnable, 431 total
+[2026-12-12T12:58:13.916-0500][94.787s][info][gc       ] GC(7) Pause Young (Allocation Failure) 4173M->81M(15701M) 9.293ms
+[2026-12-12T12:58:13.917-0500][94.787s][info][gc,cpu   ] GC(7) User=0.08s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:13.917-0500][94.787s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3334814887 ns, Reaching safepoint: 128308 ns, At safepoint: 9494919 ns, Leaving safepoint: 26783 ns, Total: 9650010 ns, Threads: 8 runnable, 431 total
+[2026-12-12T12:58:17.483-0500][98.353s][info][gc       ] GC(8) Pause Young (Allocation Failure) 4177M->85M(16312M) 10.513ms
+[2026-12-12T12:58:17.483-0500][98.353s][info][gc,cpu   ] GC(8) User=0.08s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:17.483-0500][98.353s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3555514514 ns, Reaching safepoint: 105136 ns, At safepoint: 10719625 ns, Leaving safepoint: 27629 ns, Total: 10852390 ns, Threads: 5 runnable, 431 total
+[2026-12-12T12:58:21.812-0500][102.682s][info][gc       ] GC(9) Pause Young (Allocation Failure) 5413M->89M(16279M) 11.791ms
+[2026-12-12T12:58:21.812-0500][102.682s][info][gc,cpu   ] GC(9) User=0.09s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:21.812-0500][102.682s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4316671026 ns, Reaching safepoint: 45027 ns, At safepoint: 12010899 ns, Leaving safepoint: 43868 ns, Total: 12099794 ns, Threads: 5 runnable, 431 total
+[2026-12-12T12:58:26.036-0500][106.906s][info][gc       ] GC(10) Pause Young (Allocation Failure) 5417M->91M(16314M) 7.708ms
+[2026-12-12T12:58:26.036-0500][106.906s][info][gc,cpu   ] GC(10) User=0.05s Sys=0.01s Real=0.00s
+[2026-12-12T12:58:26.036-0500][106.906s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4216228447 ns, Reaching safepoint: 101944 ns, At safepoint: 7905213 ns, Leaving safepoint: 21946 ns, Total: 8029103 ns, Threads: 19 runnable, 432 total
+[2026-12-12T12:58:30.333-0500][111.203s][info][gc       ] GC(11) Pause Young (Allocation Failure) 5415M->94M(16258M) 7.318ms
+[2026-12-12T12:58:30.333-0500][111.203s][info][gc,cpu   ] GC(11) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:30.333-0500][111.203s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4289516293 ns, Reaching safepoint: 104930 ns, At safepoint: 7530198 ns, Leaving safepoint: 22595 ns, Total: 7657723 ns, Threads: 12 runnable, 431 total
+[2026-12-12T12:58:34.548-0500][115.418s][info][gc       ] GC(12) Pause Young (Allocation Failure) 5418M->95M(16310M) 7.944ms
+[2026-12-12T12:58:34.548-0500][115.419s][info][gc,cpu   ] GC(12) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:34.548-0500][115.419s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4206970940 ns, Reaching safepoint: 111682 ns, At safepoint: 8160569 ns, Leaving safepoint: 23221 ns, Total: 8295472 ns, Threads: 18 runnable, 431 total
+[2026-12-12T12:58:38.298-0500][119.168s][info][gc       ] GC(13) Pause Young (Allocation Failure) 5411M->96M(16242M) 5.993ms
+[2026-12-12T12:58:38.298-0500][119.168s][info][gc,cpu   ] GC(13) User=0.01s Sys=0.04s Real=0.01s
+[2026-12-12T12:58:38.298-0500][119.168s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3743014525 ns, Reaching safepoint: 135555 ns, At safepoint: 6187943 ns, Leaving safepoint: 28506 ns, Total: 6352004 ns, Threads: 7 runnable, 431 total
+[2026-12-12T12:58:42.393-0500][123.263s][info][gc       ] GC(14) Pause Young (Allocation Failure) 5412M->98M(16310M) 4.038ms
+[2026-12-12T12:58:42.393-0500][123.263s][info][gc,cpu   ] GC(14) User=0.03s Sys=0.01s Real=0.00s
+[2026-12-12T12:58:42.393-0500][123.263s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4090928996 ns, Reaching safepoint: 107937 ns, At safepoint: 4233807 ns, Leaving safepoint: 36291 ns, Total: 4378035 ns, Threads: 10 runnable, 431 total
+[2026-12-12T12:58:47.187-0500][128.057s][info][gc       ] GC(15) Pause Young (Allocation Failure) 5411M->99M(16310M) 3.594ms
+[2026-12-12T12:58:47.187-0500][128.057s][info][gc,cpu   ] GC(15) User=0.02s Sys=0.00s Real=0.00s
+[2026-12-12T12:58:47.187-0500][128.057s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4790091313 ns, Reaching safepoint: 114532 ns, At safepoint: 3802226 ns, Leaving safepoint: 27754 ns, Total: 3944512 ns, Threads: 13 runnable, 430 total
+[2026-12-12T12:58:51.360-0500][132.230s][info][gc       ] GC(16) Pause Young (Allocation Failure) 5412M->99M(16311M) 3.100ms
+[2026-12-12T12:58:51.360-0500][132.230s][info][gc,cpu   ] GC(16) User=0.02s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:51.360-0500][132.230s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4169554217 ns, Reaching safepoint: 100902 ns, At safepoint: 3288130 ns, Leaving safepoint: 23246 ns, Total: 3412278 ns, Threads: 20 runnable, 431 total
+[2026-12-12T12:58:54.848-0500][135.718s][info][gc       ] GC(17) Pause Young (Allocation Failure) 5414M->100M(16310M) 3.019ms
+[2026-12-12T12:58:54.848-0500][135.718s][info][gc,cpu   ] GC(17) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T12:58:54.848-0500][135.718s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3484926246 ns, Reaching safepoint: 36557 ns, At safepoint: 3208126 ns, Leaving safepoint: 14754 ns, Total: 3259437 ns, Threads: 4 runnable, 429 total
+[2026-12-12T12:58:58.554-0500][139.425s][info][gc       ] GC(18) Pause Young (Allocation Failure) 5415M->100M(16315M) 2.513ms
+[2026-12-12T12:58:58.555-0500][139.425s][info][gc,cpu   ] GC(18) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T12:58:58.555-0500][139.425s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3703485770 ns, Reaching safepoint: 108248 ns, At safepoint: 2700949 ns, Leaving safepoint: 13768 ns, Total: 2822965 ns, Threads: 8 runnable, 420 total
+[2026-12-12T12:59:02.686-0500][143.557s][info][gc       ] GC(19) Pause Young (Allocation Failure) 5421M->101M(16313M) 2.497ms
+[2026-12-12T12:59:02.686-0500][143.557s][info][gc,cpu   ] GC(19) User=0.02s Sys=0.00s Real=0.00s
+[2026-12-12T12:59:02.686-0500][143.557s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4129049129 ns, Reaching safepoint: 114992 ns, At safepoint: 2694007 ns, Leaving safepoint: 13502 ns, Total: 2822501 ns, Threads: 6 runnable, 419 total
+[2026-12-12T12:59:07.021-0500][147.891s][info][gc       ] GC(20) Pause Young (Allocation Failure) 5422M->102M(16319M) 2.449ms
+[2026-12-12T12:59:07.021-0500][147.891s][info][gc,cpu   ] GC(20) User=0.02s Sys=0.01s Real=0.00s
+[2026-12-12T12:59:07.021-0500][147.891s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4331791353 ns, Reaching safepoint: 41660 ns, At safepoint: 2626290 ns, Leaving safepoint: 20738 ns, Total: 2688688 ns, Threads: 6 runnable, 419 total
+[2026-12-12T12:59:11.429-0500][152.299s][info][gc       ] GC(21) Pause Young (Allocation Failure) 5431M->102M(16317M) 3.141ms
+[2026-12-12T12:59:11.429-0500][152.299s][info][gc,cpu   ] GC(21) User=0.03s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:11.429-0500][152.299s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4404620902 ns, Reaching safepoint: 132050 ns, At safepoint: 3334544 ns, Leaving safepoint: 26459 ns, Total: 3493053 ns, Threads: 9 runnable, 419 total
+[2026-12-12T12:59:15.623-0500][156.493s][info][gc       ] GC(22) Pause Young (Allocation Failure) 5431M->102M(16324M) 3.047ms
+[2026-12-12T12:59:15.623-0500][156.494s][info][gc,cpu   ] GC(22) User=0.02s Sys=0.00s Real=0.00s
+[2026-12-12T12:59:15.624-0500][156.494s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4190917516 ns, Reaching safepoint: 136035 ns, At safepoint: 3425722 ns, Leaving safepoint: 37496 ns, Total: 3599253 ns, Threads: 33 runnable, 419 total
+[2026-12-12T12:59:19.788-0500][160.658s][info][gc       ] GC(23) Pause Young (Allocation Failure) 5442M->102M(16322M) 1.834ms
+[2026-12-12T12:59:19.788-0500][160.658s][info][gc,cpu   ] GC(23) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:19.788-0500][160.658s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4162189548 ns, Reaching safepoint: 114448 ns, At safepoint: 2043093 ns, Leaving safepoint: 13030 ns, Total: 2170571 ns, Threads: 7 runnable, 419 total
+[2026-12-12T12:59:23.767-0500][164.637s][info][gc       ] GC(24) Pause Young (Allocation Failure) 5442M->102M(16330M) 1.608ms
+[2026-12-12T12:59:23.767-0500][164.637s][info][gc,cpu   ] GC(24) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T12:59:23.767-0500][164.637s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3977431677 ns, Reaching safepoint: 78973 ns, At safepoint: 1777646 ns, Leaving safepoint: 28061 ns, Total: 1884680 ns, Threads: 8 runnable, 419 total
+[2026-12-12T12:59:28.395-0500][169.265s][info][gc       ] GC(25) Pause Young (Allocation Failure) 5452M->103M(16327M) 1.679ms
+[2026-12-12T12:59:28.395-0500][169.265s][info][gc,cpu   ] GC(25) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T12:59:28.395-0500][169.265s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4625651833 ns, Reaching safepoint: 103106 ns, At safepoint: 1863744 ns, Leaving safepoint: 19691 ns, Total: 1986541 ns, Threads: 12 runnable, 419 total
+[2026-12-12T12:59:32.799-0500][173.669s][info][gc       ] GC(26) Pause Young (Allocation Failure) 5453M->103M(16335M) 1.780ms
+[2026-12-12T12:59:32.799-0500][173.669s][info][gc,cpu   ] GC(26) User=0.02s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:32.799-0500][173.669s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4402169486 ns, Reaching safepoint: 118689 ns, At safepoint: 1954113 ns, Leaving safepoint: 17629 ns, Total: 2090431 ns, Threads: 12 runnable, 419 total
+[2026-12-12T12:59:37.023-0500][177.893s][info][gc       ] GC(27) Pause Young (Allocation Failure) 5464M->103M(16332M) 1.456ms
+[2026-12-12T12:59:37.023-0500][177.893s][info][gc,cpu   ] GC(27) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T12:59:37.023-0500][177.894s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4222434039 ns, Reaching safepoint: 100856 ns, At safepoint: 1637085 ns, Leaving safepoint: 17754 ns, Total: 1755695 ns, Threads: 8 runnable, 419 total
+[2026-12-12T12:59:41.103-0500][181.973s][info][gc       ] GC(28) Pause Young (Allocation Failure) 5464M->103M(16340M) 1.515ms
+[2026-12-12T12:59:41.103-0500][181.973s][info][gc,cpu   ] GC(28) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T12:59:41.103-0500][181.973s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4078198270 ns, Reaching safepoint: 32307 ns, At safepoint: 1690771 ns, Leaving safepoint: 12949 ns, Total: 1736027 ns, Threads: 3 runnable, 419 total
+[2026-12-12T12:59:44.850-0500][185.720s][info][gc       ] GC(29) Pause Young (Allocation Failure) 5475M->123M(16338M) 10.107ms
+[2026-12-12T12:59:44.850-0500][185.720s][info][gc,cpu   ] GC(29) User=0.08s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:44.850-0500][185.720s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3736532184 ns, Reaching safepoint: 118144 ns, At safepoint: 10303980 ns, Leaving safepoint: 28215 ns, Total: 10450339 ns, Threads: 8 runnable, 427 total
+[2026-12-12T12:59:48.905-0500][189.775s][info][gc       ] GC(30) Pause Young (Allocation Failure) 5494M->137M(16338M) 13.535ms
+[2026-12-12T12:59:48.905-0500][189.775s][info][gc,cpu   ] GC(30) User=0.10s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:48.905-0500][189.775s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4040904145 ns, Reaching safepoint: 46811 ns, At safepoint: 13735002 ns, Leaving safepoint: 14729 ns, Total: 13796542 ns, Threads: 1 runnable, 426 total
+[2026-12-12T12:59:52.384-0500][193.254s][info][gc       ] GC(31) Pause Young (Allocation Failure) 5507M->144M(16338M) 11.188ms
+[2026-12-12T12:59:52.384-0500][193.254s][info][gc,cpu   ] GC(31) User=0.09s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:52.384-0500][193.254s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3467615190 ns, Reaching safepoint: 34969 ns, At safepoint: 11392009 ns, Leaving safepoint: 19657 ns, Total: 11446635 ns, Threads: 0 runnable, 428 total
+[2026-12-12T12:59:56.126-0500][196.996s][info][gc       ] GC(32) Pause Young (Allocation Failure) 5514M->149M(16344M) 12.208ms
+[2026-12-12T12:59:56.126-0500][196.996s][info][gc,cpu   ] GC(32) User=0.10s Sys=0.00s Real=0.01s
+[2026-12-12T12:59:56.126-0500][196.996s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3729548394 ns, Reaching safepoint: 101340 ns, At safepoint: 12424077 ns, Leaving safepoint: 17061 ns, Total: 12542478 ns, Threads: 4 runnable, 427 total
+[2026-12-12T12:59:59.426-0500][200.296s][info][gc       ] GC(33) Pause Young (Allocation Failure) 5528M->151M(16342M) 7.341ms
+[2026-12-12T12:59:59.426-0500][200.296s][info][gc,cpu   ] GC(33) User=0.04s Sys=0.01s Real=0.00s
+[2026-12-12T12:59:59.426-0500][200.296s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3292146189 ns, Reaching safepoint: 107289 ns, At safepoint: 7547073 ns, Leaving safepoint: 24935 ns, Total: 7679297 ns, Threads: 12 runnable, 427 total
+[2026-12-12T13:00:02.768-0500][203.638s][info][gc       ] GC(34) Pause Young (Allocation Failure) 5531M->153M(16348M) 5.429ms
+[2026-12-12T13:00:02.768-0500][203.638s][info][gc,cpu   ] GC(34) User=0.04s Sys=0.00s Real=0.01s
+[2026-12-12T13:00:02.768-0500][203.638s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3336174200 ns, Reaching safepoint: 102504 ns, At safepoint: 5655374 ns, Leaving safepoint: 22467 ns, Total: 5780345 ns, Threads: 7 runnable, 427 total
+[2026-12-12T13:00:06.101-0500][206.971s][info][gc       ] GC(35) Pause Young (Allocation Failure) 5540M->154M(16346M) 3.934ms
+[2026-12-12T13:00:06.101-0500][206.971s][info][gc,cpu   ] GC(35) User=0.03s Sys=0.00s Real=0.01s
+[2026-12-12T13:00:06.101-0500][206.971s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3328896854 ns, Reaching safepoint: 102514 ns, At safepoint: 4127466 ns, Leaving safepoint: 16537 ns, Total: 4246517 ns, Threads: 3 runnable, 427 total
+[2026-12-12T13:00:09.449-0500][210.319s][info][gc       ] GC(36) Pause Young (Allocation Failure) 5541M->154M(16351M) 2.809ms
+[2026-12-12T13:00:09.449-0500][210.319s][info][gc,cpu   ] GC(36) User=0.02s Sys=0.00s Real=0.01s
+[2026-12-12T13:00:09.449-0500][210.319s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3345115800 ns, Reaching safepoint: 79990 ns, At safepoint: 3021392 ns, Leaving safepoint: 24029 ns, Total: 3125411 ns, Threads: 12 runnable, 427 total
+[2026-12-12T13:00:13.253-0500][214.123s][info][gc       ] GC(37) Pause Young (Allocation Failure) 5547M->154M(16349M) 2.171ms
+[2026-12-12T13:00:13.253-0500][214.123s][info][gc,cpu   ] GC(37) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:00:13.253-0500][214.123s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3801442295 ns, Reaching safepoint: 70936 ns, At safepoint: 2418752 ns, Leaving safepoint: 33478 ns, Total: 2523166 ns, Threads: 9 runnable, 427 total
+[2026-12-12T13:00:17.329-0500][218.200s][info][gc       ] GC(38) Pause Young (Allocation Failure) 5548M->155M(16354M) 1.769ms
+[2026-12-12T13:00:17.330-0500][218.200s][info][gc,cpu   ] GC(38) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:00:17.330-0500][218.200s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4074248222 ns, Reaching safepoint: 101678 ns, At safepoint: 1956505 ns, Leaving safepoint: 13498 ns, Total: 2071681 ns, Threads: 8 runnable, 427 total
+[2026-12-12T13:00:20.768-0500][221.638s][info][gc       ] GC(39) Pause Young (Allocation Failure) 5554M->154M(16352M) 1.529ms
+[2026-12-12T13:00:20.768-0500][221.638s][info][gc,cpu   ] GC(39) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:00:20.768-0500][221.638s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3436676763 ns, Reaching safepoint: 134463 ns, At safepoint: 1713228 ns, Leaving safepoint: 16653 ns, Total: 1864344 ns, Threads: 5 runnable, 427 total
+[2026-12-12T13:00:24.358-0500][225.228s][info][gc       ] GC(40) Pause Young (Allocation Failure) 5554M->153M(16357M) 1.142ms
+[2026-12-12T13:00:24.358-0500][225.228s][info][gc,cpu   ] GC(40) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:00:24.358-0500][225.228s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3588703530 ns, Reaching safepoint: 63344 ns, At safepoint: 1301374 ns, Leaving safepoint: 9594 ns, Total: 1374312 ns, Threads: 1 runnable, 427 total
+[2026-12-12T13:00:28.785-0500][229.655s][info][gc       ] GC(41) Pause Young (Allocation Failure) 5559M->153M(16355M) 1.102ms
+[2026-12-12T13:00:28.785-0500][229.655s][info][gc,cpu   ] GC(41) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:00:28.785-0500][229.655s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4425241343 ns, Reaching safepoint: 118118 ns, At safepoint: 1261565 ns, Leaving safepoint: 7727 ns, Total: 1387410 ns, Threads: 6 runnable, 427 total
+[2026-12-12T13:01:00.007-0500][260.877s][info][gc       ] GC(42) Pause Young (Allocation Failure) 5559M->154M(16359M) 0.944ms
+[2026-12-12T13:01:00.007-0500][260.877s][info][gc,cpu   ] GC(42) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:01:00.007-0500][260.877s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 31221206035 ns, Reaching safepoint: 44274 ns, At safepoint: 1138130 ns, Leaving safepoint: 7851 ns, Total: 1190255 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:01:10.154-0500][271.024s][info][gc       ] GC(43) Pause Young (Allocation Failure) 5565M->154M(16358M) 0.767ms
+[2026-12-12T13:01:10.154-0500][271.024s][info][gc,cpu   ] GC(43) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:01:10.154-0500][271.024s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 10146079641 ns, Reaching safepoint: 62988 ns, At safepoint: 920157 ns, Leaving safepoint: 8434 ns, Total: 991579 ns, Threads: 3 runnable, 421 total
+[2026-12-12T13:01:19.818-0500][280.688s][info][gc       ] GC(44) Pause Young (Allocation Failure) 5565M->154M(16362M) 0.663ms
+[2026-12-12T13:01:19.818-0500][280.688s][info][gc,cpu   ] GC(44) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:01:19.818-0500][280.688s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9662965450 ns, Reaching safepoint: 92205 ns, At safepoint: 903288 ns, Leaving safepoint: 9970 ns, Total: 1005463 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:01:29.147-0500][290.017s][info][gc       ] GC(45) Pause Young (Allocation Failure) 5570M->155M(16360M) 0.643ms
+[2026-12-12T13:01:29.147-0500][290.017s][info][gc,cpu   ] GC(45) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:01:29.147-0500][290.017s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9327833727 ns, Reaching safepoint: 41037 ns, At safepoint: 812881 ns, Leaving safepoint: 11678 ns, Total: 865596 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:01:37.340-0500][298.210s][info][gc       ] GC(46) Pause Young (Allocation Failure) 5570M->155M(16364M) 0.639ms
+[2026-12-12T13:01:37.340-0500][298.210s][info][gc,cpu   ] GC(46) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:01:37.340-0500][298.210s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8191970149 ns, Reaching safepoint: 45754 ns, At safepoint: 800739 ns, Leaving safepoint: 10047 ns, Total: 856540 ns, Threads: 1 runnable, 421 total
+[2026-12-12T13:01:45.824-0500][306.694s][info][gc       ] GC(47) Pause Young (Allocation Failure) 5575M->155M(16363M) 0.681ms
+[2026-12-12T13:01:45.824-0500][306.694s][info][gc,cpu   ] GC(47) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:01:45.824-0500][306.694s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8482931541 ns, Reaching safepoint: 43449 ns, At safepoint: 874337 ns, Leaving safepoint: 9104 ns, Total: 926890 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:01:54.598-0500][315.468s][info][gc       ] GC(48) Pause Young (Allocation Failure) 5575M->155M(16366M) 0.634ms
+[2026-12-12T13:01:54.598-0500][315.468s][info][gc,cpu   ] GC(48) User=0.00s Sys=0.00s Real=0.01s
+[2026-12-12T13:01:54.598-0500][315.468s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8773287623 ns, Reaching safepoint: 61150 ns, At safepoint: 782378 ns, Leaving safepoint: 9523 ns, Total: 853051 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:02:03.643-0500][324.513s][info][gc       ] GC(49) Pause Young (Allocation Failure) 5580M->155M(16365M) 0.598ms
+[2026-12-12T13:02:03.643-0500][324.513s][info][gc,cpu   ] GC(49) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:02:03.643-0500][324.513s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9044294930 ns, Reaching safepoint: 44187 ns, At safepoint: 786630 ns, Leaving safepoint: 8303 ns, Total: 839120 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:02:12.482-0500][333.352s][info][gc       ] GC(50) Pause Young (Allocation Failure) 5580M->155M(16368M) 0.680ms
+[2026-12-12T13:02:12.482-0500][333.352s][info][gc,cpu   ] GC(50) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:02:12.482-0500][333.352s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8838100775 ns, Reaching safepoint: 74512 ns, At safepoint: 853592 ns, Leaving safepoint: 9049 ns, Total: 937153 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:02:21.402-0500][342.273s][info][gc       ] GC(51) Pause Young (Allocation Failure) 5584M->155M(16367M) 0.966ms
+[2026-12-12T13:02:21.403-0500][342.273s][info][gc,cpu   ] GC(51) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:02:21.403-0500][342.273s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8919436039 ns, Reaching safepoint: 32441 ns, At safepoint: 1129212 ns, Leaving safepoint: 9784 ns, Total: 1171437 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:02:30.242-0500][351.112s][info][gc       ] GC(52) Pause Young (Allocation Failure) 5584M->155M(16370M) 0.593ms
+[2026-12-12T13:02:30.242-0500][351.112s][info][gc,cpu   ] GC(52) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:02:30.242-0500][351.112s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8838806245 ns, Reaching safepoint: 42877 ns, At safepoint: 777405 ns, Leaving safepoint: 9472 ns, Total: 829754 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:02:38.774-0500][359.644s][info][gc       ] GC(53) Pause Young (Allocation Failure) 5588M->155M(16369M) 0.596ms
+[2026-12-12T13:02:38.774-0500][359.644s][info][gc,cpu   ] GC(53) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:02:38.774-0500][359.644s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8530973570 ns, Reaching safepoint: 53738 ns, At safepoint: 777735 ns, Leaving safepoint: 11145 ns, Total: 842618 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:02:46.663-0500][367.533s][info][gc       ] GC(54) Pause Young (Allocation Failure) 5588M->156M(16372M) 3.232ms
+[2026-12-12T13:02:46.663-0500][367.533s][info][gc,cpu   ] GC(54) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:02:46.663-0500][367.533s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 7885482124 ns, Reaching safepoint: 39877 ns, At safepoint: 3448666 ns, Leaving safepoint: 10179 ns, Total: 3498722 ns, Threads: 5 runnable, 430 total
+[2026-12-12T13:02:55.405-0500][376.275s][info][gc       ] GC(55) Pause Young (Allocation Failure) 5592M->156M(16371M) 1.222ms
+[2026-12-12T13:02:55.405-0500][376.275s][info][gc,cpu   ] GC(55) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:02:55.405-0500][376.275s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8740819976 ns, Reaching safepoint: 44123 ns, At safepoint: 1409101 ns, Leaving safepoint: 9367 ns, Total: 1462591 ns, Threads: 4 runnable, 429 total
+[2026-12-12T13:03:03.971-0500][384.841s][info][gc       ] GC(56) Pause Young (Allocation Failure) 5592M->156M(16373M) 0.609ms
+[2026-12-12T13:03:03.971-0500][384.841s][info][gc,cpu   ] GC(56) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:03:03.971-0500][384.841s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8564906568 ns, Reaching safepoint: 56625 ns, At safepoint: 775315 ns, Leaving safepoint: 9846 ns, Total: 841786 ns, Threads: 0 runnable, 429 total
+[2026-12-12T13:03:12.829-0500][393.699s][info][gc       ] GC(57) Pause Young (Allocation Failure) 5595M->156M(16372M) 0.665ms
+[2026-12-12T13:03:12.829-0500][393.699s][info][gc,cpu   ] GC(57) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:03:12.829-0500][393.699s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8856914437 ns, Reaching safepoint: 41672 ns, At safepoint: 850528 ns, Leaving safepoint: 9004 ns, Total: 901204 ns, Threads: 0 runnable, 429 total
+[2026-12-12T13:03:21.553-0500][402.423s][info][gc       ] GC(58) Pause Young (Allocation Failure) 5595M->156M(16375M) 0.607ms
+[2026-12-12T13:03:21.553-0500][402.423s][info][gc,cpu   ] GC(58) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:03:21.553-0500][402.423s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8723376827 ns, Reaching safepoint: 41617 ns, At safepoint: 798716 ns, Leaving safepoint: 9350 ns, Total: 849683 ns, Threads: 0 runnable, 430 total
+[2026-12-12T13:03:30.129-0500][410.999s][info][gc       ] GC(59) Pause Young (Allocation Failure) 5598M->156M(16374M) 0.597ms
+[2026-12-12T13:03:30.129-0500][410.999s][info][gc,cpu   ] GC(59) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:03:30.129-0500][410.999s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8574730267 ns, Reaching safepoint: 64801 ns, At safepoint: 746944 ns, Leaving safepoint: 8180 ns, Total: 819925 ns, Threads: 2 runnable, 429 total
+[2026-12-12T13:03:38.588-0500][419.458s][info][gc       ] GC(60) Pause Young (Allocation Failure) 5598M->156M(16376M) 0.631ms
+[2026-12-12T13:03:38.588-0500][419.458s][info][gc,cpu   ] GC(60) User=0.00s Sys=0.00s Real=0.01s
+[2026-12-12T13:03:38.588-0500][419.458s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8458643301 ns, Reaching safepoint: 81803 ns, At safepoint: 781936 ns, Leaving safepoint: 9914 ns, Total: 873653 ns, Threads: 0 runnable, 429 total
+[2026-12-12T13:03:47.400-0500][428.270s][info][gc       ] GC(61) Pause Young (Allocation Failure) 5601M->156M(16375M) 0.704ms
+[2026-12-12T13:03:47.400-0500][428.270s][info][gc,cpu   ] GC(61) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:03:47.400-0500][428.270s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8810734689 ns, Reaching safepoint: 41032 ns, At safepoint: 869528 ns, Leaving safepoint: 10595 ns, Total: 921155 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:03:56.168-0500][437.039s][info][gc       ] GC(62) Pause Young (Allocation Failure) 5601M->157M(16377M) 0.612ms
+[2026-12-12T13:03:56.168-0500][437.039s][info][gc,cpu   ] GC(62) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:03:56.168-0500][437.039s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8767883465 ns, Reaching safepoint: 78064 ns, At safepoint: 760282 ns, Leaving safepoint: 9145 ns, Total: 847491 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:04:05.065-0500][445.935s][info][gc       ] GC(63) Pause Young (Allocation Failure) 5603M->157M(16376M) 0.586ms
+[2026-12-12T13:04:05.065-0500][445.935s][info][gc,cpu   ] GC(63) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:05.065-0500][445.935s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8895279677 ns, Reaching safepoint: 97737 ns, At safepoint: 747981 ns, Leaving safepoint: 8398 ns, Total: 854116 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:04:14.089-0500][454.959s][info][gc       ] GC(64) Pause Young (Allocation Failure) 5603M->157M(16378M) 0.651ms
+[2026-12-12T13:04:14.089-0500][454.959s][info][gc,cpu   ] GC(64) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:14.089-0500][454.959s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9023616130 ns, Reaching safepoint: 44377 ns, At safepoint: 815842 ns, Leaving safepoint: 9870 ns, Total: 870089 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:04:22.428-0500][463.299s][info][gc       ] GC(65) Pause Young (Allocation Failure) 5605M->157M(16377M) 0.609ms
+[2026-12-12T13:04:22.429-0500][463.299s][info][gc,cpu   ] GC(65) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:22.429-0500][463.299s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8338607312 ns, Reaching safepoint: 39219 ns, At safepoint: 800876 ns, Leaving safepoint: 8582 ns, Total: 848677 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:04:30.809-0500][471.679s][info][gc       ] GC(66) Pause Young (Allocation Failure) 5605M->157M(16379M) 0.603ms
+[2026-12-12T13:04:30.809-0500][471.679s][info][gc,cpu   ] GC(66) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:30.809-0500][471.679s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8379179936 ns, Reaching safepoint: 75729 ns, At safepoint: 756217 ns, Leaving safepoint: 11399 ns, Total: 843345 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:04:40.124-0500][480.995s][info][gc       ] GC(67) Pause Young (Allocation Failure) 5607M->157M(16378M) 0.611ms
+[2026-12-12T13:04:40.124-0500][480.995s][info][gc,cpu   ] GC(67) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:40.124-0500][480.995s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9315043010 ns, Reaching safepoint: 33064 ns, At safepoint: 773089 ns, Leaving safepoint: 8691 ns, Total: 814844 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:04:49.083-0500][489.954s][info][gc       ] GC(68) Pause Young (Allocation Failure) 5607M->157M(16379M) 0.684ms
+[2026-12-12T13:04:49.083-0500][489.954s][info][gc,cpu   ] GC(68) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:49.084-0500][489.954s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8958146467 ns, Reaching safepoint: 65573 ns, At safepoint: 841000 ns, Leaving safepoint: 8242 ns, Total: 914815 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:04:57.942-0500][498.812s][info][gc       ] GC(69) Pause Young (Allocation Failure) 5608M->157M(16379M) 0.625ms
+[2026-12-12T13:04:57.942-0500][498.812s][info][gc,cpu   ] GC(69) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:04:57.942-0500][498.812s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8857883417 ns, Reaching safepoint: 43123 ns, At safepoint: 804350 ns, Leaving safepoint: 9156 ns, Total: 856629 ns, Threads: 2 runnable, 421 total
+[2026-12-12T13:05:06.970-0500][507.840s][info][gc       ] GC(70) Pause Young (Allocation Failure) 5608M->157M(16380M) 0.600ms
+[2026-12-12T13:05:06.970-0500][507.840s][info][gc,cpu   ] GC(70) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:05:06.970-0500][507.840s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9026773434 ns, Reaching safepoint: 40480 ns, At safepoint: 778864 ns, Leaving safepoint: 10231 ns, Total: 829575 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:05:16.475-0500][517.345s][info][gc       ] GC(71) Pause Young (Allocation Failure) 5610M->157M(16380M) 0.659ms
+[2026-12-12T13:05:16.475-0500][517.345s][info][gc,cpu   ] GC(71) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:05:16.475-0500][517.345s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9504025728 ns, Reaching safepoint: 70244 ns, At safepoint: 814028 ns, Leaving safepoint: 10139 ns, Total: 894411 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:05:25.552-0500][526.422s][info][gc       ] GC(72) Pause Young (Allocation Failure) 5610M->157M(16380M) 0.626ms
+[2026-12-12T13:05:25.552-0500][526.422s][info][gc,cpu   ] GC(72) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:05:25.552-0500][526.422s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9076479346 ns, Reaching safepoint: 64074 ns, At safepoint: 927185 ns, Leaving safepoint: 8908 ns, Total: 1000167 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:05:34.418-0500][535.288s][info][gc       ] GC(73) Pause Young (Allocation Failure) 5611M->157M(16380M) 0.584ms
+[2026-12-12T13:05:34.418-0500][535.289s][info][gc,cpu   ] GC(73) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:05:34.418-0500][535.289s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8865288667 ns, Reaching safepoint: 35214 ns, At safepoint: 746165 ns, Leaving safepoint: 7309 ns, Total: 788688 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:05:43.297-0500][544.167s][info][gc       ] GC(74) Pause Young (Allocation Failure) 5611M->158M(16381M) 0.717ms
+[2026-12-12T13:05:43.297-0500][544.168s][info][gc,cpu   ] GC(74) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:05:43.297-0500][544.168s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8878110619 ns, Reaching safepoint: 33004 ns, At safepoint: 882722 ns, Leaving safepoint: 8308 ns, Total: 924034 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:05:52.174-0500][553.044s][info][gc       ] GC(75) Pause Young (Allocation Failure) 5613M->157M(16381M) 0.633ms
+[2026-12-12T13:05:52.174-0500][553.044s][info][gc,cpu   ] GC(75) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:05:52.174-0500][553.044s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8875506467 ns, Reaching safepoint: 40367 ns, At safepoint: 798577 ns, Leaving safepoint: 10559 ns, Total: 849503 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:06:01.062-0500][561.932s][info][gc       ] GC(76) Pause Young (Allocation Failure) 5612M->158M(16381M) 0.584ms
+[2026-12-12T13:06:01.062-0500][561.932s][info][gc,cpu   ] GC(76) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:06:01.062-0500][561.933s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8887719663 ns, Reaching safepoint: 126838 ns, At safepoint: 728352 ns, Leaving safepoint: 8426 ns, Total: 863616 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:06:09.964-0500][570.835s][info][gc       ] GC(77) Pause Young (Allocation Failure) 5613M->158M(16381M) 0.603ms
+[2026-12-12T13:06:09.964-0500][570.835s][info][gc,cpu   ] GC(77) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:06:09.964-0500][570.835s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8901296302 ns, Reaching safepoint: 76939 ns, At safepoint: 756599 ns, Leaving safepoint: 9861 ns, Total: 843399 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:06:18.606-0500][579.476s][info][gc       ] GC(78) Pause Young (Allocation Failure) 5613M->158M(16381M) 0.964ms
+[2026-12-12T13:06:18.606-0500][579.476s][info][gc,cpu   ] GC(78) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:06:18.606-0500][579.476s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8640543509 ns, Reaching safepoint: 42787 ns, At safepoint: 1133154 ns, Leaving safepoint: 10625 ns, Total: 1186566 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:06:27.096-0500][587.966s][info][gc       ] GC(79) Pause Young (Allocation Failure) 5614M->158M(16381M) 0.619ms
+[2026-12-12T13:06:27.096-0500][587.966s][info][gc,cpu   ] GC(79) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:06:27.096-0500][587.966s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8488547100 ns, Reaching safepoint: 41365 ns, At safepoint: 809003 ns, Leaving safepoint: 9103 ns, Total: 859471 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:06:35.576-0500][596.446s][info][gc       ] GC(80) Pause Young (Allocation Failure) 5614M->158M(16382M) 0.589ms
+[2026-12-12T13:06:35.576-0500][596.446s][info][gc,cpu   ] GC(80) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:06:35.576-0500][596.446s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8479336231 ns, Reaching safepoint: 40842 ns, At safepoint: 768290 ns, Leaving safepoint: 8221 ns, Total: 817353 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:06:43.919-0500][604.789s][info][gc       ] GC(81) Pause Young (Allocation Failure) 5615M->158M(16382M) 0.684ms
+[2026-12-12T13:06:43.919-0500][604.789s][info][gc,cpu   ] GC(81) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:06:43.919-0500][604.789s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8342056204 ns, Reaching safepoint: 97883 ns, At safepoint: 851880 ns, Leaving safepoint: 7586 ns, Total: 957349 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:06:52.851-0500][613.721s][info][gc       ] GC(82) Pause Young (Allocation Failure) 5615M->158M(16382M) 0.619ms
+[2026-12-12T13:06:52.851-0500][613.722s][info][gc,cpu   ] GC(82) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:06:52.851-0500][613.722s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8931684799 ns, Reaching safepoint: 105434 ns, At safepoint: 783307 ns, Leaving safepoint: 8352 ns, Total: 897093 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:07:01.838-0500][622.709s][info][gc       ] GC(83) Pause Young (Allocation Failure) 5615M->158M(16382M) 0.600ms
+[2026-12-12T13:07:01.839-0500][622.709s][info][gc,cpu   ] GC(83) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:07:01.839-0500][622.709s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8986386620 ns, Reaching safepoint: 66282 ns, At safepoint: 749344 ns, Leaving safepoint: 7439 ns, Total: 823065 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:07:10.248-0500][631.118s][info][gc       ] GC(84) Pause Young (Allocation Failure) 5615M->158M(16382M) 0.622ms
+[2026-12-12T13:07:10.248-0500][631.118s][info][gc,cpu   ] GC(84) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:07:10.248-0500][631.118s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8408548490 ns, Reaching safepoint: 33871 ns, At safepoint: 786159 ns, Leaving safepoint: 6658 ns, Total: 826688 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:07:18.705-0500][639.575s][info][gc       ] GC(85) Pause Young (Allocation Failure) 5616M->158M(16382M) 0.661ms
+[2026-12-12T13:07:18.705-0500][639.575s][info][gc,cpu   ] GC(85) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:07:18.705-0500][639.575s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8455804664 ns, Reaching safepoint: 33904 ns, At safepoint: 826630 ns, Leaving safepoint: 7093 ns, Total: 867627 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:07:27.010-0500][647.880s][info][gc       ] GC(86) Pause Young (Allocation Failure) 5616M->158M(16382M) 0.618ms
+[2026-12-12T13:07:27.010-0500][647.880s][info][gc,cpu   ] GC(86) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:07:27.010-0500][647.880s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8304299668 ns, Reaching safepoint: 89977 ns, At safepoint: 839744 ns, Leaving safepoint: 10075 ns, Total: 939796 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:07:35.260-0500][656.130s][info][gc       ] GC(87) Pause Young (Allocation Failure) 5616M->159M(16382M) 0.601ms
+[2026-12-12T13:07:35.260-0500][656.130s][info][gc,cpu   ] GC(87) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:07:35.260-0500][656.130s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8249014783 ns, Reaching safepoint: 62184 ns, At safepoint: 757600 ns, Leaving safepoint: 8404 ns, Total: 828188 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:07:43.256-0500][664.126s][info][gc       ] GC(88) Pause Young (Allocation Failure) 5617M->159M(16382M) 0.662ms
+[2026-12-12T13:07:43.256-0500][664.126s][info][gc,cpu   ] GC(88) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:07:43.256-0500][664.126s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 7995180528 ns, Reaching safepoint: 34283 ns, At safepoint: 835567 ns, Leaving safepoint: 10025 ns, Total: 879875 ns, Threads: 4 runnable, 421 total
+[2026-12-12T13:07:51.935-0500][672.805s][info][gc       ] GC(89) Pause Young (Allocation Failure) 5617M->159M(16382M) 0.615ms
+[2026-12-12T13:07:51.935-0500][672.806s][info][gc,cpu   ] GC(89) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:07:51.935-0500][672.806s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8678772793 ns, Reaching safepoint: 62008 ns, At safepoint: 767282 ns, Leaving safepoint: 7457 ns, Total: 836747 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:08:00.514-0500][681.385s][info][gc       ] GC(90) Pause Young (Allocation Failure) 5617M->159M(16383M) 0.591ms
+[2026-12-12T13:08:00.514-0500][681.385s][info][gc,cpu   ] GC(90) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:08:00.514-0500][681.385s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8578218454 ns, Reaching safepoint: 43197 ns, At safepoint: 777845 ns, Leaving safepoint: 8148 ns, Total: 829190 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:08:09.247-0500][690.117s][info][gc       ] GC(91) Pause Young (Allocation Failure) 5617M->159M(16382M) 0.579ms
+[2026-12-12T13:08:09.247-0500][690.117s][info][gc,cpu   ] GC(91) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:08:09.247-0500][690.117s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8731831343 ns, Reaching safepoint: 39526 ns, At safepoint: 735293 ns, Leaving safepoint: 8153 ns, Total: 782972 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:13:34.860-0500][1015.730s][info][gc       ] GC(92) Pause Young (Allocation Failure) 5617M->189M(16361M) 7.403ms
+[2026-12-12T13:13:34.860-0500][1015.730s][info][gc,cpu   ] GC(92) User=0.05s Sys=0.00s Real=0.01s
+[2026-12-12T13:13:34.860-0500][1015.730s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 325605501056 ns, Reaching safepoint: 60652 ns, At safepoint: 7665574 ns, Leaving safepoint: 23531 ns, Total: 7749757 ns, Threads: 8 runnable, 424 total
+[2026-12-12T13:13:39.698-0500][1020.568s][info][gc       ] GC(93) Pause Young (Allocation Failure) 5626M->202M(16372M) 6.797ms
+[2026-12-12T13:13:39.698-0500][1020.568s][info][gc,cpu   ] GC(93) User=0.05s Sys=0.00s Real=0.01s
+[2026-12-12T13:13:39.698-0500][1020.568s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4830294601 ns, Reaching safepoint: 111537 ns, At safepoint: 7023283 ns, Leaving safepoint: 15717 ns, Total: 7150537 ns, Threads: 7 runnable, 424 total
+[2026-12-12T13:13:43.872-0500][1024.743s][info][gc       ] GC(94) Pause Young (Allocation Failure) 5639M->210M(16364M) 7.264ms
+[2026-12-12T13:13:43.872-0500][1024.743s][info][gc,cpu   ] GC(94) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T13:13:43.872-0500][1024.743s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4167155590 ns, Reaching safepoint: 57473 ns, At safepoint: 7492032 ns, Leaving safepoint: 19637 ns, Total: 7569142 ns, Threads: 0 runnable, 424 total
+[2026-12-12T13:13:47.562-0500][1028.433s][info][gc       ] GC(95) Pause Young (Allocation Failure) 5639M->219M(16363M) 18.222ms
+[2026-12-12T13:13:47.562-0500][1028.433s][info][gc,cpu   ] GC(95) User=0.14s Sys=0.00s Real=0.02s
+[2026-12-12T13:13:47.562-0500][1028.433s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3671494935 ns, Reaching safepoint: 119806 ns, At safepoint: 18429177 ns, Leaving safepoint: 22498 ns, Total: 18571481 ns, Threads: 9 runnable, 424 total
+[2026-12-12T13:13:51.841-0500][1032.711s][info][gc       ] GC(96) Pause Young (Allocation Failure) 5648M->225M(16367M) 11.129ms
+[2026-12-12T13:13:51.841-0500][1032.711s][info][gc,cpu   ] GC(96) User=0.09s Sys=0.01s Real=0.01s
+[2026-12-12T13:13:51.841-0500][1032.711s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4266771140 ns, Reaching safepoint: 36877 ns, At safepoint: 11317479 ns, Leaving safepoint: 17558 ns, Total: 11371914 ns, Threads: 4 runnable, 424 total
+[2026-12-12T13:13:55.481-0500][1036.351s][info][gc       ] GC(97) Pause Young (Allocation Failure) 5652M->227M(16367M) 8.119ms
+[2026-12-12T13:13:55.481-0500][1036.351s][info][gc,cpu   ] GC(97) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T13:13:55.481-0500][1036.351s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3632194747 ns, Reaching safepoint: 108785 ns, At safepoint: 8317199 ns, Leaving safepoint: 24990 ns, Total: 8450974 ns, Threads: 7 runnable, 424 total
+[2026-12-12T13:13:59.282-0500][1040.152s][info][gc       ] GC(98) Pause Young (Allocation Failure) 5655M->230M(16369M) 7.422ms
+[2026-12-12T13:13:59.282-0500][1040.152s][info][gc,cpu   ] GC(98) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T13:13:59.282-0500][1040.153s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3793308227 ns, Reaching safepoint: 100879 ns, At safepoint: 7632095 ns, Leaving safepoint: 22225 ns, Total: 7755199 ns, Threads: 16 runnable, 424 total
+[2026-12-12T13:14:03.038-0500][1043.908s][info][gc       ] GC(99) Pause Young (Allocation Failure) 5661M->231M(16368M) 6.337ms
+[2026-12-12T13:14:03.038-0500][1043.908s][info][gc,cpu   ] GC(99) User=0.05s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:03.038-0500][1043.908s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3749152477 ns, Reaching safepoint: 117563 ns, At safepoint: 6538881 ns, Leaving safepoint: 20404 ns, Total: 6676848 ns, Threads: 8 runnable, 424 total
+[2026-12-12T13:14:06.964-0500][1047.834s][info][gc       ] GC(100) Pause Young (Allocation Failure) 5662M->233M(16370M) 6.882ms
+[2026-12-12T13:14:06.964-0500][1047.834s][info][gc,cpu   ] GC(100) User=0.04s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:06.964-0500][1047.834s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3918444741 ns, Reaching safepoint: 111125 ns, At safepoint: 7076262 ns, Leaving safepoint: 22086 ns, Total: 7209473 ns, Threads: 17 runnable, 424 total
+[2026-12-12T13:14:11.295-0500][1052.166s][info][gc       ] GC(101) Pause Young (Allocation Failure) 5666M->234M(16370M) 4.529ms
+[2026-12-12T13:14:11.296-0500][1052.166s][info][gc,cpu   ] GC(101) User=0.02s Sys=0.00s Real=0.00s
+[2026-12-12T13:14:11.296-0500][1052.166s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4326913518 ns, Reaching safepoint: 113146 ns, At safepoint: 4718168 ns, Leaving safepoint: 23534 ns, Total: 4854848 ns, Threads: 14 runnable, 424 total
+[2026-12-12T13:14:15.710-0500][1056.580s][info][gc       ] GC(102) Pause Young (Allocation Failure) 5668M->235M(16371M) 4.131ms
+[2026-12-12T13:14:15.710-0500][1056.580s][info][gc,cpu   ] GC(102) User=0.04s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:15.710-0500][1056.580s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4409817451 ns, Reaching safepoint: 134934 ns, At safepoint: 4379470 ns, Leaving safepoint: 31510 ns, Total: 4545914 ns, Threads: 25 runnable, 424 total
+[2026-12-12T13:14:20.144-0500][1061.014s][info][gc       ] GC(103) Pause Young (Allocation Failure) 5670M->236M(16371M) 3.491ms
+[2026-12-12T13:14:20.144-0500][1061.014s][info][gc,cpu   ] GC(103) User=0.02s Sys=0.01s Real=0.00s
+[2026-12-12T13:14:20.144-0500][1061.014s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4430024883 ns, Reaching safepoint: 116150 ns, At safepoint: 3856970 ns, Leaving safepoint: 20063 ns, Total: 3993183 ns, Threads: 15 runnable, 424 total
+[2026-12-12T13:14:24.093-0500][1064.963s][info][gc       ] GC(104) Pause Young (Allocation Failure) 5671M->248M(16365M) 7.386ms
+[2026-12-12T13:14:24.093-0500][1064.963s][info][gc,cpu   ] GC(104) User=0.06s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:24.093-0500][1064.963s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3941497955 ns, Reaching safepoint: 65430 ns, At safepoint: 7587866 ns, Leaving safepoint: 34707 ns, Total: 7688003 ns, Threads: 8 runnable, 426 total
+[2026-12-12T13:14:27.707-0500][1068.577s][info][gc       ] GC(105) Pause Young (Allocation Failure) 5678M->264M(16368M) 12.122ms
+[2026-12-12T13:14:27.707-0500][1068.577s][info][gc,cpu   ] GC(105) User=0.09s Sys=0.01s Real=0.01s
+[2026-12-12T13:14:27.707-0500][1068.577s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3601103631 ns, Reaching safepoint: 113969 ns, At safepoint: 12325598 ns, Leaving safepoint: 28938 ns, Total: 12468505 ns, Threads: 3 runnable, 425 total
+[2026-12-12T13:14:31.645-0500][1072.515s][info][gc       ] GC(106) Pause Young (Allocation Failure) 5694M->277M(16341M) 13.330ms
+[2026-12-12T13:14:31.645-0500][1072.515s][info][gc,cpu   ] GC(106) User=0.10s Sys=0.01s Real=0.01s
+[2026-12-12T13:14:31.645-0500][1072.515s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3924869909 ns, Reaching safepoint: 107004 ns, At safepoint: 13523539 ns, Leaving safepoint: 27288 ns, Total: 13657831 ns, Threads: 9 runnable, 425 total
+[2026-12-12T13:14:35.769-0500][1076.639s][info][gc       ] GC(107) Pause Young (Allocation Failure) 5680M->282M(16355M) 10.624ms
+[2026-12-12T13:14:35.769-0500][1076.639s][info][gc,cpu   ] GC(107) User=0.09s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:35.769-0500][1076.639s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4113000661 ns, Reaching safepoint: 98461 ns, At safepoint: 10819018 ns, Leaving safepoint: 23244 ns, Total: 10940723 ns, Threads: 14 runnable, 425 total
+[2026-12-12T13:14:39.882-0500][1080.752s][info][gc       ] GC(108) Pause Young (Allocation Failure) 5685M->285M(16357M) 9.411ms
+[2026-12-12T13:14:39.882-0500][1080.752s][info][gc,cpu   ] GC(108) User=0.07s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:39.882-0500][1080.752s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4103211481 ns, Reaching safepoint: 138465 ns, At safepoint: 9606262 ns, Leaving safepoint: 34807 ns, Total: 9779534 ns, Threads: 9 runnable, 425 total
+[2026-12-12T13:14:44.154-0500][1085.024s][info][gc       ] GC(109) Pause Young (Allocation Failure) 5692M->287M(16356M) 6.433ms
+[2026-12-12T13:14:44.154-0500][1085.024s][info][gc,cpu   ] GC(109) User=0.04s Sys=0.01s Real=0.01s
+[2026-12-12T13:14:44.154-0500][1085.024s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4264883553 ns, Reaching safepoint: 135111 ns, At safepoint: 6622674 ns, Leaving safepoint: 22428 ns, Total: 6780213 ns, Threads: 16 runnable, 425 total
+[2026-12-12T13:14:47.661-0500][1088.531s][info][gc       ] GC(110) Pause Young (Allocation Failure) 5694M->288M(16359M) 5.415ms
+[2026-12-12T13:14:47.661-0500][1088.531s][info][gc,cpu   ] GC(110) User=0.04s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:47.661-0500][1088.531s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3501616353 ns, Reaching safepoint: 116683 ns, At safepoint: 5613074 ns, Leaving safepoint: 26316 ns, Total: 5756073 ns, Threads: 18 runnable, 425 total
+[2026-12-12T13:14:50.989-0500][1091.859s][info][gc       ] GC(111) Pause Young (Allocation Failure) 5698M->289M(16358M) 3.971ms
+[2026-12-12T13:14:50.989-0500][1091.859s][info][gc,cpu   ] GC(111) User=0.03s Sys=0.00s Real=0.01s
+[2026-12-12T13:14:50.989-0500][1091.859s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3323370527 ns, Reaching safepoint: 88289 ns, At safepoint: 4233027 ns, Leaving safepoint: 15824 ns, Total: 4337140 ns, Threads: 2 runnable, 425 total
+[2026-12-12T13:14:54.285-0500][1095.155s][info][gc       ] GC(112) Pause Young (Allocation Failure) 5699M->289M(16360M) 3.079ms
+[2026-12-12T13:14:54.285-0500][1095.155s][info][gc,cpu   ] GC(112) User=0.02s Sys=0.01s Real=0.00s
+[2026-12-12T13:14:54.285-0500][1095.155s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3292515222 ns, Reaching safepoint: 137594 ns, At safepoint: 3267230 ns, Leaving safepoint: 16611 ns, Total: 3421435 ns, Threads: 3 runnable, 425 total
+[2026-12-12T13:14:57.850-0500][1098.721s][info][gc       ] GC(113) Pause Young (Allocation Failure) 5702M->289M(16360M) 2.339ms
+[2026-12-12T13:14:57.850-0500][1098.721s][info][gc,cpu   ] GC(113) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:14:57.851-0500][1098.721s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3563000323 ns, Reaching safepoint: 103992 ns, At safepoint: 2533100 ns, Leaving safepoint: 30990 ns, Total: 2668082 ns, Threads: 19 runnable, 425 total
+[2026-12-12T13:15:02.049-0500][1102.919s][info][gc       ] GC(114) Pause Young (Allocation Failure) 5703M->289M(16362M) 2.212ms
+[2026-12-12T13:15:02.049-0500][1102.919s][info][gc,cpu   ] GC(114) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:15:02.049-0500][1102.919s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4196167897 ns, Reaching safepoint: 92535 ns, At safepoint: 2405157 ns, Leaving safepoint: 29441 ns, Total: 2527133 ns, Threads: 10 runnable, 425 total
+[2026-12-12T13:15:06.423-0500][1107.293s][info][gc       ] GC(115) Pause Young (Allocation Failure) 5706M->290M(16361M) 1.791ms
+[2026-12-12T13:15:06.423-0500][1107.293s][info][gc,cpu   ] GC(115) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:06.423-0500][1107.293s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4371362952 ns, Reaching safepoint: 119692 ns, At safepoint: 1981566 ns, Leaving safepoint: 15776 ns, Total: 2117034 ns, Threads: 12 runnable, 425 total
+[2026-12-12T13:15:11.127-0500][1111.997s][info][gc       ] GC(116) Pause Young (Allocation Failure) 5707M->290M(16364M) 1.792ms
+[2026-12-12T13:15:11.127-0500][1111.997s][info][gc,cpu   ] GC(116) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:11.127-0500][1111.997s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4702223019 ns, Reaching safepoint: 135129 ns, At safepoint: 1986977 ns, Leaving safepoint: 29437 ns, Total: 2151543 ns, Threads: 22 runnable, 425 total
+[2026-12-12T13:15:15.195-0500][1116.066s][info][gc       ] GC(117) Pause Young (Allocation Failure) 5710M->290M(16363M) 1.713ms
+[2026-12-12T13:15:15.195-0500][1116.066s][info][gc,cpu   ] GC(117) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:15.195-0500][1116.066s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4066287623 ns, Reaching safepoint: 168973 ns, At safepoint: 1900304 ns, Leaving safepoint: 24350 ns, Total: 2093627 ns, Threads: 10 runnable, 425 total
+[2026-12-12T13:15:19.383-0500][1120.253s][info][gc       ] GC(118) Pause Young (Allocation Failure) 5710M->290M(16365M) 1.669ms
+[2026-12-12T13:15:19.383-0500][1120.253s][info][gc,cpu   ] GC(118) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:19.383-0500][1120.253s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4185733849 ns, Reaching safepoint: 118533 ns, At safepoint: 1866685 ns, Leaving safepoint: 25883 ns, Total: 2011101 ns, Threads: 5 runnable, 425 total
+[2026-12-12T13:15:23.309-0500][1124.180s][info][gc       ] GC(119) Pause Young (Allocation Failure) 5713M->290M(16365M) 1.583ms
+[2026-12-12T13:15:23.310-0500][1124.180s][info][gc,cpu   ] GC(119) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:23.310-0500][1124.180s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3924524004 ns, Reaching safepoint: 54221 ns, At safepoint: 1774802 ns, Leaving safepoint: 17655 ns, Total: 1846678 ns, Threads: 4 runnable, 425 total
+[2026-12-12T13:15:27.300-0500][1128.170s][info][gc       ] GC(120) Pause Young (Allocation Failure) 5714M->290M(16367M) 1.550ms
+[2026-12-12T13:15:27.300-0500][1128.170s][info][gc,cpu   ] GC(120) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:27.300-0500][1128.170s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3988729599 ns, Reaching safepoint: 55178 ns, At safepoint: 1731287 ns, Leaving safepoint: 11248 ns, Total: 1797713 ns, Threads: 2 runnable, 425 total
+[2026-12-12T13:15:31.263-0500][1132.133s][info][gc       ] GC(121) Pause Young (Allocation Failure) 5717M->290M(16366M) 1.570ms
+[2026-12-12T13:15:31.263-0500][1132.133s][info][gc,cpu   ] GC(121) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:31.263-0500][1132.133s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3960640819 ns, Reaching safepoint: 111426 ns, At safepoint: 1761484 ns, Leaving safepoint: 19311 ns, Total: 1892221 ns, Threads: 12 runnable, 421 total
+[2026-12-12T13:15:34.634-0500][1135.504s][info][gc       ] GC(122) Pause Young (Allocation Failure) 5717M->291M(16369M) 1.547ms
+[2026-12-12T13:15:34.634-0500][1135.504s][info][gc,cpu   ] GC(122) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:15:34.634-0500][1135.505s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3369800046 ns, Reaching safepoint: 108271 ns, At safepoint: 1730789 ns, Leaving safepoint: 14474 ns, Total: 1853534 ns, Threads: 5 runnable, 420 total
+[2026-12-12T13:15:38.132-0500][1139.002s][info][gc       ] GC(123) Pause Young (Allocation Failure) 5721M->291M(16368M) 1.624ms
+[2026-12-12T13:15:38.132-0500][1139.002s][info][gc,cpu   ] GC(123) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:38.132-0500][1139.002s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3495494395 ns, Reaching safepoint: 70137 ns, At safepoint: 1831987 ns, Leaving safepoint: 19077 ns, Total: 1921201 ns, Threads: 9 runnable, 420 total
+[2026-12-12T13:15:42.422-0500][1143.292s][info][gc       ] GC(124) Pause Young (Allocation Failure) 5721M->291M(16370M) 1.738ms
+[2026-12-12T13:15:42.422-0500][1143.292s][info][gc,cpu   ] GC(124) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:42.422-0500][1143.292s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4288377380 ns, Reaching safepoint: 98746 ns, At safepoint: 1914382 ns, Leaving safepoint: 20742 ns, Total: 2033870 ns, Threads: 16 runnable, 420 total
+[2026-12-12T13:15:46.680-0500][1147.551s][info][gc       ] GC(125) Pause Young (Allocation Failure) 5724M->290M(16370M) 1.579ms
+[2026-12-12T13:15:46.680-0500][1147.551s][info][gc,cpu   ] GC(125) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:46.681-0500][1147.551s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4256503573 ns, Reaching safepoint: 117098 ns, At safepoint: 1759873 ns, Leaving safepoint: 17841 ns, Total: 1894812 ns, Threads: 12 runnable, 420 total
+[2026-12-12T13:15:50.616-0500][1151.486s][info][gc       ] GC(126) Pause Young (Allocation Failure) 5724M->290M(16372M) 1.248ms
+[2026-12-12T13:15:50.616-0500][1151.486s][info][gc,cpu   ] GC(126) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:50.616-0500][1151.486s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3933684202 ns, Reaching safepoint: 110063 ns, At safepoint: 1450277 ns, Leaving safepoint: 18253 ns, Total: 1578593 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:15:54.629-0500][1155.499s][info][gc       ] GC(127) Pause Young (Allocation Failure) 5726M->290M(16371M) 1.273ms
+[2026-12-12T13:15:54.629-0500][1155.499s][info][gc,cpu   ] GC(127) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:15:54.629-0500][1155.499s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 4011916011 ns, Reaching safepoint: 113821 ns, At safepoint: 1462190 ns, Leaving safepoint: 14674 ns, Total: 1590685 ns, Threads: 7 runnable, 425 total
+[2026-12-12T13:15:58.358-0500][1159.228s][info][gc       ] GC(128) Pause Young (Allocation Failure) 5726M->290M(16372M) 1.185ms
+[2026-12-12T13:15:58.358-0500][1159.228s][info][gc,cpu   ] GC(128) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:15:58.358-0500][1159.228s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 3727304031 ns, Reaching safepoint: 107766 ns, At safepoint: 1385847 ns, Leaving safepoint: 16699 ns, Total: 1510312 ns, Threads: 9 runnable, 420 total
+[2026-12-12T13:16:24.872-0500][1185.742s][info][gc       ] GC(129) Pause Young (Allocation Failure) 5728M->289M(16372M) 0.936ms
+[2026-12-12T13:16:24.872-0500][1185.742s][info][gc,cpu   ] GC(129) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:16:24.872-0500][1185.742s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 26512540591 ns, Reaching safepoint: 186569 ns, At safepoint: 1096680 ns, Leaving safepoint: 3354 ns, Total: 1286603 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:16:37.370-0500][1198.241s][info][gc       ] GC(130) Pause Young (Allocation Failure) 5727M->290M(16373M) 0.727ms
+[2026-12-12T13:16:37.371-0500][1198.241s][info][gc,cpu   ] GC(130) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:16:37.371-0500][1198.241s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 12497585763 ns, Reaching safepoint: 98059 ns, At safepoint: 911625 ns, Leaving safepoint: 8692 ns, Total: 1018376 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:16:46.594-0500][1207.464s][info][gc       ] GC(131) Pause Young (Allocation Failure) 5729M->290M(16373M) 0.758ms
+[2026-12-12T13:16:46.594-0500][1207.464s][info][gc,cpu   ] GC(131) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:16:46.594-0500][1207.464s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9222455296 ns, Reaching safepoint: 35773 ns, At safepoint: 925165 ns, Leaving safepoint: 7657 ns, Total: 968595 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:16:55.146-0500][1216.016s][info][gc       ] GC(132) Pause Young (Allocation Failure) 5729M->290M(16374M) 0.721ms
+[2026-12-12T13:16:55.146-0500][1216.016s][info][gc,cpu   ] GC(132) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:16:55.146-0500][1216.016s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8551008772 ns, Reaching safepoint: 76928 ns, At safepoint: 873168 ns, Leaving safepoint: 9334 ns, Total: 959430 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:17:03.910-0500][1224.780s][info][gc       ] GC(133) Pause Young (Allocation Failure) 5731M->290M(16374M) 0.718ms
+[2026-12-12T13:17:03.910-0500][1224.780s][info][gc,cpu   ] GC(133) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:17:03.910-0500][1224.780s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8763356621 ns, Reaching safepoint: 45785 ns, At safepoint: 901114 ns, Leaving safepoint: 9664 ns, Total: 956563 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:17:12.961-0500][1233.831s][info][gc       ] GC(134) Pause Young (Allocation Failure) 5731M->290M(16375M) 0.711ms
+[2026-12-12T13:17:12.961-0500][1233.831s][info][gc,cpu   ] GC(134) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:17:12.961-0500][1233.831s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9049483057 ns, Reaching safepoint: 43832 ns, At safepoint: 875538 ns, Leaving safepoint: 8590 ns, Total: 927960 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:17:21.793-0500][1242.663s][info][gc       ] GC(135) Pause Young (Allocation Failure) 5732M->290M(16374M) 0.643ms
+[2026-12-12T13:17:21.793-0500][1242.663s][info][gc,cpu   ] GC(135) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:17:21.793-0500][1242.663s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8831686987 ns, Reaching safepoint: 62310 ns, At safepoint: 799355 ns, Leaving safepoint: 9377 ns, Total: 871042 ns, Threads: 5 runnable, 420 total
+[2026-12-12T13:17:29.866-0500][1250.736s][info][gc       ] GC(136) Pause Young (Allocation Failure) 5732M->290M(16376M) 3.423ms
+[2026-12-12T13:17:29.866-0500][1250.736s][info][gc,cpu   ] GC(136) User=0.02s Sys=0.01s Real=0.00s
+[2026-12-12T13:17:29.866-0500][1250.736s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8069184539 ns, Reaching safepoint: 35149 ns, At safepoint: 3618532 ns, Leaving safepoint: 13338 ns, Total: 3667019 ns, Threads: 0 runnable, 425 total
+[2026-12-12T13:17:38.264-0500][1259.134s][info][gc       ] GC(137) Pause Young (Allocation Failure) 5735M->290M(16375M) 1.980ms
+[2026-12-12T13:17:38.264-0500][1259.134s][info][gc,cpu   ] GC(137) User=0.02s Sys=0.00s Real=0.00s
+[2026-12-12T13:17:38.264-0500][1259.134s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8395776805 ns, Reaching safepoint: 88591 ns, At safepoint: 2170914 ns, Leaving safepoint: 11407 ns, Total: 2270912 ns, Threads: 0 runnable, 425 total
+[2026-12-12T13:17:46.757-0500][1267.627s][info][gc       ] GC(138) Pause Young (Allocation Failure) 5735M->290M(16376M) 0.731ms
+[2026-12-12T13:17:46.757-0500][1267.627s][info][gc,cpu   ] GC(138) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:17:46.757-0500][1267.627s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8492193465 ns, Reaching safepoint: 67068 ns, At safepoint: 884716 ns, Leaving safepoint: 8396 ns, Total: 960180 ns, Threads: 4 runnable, 425 total
+[2026-12-12T13:17:55.341-0500][1276.212s][info][gc       ] GC(139) Pause Young (Allocation Failure) 5736M->291M(16376M) 0.674ms
+[2026-12-12T13:17:55.341-0500][1276.212s][info][gc,cpu   ] GC(139) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:17:55.341-0500][1276.212s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8583180996 ns, Reaching safepoint: 87342 ns, At safepoint: 824942 ns, Leaving safepoint: 9055 ns, Total: 921339 ns, Threads: 5 runnable, 425 total
+[2026-12-12T13:18:04.076-0500][1284.946s][info][gc       ] GC(140) Pause Young (Allocation Failure) 5737M->291M(16377M) 0.659ms
+[2026-12-12T13:18:04.076-0500][1284.946s][info][gc,cpu   ] GC(140) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:18:04.076-0500][1284.946s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8733275381 ns, Reaching safepoint: 100028 ns, At safepoint: 824444 ns, Leaving safepoint: 8834 ns, Total: 933306 ns, Threads: 4 runnable, 425 total
+[2026-12-12T13:18:12.355-0500][1293.225s][info][gc       ] GC(141) Pause Young (Allocation Failure) 5738M->291M(16377M) 1.201ms
+[2026-12-12T13:18:12.355-0500][1293.225s][info][gc,cpu   ] GC(141) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:18:12.355-0500][1293.225s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8278137383 ns, Reaching safepoint: 62216 ns, At safepoint: 1350968 ns, Leaving safepoint: 7932 ns, Total: 1421116 ns, Threads: 0 runnable, 425 total
+[2026-12-12T13:18:20.592-0500][1301.462s][info][gc       ] GC(142) Pause Young (Allocation Failure) 5738M->291M(16378M) 0.726ms
+[2026-12-12T13:18:20.592-0500][1301.462s][info][gc,cpu   ] GC(142) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:18:20.592-0500][1301.462s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8236100246 ns, Reaching safepoint: 98909 ns, At safepoint: 903872 ns, Leaving safepoint: 9187 ns, Total: 1011968 ns, Threads: 2 runnable, 425 total
+[2026-12-12T13:18:28.799-0500][1309.669s][info][gc       ] GC(143) Pause Young (Allocation Failure) 5740M->291M(16378M) 0.638ms
+[2026-12-12T13:18:28.799-0500][1309.669s][info][gc,cpu   ] GC(143) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:18:28.799-0500][1309.669s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8206130171 ns, Reaching safepoint: 33991 ns, At safepoint: 810999 ns, Leaving safepoint: 9812 ns, Total: 854802 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:18:37.112-0500][1317.983s][info][gc       ] GC(144) Pause Young (Allocation Failure) 5740M->291M(16379M) 0.636ms
+[2026-12-12T13:18:37.112-0500][1317.983s][info][gc,cpu   ] GC(144) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:18:37.112-0500][1317.983s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8312276511 ns, Reaching safepoint: 64744 ns, At safepoint: 786194 ns, Leaving safepoint: 8342 ns, Total: 859280 ns, Threads: 5 runnable, 420 total
+[2026-12-12T13:18:45.602-0500][1326.472s][info][gc       ] GC(145) Pause Young (Allocation Failure) 5741M->291M(16378M) 0.697ms
+[2026-12-12T13:18:45.602-0500][1326.472s][info][gc,cpu   ] GC(145) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:18:45.602-0500][1326.472s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8488905190 ns, Reaching safepoint: 62711 ns, At safepoint: 875187 ns, Leaving safepoint: 10183 ns, Total: 948081 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:18:53.898-0500][1334.768s][info][gc       ] GC(146) Pause Young (Allocation Failure) 5742M->291M(16379M) 0.690ms
+[2026-12-12T13:18:53.898-0500][1334.768s][info][gc,cpu   ] GC(146) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:18:53.898-0500][1334.768s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8294928423 ns, Reaching safepoint: 64793 ns, At safepoint: 837126 ns, Leaving safepoint: 7219 ns, Total: 909138 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:19:02.685-0500][1343.555s][info][gc       ] GC(147) Pause Young (Allocation Failure) 5743M->291M(16379M) 0.645ms
+[2026-12-12T13:19:02.685-0500][1343.556s][info][gc,cpu   ] GC(147) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:19:02.685-0500][1343.556s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8786410379 ns, Reaching safepoint: 40849 ns, At safepoint: 830620 ns, Leaving safepoint: 9819 ns, Total: 881288 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:19:11.401-0500][1352.271s][info][gc       ] GC(148) Pause Young (Allocation Failure) 5743M->291M(16380M) 0.648ms
+[2026-12-12T13:19:11.401-0500][1352.271s][info][gc,cpu   ] GC(148) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:19:11.401-0500][1352.271s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8714744529 ns, Reaching safepoint: 67008 ns, At safepoint: 797311 ns, Leaving safepoint: 8379 ns, Total: 872698 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:19:20.008-0500][1360.878s][info][gc       ] GC(149) Pause Young (Allocation Failure) 5744M->291M(16379M) 0.709ms
+[2026-12-12T13:19:20.008-0500][1360.878s][info][gc,cpu   ] GC(149) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:19:20.008-0500][1360.878s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8606246190 ns, Reaching safepoint: 65349 ns, At safepoint: 863118 ns, Leaving safepoint: 8471 ns, Total: 936938 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:19:28.860-0500][1369.730s][info][gc       ] GC(150) Pause Young (Allocation Failure) 5744M->291M(16380M) 0.661ms
+[2026-12-12T13:19:28.860-0500][1369.730s][info][gc,cpu   ] GC(150) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:19:28.860-0500][1369.730s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8851159692 ns, Reaching safepoint: 67873 ns, At safepoint: 808381 ns, Leaving safepoint: 8502 ns, Total: 884756 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:19:37.162-0500][1378.032s][info][gc       ] GC(151) Pause Young (Allocation Failure) 5745M->291M(16380M) 0.678ms
+[2026-12-12T13:19:37.162-0500][1378.032s][info][gc,cpu   ] GC(151) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:19:37.162-0500][1378.032s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8300720669 ns, Reaching safepoint: 41560 ns, At safepoint: 872722 ns, Leaving safepoint: 11281 ns, Total: 925563 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:19:46.610-0500][1387.481s][info][gc       ] GC(152) Pause Young (Allocation Failure) 5745M->292M(16381M) 0.766ms
+[2026-12-12T13:19:46.610-0500][1387.481s][info][gc,cpu   ] GC(152) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:19:46.610-0500][1387.481s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9447580101 ns, Reaching safepoint: 69213 ns, At safepoint: 921350 ns, Leaving safepoint: 9332 ns, Total: 999895 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:19:55.121-0500][1395.991s][info][gc       ] GC(153) Pause Young (Allocation Failure) 5746M->292M(16380M) 0.675ms
+[2026-12-12T13:19:55.121-0500][1395.991s][info][gc,cpu   ] GC(153) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:19:55.121-0500][1395.991s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8509724557 ns, Reaching safepoint: 62318 ns, At safepoint: 824501 ns, Leaving safepoint: 7519 ns, Total: 894338 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:20:03.838-0500][1404.708s][info][gc       ] GC(154) Pause Young (Allocation Failure) 5746M->292M(16381M) 0.663ms
+[2026-12-12T13:20:03.838-0500][1404.708s][info][gc,cpu   ] GC(154) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:20:03.838-0500][1404.708s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8715918609 ns, Reaching safepoint: 91839 ns, At safepoint: 839536 ns, Leaving safepoint: 8754 ns, Total: 940129 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:20:12.431-0500][1413.301s][info][gc       ] GC(155) Pause Young (Allocation Failure) 5747M->292M(16381M) 0.661ms
+[2026-12-12T13:20:12.431-0500][1413.301s][info][gc,cpu   ] GC(155) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:20:12.431-0500][1413.301s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8591783779 ns, Reaching safepoint: 74086 ns, At safepoint: 828120 ns, Leaving safepoint: 9764 ns, Total: 911970 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:20:21.165-0500][1422.035s][info][gc       ] GC(156) Pause Young (Allocation Failure) 5747M->292M(16381M) 0.747ms
+[2026-12-12T13:20:21.165-0500][1422.035s][info][gc,cpu   ] GC(156) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:20:21.165-0500][1422.035s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8733551274 ns, Reaching safepoint: 79656 ns, At safepoint: 897503 ns, Leaving safepoint: 9342 ns, Total: 986501 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:20:29.417-0500][1430.287s][info][gc       ] GC(157) Pause Young (Allocation Failure) 5748M->292M(16381M) 0.766ms
+[2026-12-12T13:20:29.417-0500][1430.287s][info][gc,cpu   ] GC(157) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:20:29.417-0500][1430.287s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8250720034 ns, Reaching safepoint: 39319 ns, At safepoint: 938809 ns, Leaving safepoint: 8283 ns, Total: 986411 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:20:37.700-0500][1438.571s][info][gc       ] GC(158) Pause Young (Allocation Failure) 5748M->292M(16382M) 0.652ms
+[2026-12-12T13:20:37.701-0500][1438.571s][info][gc,cpu   ] GC(158) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:20:37.701-0500][1438.571s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8282812792 ns, Reaching safepoint: 72906 ns, At safepoint: 800174 ns, Leaving safepoint: 7854 ns, Total: 880934 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:20:46.568-0500][1447.439s][info][gc       ] GC(159) Pause Young (Allocation Failure) 5749M->292M(16381M) 0.722ms
+[2026-12-12T13:20:46.569-0500][1447.439s][info][gc,cpu   ] GC(159) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:20:46.569-0500][1447.439s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8867055645 ns, Reaching safepoint: 68777 ns, At safepoint: 1031626 ns, Leaving safepoint: 8961 ns, Total: 1109364 ns, Threads: 0 runnable, 421 total
+[2026-12-12T13:20:55.836-0500][1456.706s][info][gc       ] GC(160) Pause Young (Allocation Failure) 5749M->292M(16382M) 0.654ms
+[2026-12-12T13:20:55.836-0500][1456.706s][info][gc,cpu   ] GC(160) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:20:55.836-0500][1456.707s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 9266747056 ns, Reaching safepoint: 36641 ns, At safepoint: 816717 ns, Leaving safepoint: 8000 ns, Total: 861358 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:21:04.676-0500][1465.546s][info][gc       ] GC(161) Pause Young (Allocation Failure) 5749M->292M(16382M) 0.636ms
+[2026-12-12T13:21:04.676-0500][1465.546s][info][gc,cpu   ] GC(161) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:21:04.676-0500][1465.546s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8839008732 ns, Reaching safepoint: 34009 ns, At safepoint: 802839 ns, Leaving safepoint: 7973 ns, Total: 844821 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:21:13.323-0500][1474.193s][info][gc       ] GC(162) Pause Young (Allocation Failure) 5749M->292M(16382M) 0.690ms
+[2026-12-12T13:21:13.323-0500][1474.193s][info][gc,cpu   ] GC(162) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:21:13.323-0500][1474.193s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8645642257 ns, Reaching safepoint: 59036 ns, At safepoint: 895272 ns, Leaving safepoint: 10976 ns, Total: 965284 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:21:22.059-0500][1482.929s][info][gc       ] GC(163) Pause Young (Allocation Failure) 5750M->292M(16382M) 0.643ms
+[2026-12-12T13:21:22.059-0500][1482.929s][info][gc,cpu   ] GC(163) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:21:22.059-0500][1482.929s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8734944432 ns, Reaching safepoint: 43059 ns, At safepoint: 812264 ns, Leaving safepoint: 9926 ns, Total: 865249 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:21:30.219-0500][1491.090s][info][gc       ] GC(164) Pause Young (Allocation Failure) 5750M->292M(16382M) 0.707ms
+[2026-12-12T13:21:30.219-0500][1491.090s][info][gc,cpu   ] GC(164) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:21:30.220-0500][1491.090s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8159976313 ns, Reaching safepoint: 80656 ns, At safepoint: 877899 ns, Leaving safepoint: 11477 ns, Total: 970032 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:21:38.484-0500][1499.354s][info][gc       ] GC(165) Pause Young (Allocation Failure) 5750M->293M(16382M) 0.657ms
+[2026-12-12T13:21:38.484-0500][1499.354s][info][gc,cpu   ] GC(165) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:21:38.484-0500][1499.354s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8263400582 ns, Reaching safepoint: 46467 ns, At safepoint: 825192 ns, Leaving safepoint: 8750 ns, Total: 880409 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:21:46.782-0500][1507.652s][info][gc       ] GC(166) Pause Young (Allocation Failure) 5751M->293M(16382M) 0.727ms
+[2026-12-12T13:21:46.782-0500][1507.652s][info][gc,cpu   ] GC(166) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:21:46.782-0500][1507.652s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8296973394 ns, Reaching safepoint: 99526 ns, At safepoint: 895350 ns, Leaving safepoint: 8498 ns, Total: 1003374 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:21:55.030-0500][1515.901s][info][gc       ] GC(167) Pause Young (Allocation Failure) 5751M->293M(16382M) 0.673ms
+[2026-12-12T13:21:55.030-0500][1515.901s][info][gc,cpu   ] GC(167) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:21:55.030-0500][1515.901s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8247716190 ns, Reaching safepoint: 57686 ns, At safepoint: 856567 ns, Leaving safepoint: 10678 ns, Total: 924931 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:22:03.393-0500][1524.263s][info][gc       ] GC(168) Pause Young (Allocation Failure) 5751M->293M(16382M) 0.635ms
+[2026-12-12T13:22:03.393-0500][1524.263s][info][gc,cpu   ] GC(168) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:22:03.393-0500][1524.263s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8361636169 ns, Reaching safepoint: 65443 ns, At safepoint: 782850 ns, Leaving safepoint: 8282 ns, Total: 856575 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:22:11.651-0500][1532.521s][info][gc       ] GC(169) Pause Young (Allocation Failure) 5751M->293M(16382M) 0.702ms
+[2026-12-12T13:22:11.651-0500][1532.521s][info][gc,cpu   ] GC(169) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:22:11.651-0500][1532.521s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8256885637 ns, Reaching safepoint: 33692 ns, At safepoint: 866778 ns, Leaving safepoint: 7779 ns, Total: 908249 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:22:20.169-0500][1541.040s][info][gc       ] GC(170) Pause Young (Allocation Failure) 5751M->293M(16383M) 0.788ms
+[2026-12-12T13:22:20.170-0500][1541.040s][info][gc,cpu   ] GC(170) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:22:20.170-0500][1541.040s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8517734552 ns, Reaching safepoint: 132606 ns, At safepoint: 941469 ns, Leaving safepoint: 10707 ns, Total: 1084782 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:22:28.733-0500][1549.603s][info][gc       ] GC(171) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.671ms
+[2026-12-12T13:22:28.733-0500][1549.603s][info][gc,cpu   ] GC(171) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:22:28.733-0500][1549.603s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8562173948 ns, Reaching safepoint: 99743 ns, At safepoint: 843653 ns, Leaving safepoint: 8441 ns, Total: 951837 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:22:36.994-0500][1557.864s][info][gc       ] GC(172) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.658ms
+[2026-12-12T13:22:36.994-0500][1557.864s][info][gc,cpu   ] GC(172) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:22:36.994-0500][1557.864s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8260349043 ns, Reaching safepoint: 58354 ns, At safepoint: 806757 ns, Leaving safepoint: 8425 ns, Total: 873536 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:22:45.454-0500][1566.324s][info][gc       ] GC(173) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.745ms
+[2026-12-12T13:22:45.454-0500][1566.324s][info][gc,cpu   ] GC(173) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:22:45.454-0500][1566.324s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8458757317 ns, Reaching safepoint: 42656 ns, At safepoint: 936634 ns, Leaving safepoint: 8754 ns, Total: 988044 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:22:53.738-0500][1574.608s][info][gc       ] GC(174) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.736ms
+[2026-12-12T13:22:53.738-0500][1574.608s][info][gc,cpu   ] GC(174) User=0.01s Sys=0.00s Real=0.01s
+[2026-12-12T13:22:53.738-0500][1574.608s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8283670286 ns, Reaching safepoint: 34742 ns, At safepoint: 903909 ns, Leaving safepoint: 10346 ns, Total: 948997 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:23:02.148-0500][1583.018s][info][gc       ] GC(175) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.648ms
+[2026-12-12T13:23:02.148-0500][1583.018s][info][gc,cpu   ] GC(175) User=0.00s Sys=0.00s Real=0.01s
+[2026-12-12T13:23:02.148-0500][1583.018s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8408602651 ns, Reaching safepoint: 61907 ns, At safepoint: 796930 ns, Leaving safepoint: 8502 ns, Total: 867339 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:23:10.627-0500][1591.497s][info][gc       ] GC(176) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.658ms
+[2026-12-12T13:23:10.627-0500][1591.497s][info][gc,cpu   ] GC(176) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:23:10.627-0500][1591.497s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8478096517 ns, Reaching safepoint: 135280 ns, At safepoint: 869477 ns, Leaving safepoint: 11684 ns, Total: 1016441 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:23:18.933-0500][1599.803s][info][gc       ] GC(177) Pause Young (Allocation Failure) 5752M->293M(16383M) 0.806ms
+[2026-12-12T13:23:18.933-0500][1599.803s][info][gc,cpu   ] GC(177) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:23:18.933-0500][1599.803s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8305415998 ns, Reaching safepoint: 53740 ns, At safepoint: 961290 ns, Leaving safepoint: 9436 ns, Total: 1024466 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:23:27.244-0500][1608.114s][info][gc       ] GC(178) Pause Young (Allocation Failure) 5752M->294M(16383M) 0.720ms
+[2026-12-12T13:23:27.244-0500][1608.114s][info][gc,cpu   ] GC(178) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:23:27.244-0500][1608.114s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8309824819 ns, Reaching safepoint: 66400 ns, At safepoint: 868255 ns, Leaving safepoint: 7621 ns, Total: 942276 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:23:35.631-0500][1616.501s][info][gc       ] GC(179) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.653ms
+[2026-12-12T13:23:35.631-0500][1616.501s][info][gc,cpu   ] GC(179) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:23:35.631-0500][1616.501s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8385728653 ns, Reaching safepoint: 34438 ns, At safepoint: 816981 ns, Leaving safepoint: 8154 ns, Total: 859573 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:23:44.047-0500][1624.917s][info][gc       ] GC(180) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.709ms
+[2026-12-12T13:23:44.047-0500][1624.917s][info][gc,cpu   ] GC(180) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:23:44.047-0500][1624.917s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8415340779 ns, Reaching safepoint: 55244 ns, At safepoint: 882999 ns, Leaving safepoint: 11072 ns, Total: 949315 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:23:52.354-0500][1633.224s][info][gc       ] GC(181) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.685ms
+[2026-12-12T13:23:52.354-0500][1633.224s][info][gc,cpu   ] GC(181) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:23:52.354-0500][1633.224s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8306121780 ns, Reaching safepoint: 93299 ns, At safepoint: 1011976 ns, Leaving safepoint: 12273 ns, Total: 1117548 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:24:00.714-0500][1641.584s][info][gc       ] GC(182) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.633ms
+[2026-12-12T13:24:00.714-0500][1641.584s][info][gc,cpu   ] GC(182) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:00.714-0500][1641.584s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8358693665 ns, Reaching safepoint: 130601 ns, At safepoint: 780569 ns, Leaving safepoint: 7877 ns, Total: 919047 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:24:09.120-0500][1649.990s][info][gc       ] GC(183) Pause Young (Allocation Failure) 5753M->294M(16383M) 1.152ms
+[2026-12-12T13:24:09.120-0500][1649.990s][info][gc,cpu   ] GC(183) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:09.120-0500][1649.990s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8404799639 ns, Reaching safepoint: 34468 ns, At safepoint: 1318531 ns, Leaving safepoint: 8248 ns, Total: 1361247 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:24:17.745-0500][1658.615s][info][gc       ] GC(184) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.804ms
+[2026-12-12T13:24:17.745-0500][1658.615s][info][gc,cpu   ] GC(184) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:17.745-0500][1658.615s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8624020875 ns, Reaching safepoint: 69813 ns, At safepoint: 957712 ns, Leaving safepoint: 7912 ns, Total: 1035437 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:24:26.140-0500][1667.010s][info][gc       ] GC(185) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.640ms
+[2026-12-12T13:24:26.140-0500][1667.010s][info][gc,cpu   ] GC(185) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:26.140-0500][1667.010s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8394206092 ns, Reaching safepoint: 68158 ns, At safepoint: 790358 ns, Leaving safepoint: 8680 ns, Total: 867196 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:24:34.361-0500][1675.232s][info][gc       ] GC(186) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.648ms
+[2026-12-12T13:24:34.361-0500][1675.232s][info][gc,cpu   ] GC(186) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:34.361-0500][1675.232s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8220483668 ns, Reaching safepoint: 74598 ns, At safepoint: 798686 ns, Leaving safepoint: 7723 ns, Total: 881007 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:24:42.526-0500][1683.397s][info][gc       ] GC(187) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.653ms
+[2026-12-12T13:24:42.526-0500][1683.397s][info][gc,cpu   ] GC(187) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:42.526-0500][1683.397s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8164148843 ns, Reaching safepoint: 34344 ns, At safepoint: 809907 ns, Leaving safepoint: 8688 ns, Total: 852939 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:24:50.900-0500][1691.770s][info][gc       ] GC(188) Pause Young (Allocation Failure) 5753M->294M(16383M) 0.759ms
+[2026-12-12T13:24:50.900-0500][1691.770s][info][gc,cpu   ] GC(188) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:50.900-0500][1691.770s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8372703854 ns, Reaching safepoint: 42977 ns, At safepoint: 944122 ns, Leaving safepoint: 8715 ns, Total: 995814 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:24:59.198-0500][1700.068s][info][gc       ] GC(189) Pause Young (Allocation Failure) 5754M->295M(16383M) 0.672ms
+[2026-12-12T13:24:59.198-0500][1700.068s][info][gc,cpu   ] GC(189) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:24:59.198-0500][1700.068s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8297168870 ns, Reaching safepoint: 77248 ns, At safepoint: 867934 ns, Leaving safepoint: 8500 ns, Total: 953682 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:25:07.365-0500][1708.235s][info][gc       ] GC(190) Pause Young (Allocation Failure) 5754M->295M(16382M) 0.637ms
+[2026-12-12T13:25:07.365-0500][1708.235s][info][gc,cpu   ] GC(190) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:25:07.365-0500][1708.235s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8165481501 ns, Reaching safepoint: 63967 ns, At safepoint: 786720 ns, Leaving safepoint: 7535 ns, Total: 858222 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:25:15.638-0500][1716.508s][info][gc       ] GC(191) Pause Young (Allocation Failure) 5754M->295M(16383M) 0.709ms
+[2026-12-12T13:25:15.638-0500][1716.508s][info][gc,cpu   ] GC(191) User=0.00s Sys=0.00s Real=0.01s
+[2026-12-12T13:25:15.638-0500][1716.508s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8272497054 ns, Reaching safepoint: 34228 ns, At safepoint: 895366 ns, Leaving safepoint: 8823 ns, Total: 938417 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:25:24.180-0500][1725.050s][info][gc       ] GC(192) Pause Young (Allocation Failure) 5754M->295M(16383M) 0.646ms
+[2026-12-12T13:25:24.180-0500][1725.050s][info][gc,cpu   ] GC(192) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:25:24.180-0500][1725.050s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8541250566 ns, Reaching safepoint: 70041 ns, At safepoint: 795964 ns, Leaving safepoint: 8683 ns, Total: 874688 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:25:32.389-0500][1733.259s][info][gc       ] GC(193) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.643ms
+[2026-12-12T13:25:32.389-0500][1733.259s][info][gc,cpu   ] GC(193) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:25:32.389-0500][1733.259s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8207909197 ns, Reaching safepoint: 61935 ns, At safepoint: 801464 ns, Leaving safepoint: 9936 ns, Total: 873335 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:25:40.712-0500][1741.582s][info][gc       ] GC(194) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.644ms
+[2026-12-12T13:25:40.712-0500][1741.582s][info][gc,cpu   ] GC(194) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:25:40.712-0500][1741.583s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8322535041 ns, Reaching safepoint: 40386 ns, At safepoint: 798025 ns, Leaving safepoint: 9191 ns, Total: 847602 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:25:49.016-0500][1749.886s][info][gc       ] GC(195) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.729ms
+[2026-12-12T13:25:49.016-0500][1749.886s][info][gc,cpu   ] GC(195) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:25:49.016-0500][1749.886s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8302944238 ns, Reaching safepoint: 41965 ns, At safepoint: 916757 ns, Leaving safepoint: 9689 ns, Total: 968411 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:25:57.163-0500][1758.033s][info][gc       ] GC(196) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.674ms
+[2026-12-12T13:25:57.163-0500][1758.033s][info][gc,cpu   ] GC(196) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:25:57.163-0500][1758.033s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8145958326 ns, Reaching safepoint: 63430 ns, At safepoint: 827378 ns, Leaving safepoint: 7685 ns, Total: 898493 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:26:05.499-0500][1766.369s][info][gc       ] GC(197) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.645ms
+[2026-12-12T13:26:05.499-0500][1766.369s][info][gc,cpu   ] GC(197) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:05.499-0500][1766.369s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8334798675 ns, Reaching safepoint: 33473 ns, At safepoint: 940539 ns, Leaving safepoint: 8411 ns, Total: 982423 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:26:13.889-0500][1774.759s][info][gc       ] GC(198) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.705ms
+[2026-12-12T13:26:13.889-0500][1774.759s][info][gc,cpu   ] GC(198) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:13.889-0500][1774.759s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8389038333 ns, Reaching safepoint: 40100 ns, At safepoint: 892598 ns, Leaving safepoint: 11715 ns, Total: 944413 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:26:22.064-0500][1782.935s][info][gc       ] GC(199) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.653ms
+[2026-12-12T13:26:22.064-0500][1782.935s][info][gc,cpu   ] GC(199) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:22.064-0500][1782.935s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8174650220 ns, Reaching safepoint: 64000 ns, At safepoint: 803230 ns, Leaving safepoint: 9125 ns, Total: 876355 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:26:30.366-0500][1791.236s][info][gc       ] GC(200) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.685ms
+[2026-12-12T13:26:30.366-0500][1791.236s][info][gc,cpu   ] GC(200) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:30.366-0500][1791.236s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8300876822 ns, Reaching safepoint: 65475 ns, At safepoint: 836214 ns, Leaving safepoint: 9345 ns, Total: 911034 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:26:38.726-0500][1799.596s][info][gc       ] GC(201) Pause Young (Allocation Failure) 5755M->295M(16383M) 0.660ms
+[2026-12-12T13:26:38.726-0500][1799.596s][info][gc,cpu   ] GC(201) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:38.726-0500][1799.596s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8358485395 ns, Reaching safepoint: 110127 ns, At safepoint: 810184 ns, Leaving safepoint: 11659 ns, Total: 931970 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:26:46.793-0500][1807.664s][info][gc       ] GC(202) Pause Young (Allocation Failure) 5755M->296M(16383M) 0.732ms
+[2026-12-12T13:26:46.794-0500][1807.664s][info][gc,cpu   ] GC(202) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:46.794-0500][1807.664s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8066965379 ns, Reaching safepoint: 85342 ns, At safepoint: 903151 ns, Leaving safepoint: 10104 ns, Total: 998597 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:26:55.050-0500][1815.920s][info][gc       ] GC(203) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.663ms
+[2026-12-12T13:26:55.050-0500][1815.920s][info][gc,cpu   ] GC(203) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:26:55.050-0500][1815.920s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8255850250 ns, Reaching safepoint: 71285 ns, At safepoint: 810157 ns, Leaving safepoint: 8092 ns, Total: 889534 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:27:03.421-0500][1824.291s][info][gc       ] GC(204) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.644ms
+[2026-12-12T13:27:03.421-0500][1824.291s][info][gc,cpu   ] GC(204) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:27:03.421-0500][1824.291s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8370079530 ns, Reaching safepoint: 132838 ns, At safepoint: 792805 ns, Leaving safepoint: 7852 ns, Total: 933495 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:27:11.812-0500][1832.682s][info][gc       ] GC(205) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.630ms
+[2026-12-12T13:27:11.812-0500][1832.682s][info][gc,cpu   ] GC(205) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:27:11.812-0500][1832.682s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8389604785 ns, Reaching safepoint: 67588 ns, At safepoint: 779483 ns, Leaving safepoint: 7957 ns, Total: 855028 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:27:20.238-0500][1841.109s][info][gc       ] GC(206) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.755ms
+[2026-12-12T13:27:20.238-0500][1841.109s][info][gc,cpu   ] GC(206) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:27:20.238-0500][1841.109s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8425642192 ns, Reaching safepoint: 104695 ns, At safepoint: 940591 ns, Leaving safepoint: 9856 ns, Total: 1055142 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:27:28.928-0500][1849.798s][info][gc       ] GC(207) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.722ms
+[2026-12-12T13:27:28.928-0500][1849.798s][info][gc,cpu   ] GC(207) User=0.00s Sys=0.00s Real=0.01s
+[2026-12-12T13:27:28.928-0500][1849.798s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8688824822 ns, Reaching safepoint: 63815 ns, At safepoint: 870747 ns, Leaving safepoint: 8621 ns, Total: 943183 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:27:37.422-0500][1858.293s][info][gc       ] GC(208) Pause Young (Allocation Failure) 5756M->296M(16383M) 1.183ms
+[2026-12-12T13:27:37.422-0500][1858.293s][info][gc,cpu   ] GC(208) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:27:37.422-0500][1858.293s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8492739500 ns, Reaching safepoint: 77506 ns, At safepoint: 1355226 ns, Leaving safepoint: 10623 ns, Total: 1443355 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:27:45.692-0500][1866.562s][info][gc       ] GC(209) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.717ms
+[2026-12-12T13:27:45.692-0500][1866.562s][info][gc,cpu   ] GC(209) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:27:45.692-0500][1866.562s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8268589330 ns, Reaching safepoint: 98762 ns, At safepoint: 889122 ns, Leaving safepoint: 9025 ns, Total: 996909 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:27:53.952-0500][1874.822s][info][gc       ] GC(210) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.732ms
+[2026-12-12T13:27:53.952-0500][1874.822s][info][gc,cpu   ] GC(210) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:27:53.952-0500][1874.823s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8259363333 ns, Reaching safepoint: 71438 ns, At safepoint: 893151 ns, Leaving safepoint: 8068 ns, Total: 972657 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:28:02.233-0500][1883.103s][info][gc       ] GC(211) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.695ms
+[2026-12-12T13:28:02.233-0500][1883.103s][info][gc,cpu   ] GC(211) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:28:02.233-0500][1883.103s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8279970287 ns, Reaching safepoint: 114408 ns, At safepoint: 844304 ns, Leaving safepoint: 9314 ns, Total: 968026 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:28:10.691-0500][1891.562s][info][gc       ] GC(212) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.648ms
+[2026-12-12T13:28:10.691-0500][1891.562s][info][gc,cpu   ] GC(212) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:28:10.691-0500][1891.562s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8457259296 ns, Reaching safepoint: 130873 ns, At safepoint: 794864 ns, Leaving safepoint: 8856 ns, Total: 934593 ns, Threads: 6 runnable, 420 total
+[2026-12-12T13:28:19.125-0500][1899.995s][info][gc       ] GC(213) Pause Young (Allocation Failure) 5756M->296M(16383M) 0.716ms
+[2026-12-12T13:28:19.125-0500][1899.995s][info][gc,cpu   ] GC(213) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:28:19.125-0500][1899.995s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8432316475 ns, Reaching safepoint: 67818 ns, At safepoint: 867179 ns, Leaving safepoint: 7816 ns, Total: 942813 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:28:27.686-0500][1908.556s][info][gc       ] GC(214) Pause Young (Allocation Failure) 5756M->297M(16383M) 0.654ms
+[2026-12-12T13:28:27.686-0500][1908.556s][info][gc,cpu   ] GC(214) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:28:27.686-0500][1908.556s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8560238005 ns, Reaching safepoint: 72240 ns, At safepoint: 825732 ns, Leaving safepoint: 8207 ns, Total: 906179 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:28:36.008-0500][1916.878s][info][gc       ] GC(215) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.640ms
+[2026-12-12T13:28:36.008-0500][1916.878s][info][gc,cpu   ] GC(215) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:28:36.008-0500][1916.878s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8321504198 ns, Reaching safepoint: 57496 ns, At safepoint: 842786 ns, Leaving safepoint: 10699 ns, Total: 910981 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:28:44.323-0500][1925.193s][info][gc       ] GC(216) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.713ms
+[2026-12-12T13:28:44.323-0500][1925.193s][info][gc,cpu   ] GC(216) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:28:44.323-0500][1925.193s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8313539619 ns, Reaching safepoint: 43840 ns, At safepoint: 903253 ns, Leaving safepoint: 11160 ns, Total: 958253 ns, Threads: 1 runnable, 421 total
+[2026-12-12T13:28:52.609-0500][1933.479s][info][gc       ] GC(217) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.664ms
+[2026-12-12T13:28:52.609-0500][1933.479s][info][gc,cpu   ] GC(217) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:28:52.609-0500][1933.479s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8285044973 ns, Reaching safepoint: 76307 ns, At safepoint: 812503 ns, Leaving safepoint: 10810 ns, Total: 899620 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:29:00.818-0500][1941.688s][info][gc       ] GC(218) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.675ms
+[2026-12-12T13:29:00.818-0500][1941.688s][info][gc,cpu   ] GC(218) User=0.00s Sys=0.00s Real=0.01s
+[2026-12-12T13:29:00.818-0500][1941.688s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8208517566 ns, Reaching safepoint: 63137 ns, At safepoint: 826251 ns, Leaving safepoint: 9115 ns, Total: 898503 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:29:09.194-0500][1950.064s][info][gc       ] GC(219) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.659ms
+[2026-12-12T13:29:09.194-0500][1950.065s][info][gc,cpu   ] GC(219) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:29:09.194-0500][1950.065s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8375323216 ns, Reaching safepoint: 63096 ns, At safepoint: 807811 ns, Leaving safepoint: 7852 ns, Total: 878759 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:29:17.549-0500][1958.419s][info][gc       ] GC(220) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.689ms
+[2026-12-12T13:29:17.549-0500][1958.419s][info][gc,cpu   ] GC(220) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:29:17.549-0500][1958.419s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8354008435 ns, Reaching safepoint: 35532 ns, At safepoint: 856215 ns, Leaving safepoint: 7918 ns, Total: 899665 ns, Threads: 3 runnable, 420 total
+[2026-12-12T13:29:25.806-0500][1966.676s][info][gc       ] GC(221) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.694ms
+[2026-12-12T13:29:25.806-0500][1966.676s][info][gc,cpu   ] GC(221) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:29:25.806-0500][1966.676s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8255968502 ns, Reaching safepoint: 62692 ns, At safepoint: 849748 ns, Leaving safepoint: 10028 ns, Total: 922468 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:29:33.899-0500][1974.770s][info][gc       ] GC(222) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.648ms
+[2026-12-12T13:29:33.899-0500][1974.770s][info][gc,cpu   ] GC(222) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:29:33.899-0500][1974.770s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8092463970 ns, Reaching safepoint: 66129 ns, At safepoint: 796655 ns, Leaving safepoint: 9772 ns, Total: 872556 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:29:42.481-0500][1983.352s][info][gc       ] GC(223) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.668ms
+[2026-12-12T13:29:42.481-0500][1983.352s][info][gc,cpu   ] GC(223) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:29:42.481-0500][1983.352s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8581101562 ns, Reaching safepoint: 62469 ns, At safepoint: 840809 ns, Leaving safepoint: 9254 ns, Total: 912532 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:29:51.234-0500][1992.104s][info][gc       ] GC(224) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.708ms
+[2026-12-12T13:29:51.234-0500][1992.104s][info][gc,cpu   ] GC(224) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:29:51.234-0500][1992.104s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8751129940 ns, Reaching safepoint: 78623 ns, At safepoint: 880661 ns, Leaving safepoint: 10100 ns, Total: 969384 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:29:59.907-0500][2000.777s][info][gc       ] GC(225) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.647ms
+[2026-12-12T13:29:59.907-0500][2000.777s][info][gc,cpu   ] GC(225) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:29:59.907-0500][2000.777s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8672563001 ns, Reaching safepoint: 129210 ns, At safepoint: 798444 ns, Leaving safepoint: 8035 ns, Total: 935689 ns, Threads: 5 runnable, 420 total
+[2026-12-12T13:30:08.473-0500][2009.343s][info][gc       ] GC(226) Pause Young (Allocation Failure) 5757M->297M(16383M) 0.654ms
+[2026-12-12T13:30:08.473-0500][2009.343s][info][gc,cpu   ] GC(226) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:30:08.473-0500][2009.343s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8565316064 ns, Reaching safepoint: 56055 ns, At safepoint: 804411 ns, Leaving safepoint: 7871 ns, Total: 868337 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:30:16.772-0500][2017.643s][info][gc       ] GC(227) Pause Young (Allocation Failure) 5757M->298M(16383M) 0.715ms
+[2026-12-12T13:30:16.773-0500][2017.643s][info][gc,cpu   ] GC(227) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:30:16.773-0500][2017.643s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8298275238 ns, Reaching safepoint: 113159 ns, At safepoint: 889407 ns, Leaving safepoint: 11035 ns, Total: 1013601 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:30:24.992-0500][2025.863s][info][gc       ] GC(228) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.647ms
+[2026-12-12T13:30:24.992-0500][2025.863s][info][gc,cpu   ] GC(228) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:30:24.992-0500][2025.863s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8219002300 ns, Reaching safepoint: 72488 ns, At safepoint: 815188 ns, Leaving safepoint: 9940 ns, Total: 897616 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:30:33.227-0500][2034.098s][info][gc       ] GC(229) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.691ms
+[2026-12-12T13:30:33.227-0500][2034.098s][info][gc,cpu   ] GC(229) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:30:33.227-0500][2034.098s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8234007623 ns, Reaching safepoint: 64654 ns, At safepoint: 841093 ns, Leaving safepoint: 7721 ns, Total: 913468 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:30:41.482-0500][2042.352s][info][gc       ] GC(230) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.656ms
+[2026-12-12T13:30:41.482-0500][2042.352s][info][gc,cpu   ] GC(230) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:30:41.482-0500][2042.352s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8253729602 ns, Reaching safepoint: 32601 ns, At safepoint: 826159 ns, Leaving safepoint: 7840 ns, Total: 866600 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:30:49.731-0500][2050.601s][info][gc       ] GC(231) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.726ms
+[2026-12-12T13:30:49.731-0500][2050.601s][info][gc,cpu   ] GC(231) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:30:49.731-0500][2050.601s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8247771749 ns, Reaching safepoint: 77102 ns, At safepoint: 901621 ns, Leaving safepoint: 10409 ns, Total: 989132 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:30:57.970-0500][2058.840s][info][gc       ] GC(232) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.658ms
+[2026-12-12T13:30:57.970-0500][2058.840s][info][gc,cpu   ] GC(232) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:30:57.970-0500][2058.840s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8238408443 ns, Reaching safepoint: 64717 ns, At safepoint: 807409 ns, Leaving safepoint: 6332 ns, Total: 878458 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:31:06.199-0500][2067.069s][info][gc       ] GC(233) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.632ms
+[2026-12-12T13:31:06.199-0500][2067.069s][info][gc,cpu   ] GC(233) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:31:06.199-0500][2067.069s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8227783835 ns, Reaching safepoint: 60127 ns, At safepoint: 778030 ns, Leaving safepoint: 10666 ns, Total: 848823 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:31:14.348-0500][2075.218s][info][gc       ] GC(234) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.742ms
+[2026-12-12T13:31:14.348-0500][2075.218s][info][gc,cpu   ] GC(234) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:31:14.348-0500][2075.218s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8148592385 ns, Reaching safepoint: 96281 ns, At safepoint: 921716 ns, Leaving safepoint: 9410 ns, Total: 1027407 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:31:22.593-0500][2083.463s][info][gc       ] GC(235) Pause Young (Allocation Failure) 5758M->298M(16383M) 1.181ms
+[2026-12-12T13:31:22.593-0500][2083.463s][info][gc,cpu   ] GC(235) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:31:22.593-0500][2083.463s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8243501567 ns, Reaching safepoint: 62188 ns, At safepoint: 1328364 ns, Leaving safepoint: 8196 ns, Total: 1398748 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:31:31.034-0500][2091.904s][info][gc       ] GC(236) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.636ms
+[2026-12-12T13:31:31.034-0500][2091.904s][info][gc,cpu   ] GC(236) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:31:31.034-0500][2091.904s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8439945136 ns, Reaching safepoint: 80631 ns, At safepoint: 785286 ns, Leaving safepoint: 8216 ns, Total: 874133 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:31:39.598-0500][2100.469s][info][gc       ] GC(237) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.669ms
+[2026-12-12T13:31:39.598-0500][2100.469s][info][gc,cpu   ] GC(237) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:31:39.598-0500][2100.469s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8563454604 ns, Reaching safepoint: 77023 ns, At safepoint: 831837 ns, Leaving safepoint: 9916 ns, Total: 918776 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:31:47.841-0500][2108.711s][info][gc       ] GC(238) Pause Young (Allocation Failure) 5758M->298M(16383M) 0.718ms
+[2026-12-12T13:31:47.841-0500][2108.711s][info][gc,cpu   ] GC(238) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:31:47.841-0500][2108.712s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8241866773 ns, Reaching safepoint: 67969 ns, At safepoint: 1028663 ns, Leaving safepoint: 10504 ns, Total: 1107136 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:31:56.111-0500][2116.981s][info][gc       ] GC(239) Pause Young (Allocation Failure) 5758M->299M(16383M) 0.670ms
+[2026-12-12T13:31:56.111-0500][2116.981s][info][gc,cpu   ] GC(239) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:31:56.111-0500][2116.981s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8268942053 ns, Reaching safepoint: 34029 ns, At safepoint: 841792 ns, Leaving safepoint: 8531 ns, Total: 884352 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:32:04.592-0500][2125.462s][info][gc       ] GC(240) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.631ms
+[2026-12-12T13:32:04.592-0500][2125.462s][info][gc,cpu   ] GC(240) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:32:04.592-0500][2125.462s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8480011892 ns, Reaching safepoint: 67783 ns, At safepoint: 778069 ns, Leaving safepoint: 7906 ns, Total: 853758 ns, Threads: 4 runnable, 420 total
+[2026-12-12T13:32:12.925-0500][2133.795s][info][gc       ] GC(241) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.700ms
+[2026-12-12T13:32:12.925-0500][2133.795s][info][gc,cpu   ] GC(241) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:32:12.925-0500][2133.795s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8331720108 ns, Reaching safepoint: 46094 ns, At safepoint: 866096 ns, Leaving safepoint: 10145 ns, Total: 922335 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:32:21.211-0500][2142.081s][info][gc       ] GC(242) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.678ms
+[2026-12-12T13:32:21.211-0500][2142.081s][info][gc,cpu   ] GC(242) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:32:21.211-0500][2142.081s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8285382578 ns, Reaching safepoint: 60436 ns, At safepoint: 827620 ns, Leaving safepoint: 8156 ns, Total: 896212 ns, Threads: 0 runnable, 420 total
+[2026-12-12T13:32:29.719-0500][2150.589s][info][gc       ] GC(243) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.713ms
+[2026-12-12T13:32:29.719-0500][2150.589s][info][gc,cpu   ] GC(243) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:32:29.719-0500][2150.589s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8506896365 ns, Reaching safepoint: 69406 ns, At safepoint: 877563 ns, Leaving safepoint: 9371 ns, Total: 956340 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:32:38.066-0500][2158.936s][info][gc       ] GC(244) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.646ms
+[2026-12-12T13:32:38.066-0500][2158.936s][info][gc,cpu   ] GC(244) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:32:38.066-0500][2158.936s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8346518596 ns, Reaching safepoint: 77882 ns, At safepoint: 811843 ns, Leaving safepoint: 7281 ns, Total: 897006 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:32:46.425-0500][2167.295s][info][gc       ] GC(245) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.708ms
+[2026-12-12T13:32:46.425-0500][2167.295s][info][gc,cpu   ] GC(245) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:32:46.425-0500][2167.295s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8357529511 ns, Reaching safepoint: 70905 ns, At safepoint: 874932 ns, Leaving safepoint: 7279 ns, Total: 953116 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:32:54.593-0500][2175.464s][info][gc       ] GC(246) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.725ms
+[2026-12-12T13:32:54.593-0500][2175.464s][info][gc,cpu   ] GC(246) User=0.01s Sys=0.01s Real=0.00s
+[2026-12-12T13:32:54.594-0500][2175.464s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8167867752 ns, Reaching safepoint: 67033 ns, At safepoint: 875063 ns, Leaving safepoint: 8188 ns, Total: 950284 ns, Threads: 1 runnable, 420 total
+[2026-12-12T13:33:02.554-0500][2183.424s][info][gc       ] GC(247) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.638ms
+[2026-12-12T13:33:02.554-0500][2183.424s][info][gc,cpu   ] GC(247) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:33:02.554-0500][2183.424s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 7959676785 ns, Reaching safepoint: 63352 ns, At safepoint: 785710 ns, Leaving safepoint: 8195 ns, Total: 857257 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:33:10.905-0500][2191.775s][info][gc       ] GC(248) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.680ms
+[2026-12-12T13:33:10.905-0500][2191.775s][info][gc,cpu   ] GC(248) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:33:10.905-0500][2191.776s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8350362686 ns, Reaching safepoint: 63120 ns, At safepoint: 834184 ns, Leaving safepoint: 8297 ns, Total: 905601 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:33:19.193-0500][2200.063s][info][gc       ] GC(249) Pause Young (Allocation Failure) 5759M->299M(16383M) 1.242ms
+[2026-12-12T13:33:19.193-0500][2200.063s][info][gc,cpu   ] GC(249) User=0.00s Sys=0.01s Real=0.00s
+[2026-12-12T13:33:19.193-0500][2200.063s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8286333308 ns, Reaching safepoint: 63656 ns, At safepoint: 1515794 ns, Leaving safepoint: 10239 ns, Total: 1589689 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:33:27.622-0500][2208.492s][info][gc       ] GC(250) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.655ms
+[2026-12-12T13:33:27.622-0500][2208.492s][info][gc,cpu   ] GC(250) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-12T13:33:27.622-0500][2208.492s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8427878422 ns, Reaching safepoint: 74123 ns, At safepoint: 819649 ns, Leaving safepoint: 10160 ns, Total: 903932 ns, Threads: 2 runnable, 420 total
+[2026-12-12T13:33:35.866-0500][2216.736s][info][gc       ] GC(251) Pause Young (Allocation Failure) 5759M->299M(16383M) 0.637ms
+[2026-12-12T13:33:35.866-0500][2216.736s][info][gc,cpu   ] GC(251) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-12T13:33:35.866-0500][2216.736s][info][safepoint] Safepoint "ParallelCollectForAllocation", Time since last: 8243256074 ns, Reaching safepoint: 33996 ns, At safepoint: 811725 ns, Leaving safepoint: 8207 ns, Total: 853928 ns, Threads: 0 runnable, 420 total

@@ -1,0 +1,69 @@
+  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)
+  on mains
+  ALL_ENTRIES (derived): pilot-a2x2 pilot-c4 power-demo t16x1 t2x1w3 t2x4 t2x8 t4x1 t4x1w3 t4x3 t4x4 t6x1w3 t8x1w3
+######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM (run) ########
+  arms    : 4 row(s) validated
+  ARM    ENTRY       INSTANCE   NODES CORES/N  TOTAL   CPUs  HEAP
+  N2x1   t2x1w3      t2x1w3         2      1      2     16  -Xms16g -Xmx16g
+  N4x1   t4x1w3      t4x1w3         4      1      4     32  -Xms8g -Xmx8g
+  N6x1   t6x1w3      t6x1w3         6      1      6     48  -Xms5461m -Xmx5461m
+  N8x1   t8x1w3      t8x1w3         8      1      8     64  -Xms4g -Xmx4g
+
+  rungs   : 1 2 4 8 16 32  (x6 generator processes = 6 12 24 48 96 192 operations in flight)
+  per arm : 6600s of measurement (~110 min) plus ~67 min of preload, fleet gate, settle and deploy
+  total   : 4 arm(s), roughly 11 h unattended
+  output  : /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/nodeladder-out
+  captures: /Users/davidbrown/.cache/gridgain-bench/hdr/nodeladder-out
+
+######## ARM N2x1 -- 2 nodes x 1 physical cores, 1 per machine (t2x1w3) ########
+2026-12-16T00:16:14Z
+  heap    : -Xms16g -Xmx16g   (total heap held constant across arms)
+  licence : demands 16 logical CPUs
+  docker daemon reachable
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+######## ARM N2x1 -- config ########
+2026-12-16T00:16:21Z
+  pilot-a2x2=disabled, pilot-c4=disabled, power-demo=disabled, t16x1=disabled, t2x1w3=enabled, t2x4=disabled, t2x8=disabled, t4x1=disabled, t4x1w3=disabled, t4x3=disabled, t4x4=disabled, t6x1w3=disabled, t8x1w3=disabled
+  pilot-load-big target_cluster -> t2x1w3
+
+######## ARM N2x1 -- put the JDK back to the shipped hotspot-25, and clear this instance's leftovers ########
+2026-12-16T00:16:21Z
+  ok   129.40.56.124: jdk/current -> hotspot-25 -> /usr/lib/jvm/java-25-openjdk
+  ok   129.40.56.120: jdk/current -> hotspot-25 -> /usr/lib/jvm/java-25-openjdk
+  ok   129.40.56.124: SMT=8  (64 online cpus)
+  ok   129.40.56.120: SMT=8  (64 online cpus)
+  cleared 129.40.56.124: page store, NVMe WAL and /mnt/pmem for 't2x1w3'
+  cleared 129.40.56.120: page store, NVMe WAL and /mnt/pmem for 't2x1w3'
+
+######## ARM N2x1 -- deploy ########
+2026-12-16T00:16:35Z
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+    ✅ Infrastructure 'power-two' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+    ✅ Infrastructure 'power-gen' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ✅ ready
+    ✅ ready
+    ✅ Cluster 't2x1w3' is running on all 2 machine(s).
+    ✅ Cluster 't2x1w3' is active.
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+    ✅ Data generator 'pilot-load-big' is installed on 'vm03'. Start a run with the data generate task in hosts mode.
+  ok   129.40.56.115: unit template gridgain-datagen-pilot-load-big@.service installed
+  129.40.56.124: 1 node unit(s), expected 1
+  129.40.56.120: 1 node unit(s), expected 1
+  129.40.56.124: mask covers 8 physical core(s)
+  129.40.56.120: mask covers 8 physical core(s)
+
+ABORT: this arm's masks cover 16 physical cores across both machines, but the arms table says 1 cores x 2 nodes = 2.
+     The numbers a run produces will be real and the arm's NAME will be wrong, which is worse than a failure.
+     'host_cpus_per_node' is LOGICAL CPUs and a lone node on a machine is spread across every core -- see the note above verify_cores.
+
+  Resume this campaign, from this arm onward, with:
+      ./run-topology.sh run --from N2x1
+  ⚠️ First check what this arm left behind: it is NOT torn down, deliberately, so the
+     failure can be investigated -- and a resume will refuse on require_clean until it is.

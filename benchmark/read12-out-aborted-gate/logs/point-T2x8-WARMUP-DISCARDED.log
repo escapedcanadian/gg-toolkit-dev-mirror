@@ -1,0 +1,11 @@
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### TOPO-T2x8-WARMUP-DISCARDED  (ops=c1w0.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached 1994611 rows
+  run 1: only nan of 12 generator processes became visible in
+          Prometheus within 420s. Measuring now would report
+          that subset's throughput as the fleet's.
+  => NO VALID RUNS

@@ -1,0 +1,34 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :deployInfrastructure
+👩‍🍳 Preparing to deploy infrastructure: power-two ..
+🚀 Starting deployment for infrastructure: power-two . . . .
+🛠️ Checking for required tools . . . .
+    ▸ Verify ssh client is available
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+🔍 Inspecting infrastructure state for 'power-two'…
+    ▸ Prepare script directory on 'vm01'
+    ▸ Transfer preflight.sh to 'vm01'
+    ▸ Prepare script directory on 'vm02'
+    ▸ Transfer preflight.sh to 'vm02'
+    ▸ Probe host 'vm01'
+    ▸ Probe host 'vm02'
+    ✅ Infrastructure 'power-two' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ℹ️  No kubectl configuration required.
+
+BUILD SUCCESSFUL in 7s
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

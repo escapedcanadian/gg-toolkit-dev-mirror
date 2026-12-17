@@ -1,0 +1,36 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors
+> Task :gridgain-demo-gradle-plugin:processResources
+> Task :gridgain-demo-gradle-plugin:classes
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+> Task :deployDataGenerator
+👩‍🍳 Preparing to deploy data generator: pilot-load-big ..
+⚙️ Writing host install files for data generator 'pilot-load-big'...
+🚀 Installing data generator 'pilot-load-big' on 'vm03'...
+    ▸ Verify the toolkit script library is present on 'vm03'
+    ▸ Verify the JDK is installed at '/opt/gridgain-demo/jdk/current' on 'vm03'
+    ▸ Transfer ensure-datagen-dirs-pilot-load-big.sh for 'pilot-load-big' to 'vm03'
+    ▸ Create data generator 'pilot-load-big' directories on 'vm03'
+    ▸ Transfer data-generator-gg8-0.8.0-SNAPSHOT-any.tar.gz to 'vm03'
+    ▸ Install data-generator-gg8 0.8.0-SNAPSHOT for 'pilot-load-big' on 'vm03'
+    ▸ Transfer unit gridgain-datagen-pilot-load-big@ for 'pilot-load-big' to 'vm03'
+    ▸ Install systemd unit 'gridgain-datagen-pilot-load-big@' on 'vm03'
+    ▸ Verify systemd registered unit 'gridgain-datagen-pilot-load-big@' on 'vm03'
+    ✅ Data generator 'pilot-load-big' is installed on 'vm03'. Start a run with the data generate task in hosts mode.
+
+[Incubating] Problems report is available at: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 18s
+7 actionable tasks: 5 executed, 2 up-to-date

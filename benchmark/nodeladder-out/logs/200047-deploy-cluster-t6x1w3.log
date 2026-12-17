@@ -1,0 +1,159 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+⚠️  Cluster 't6x1w3' sets '-Xmx2g' in 'host_jvm_opts' on cluster template 't6x1w3-gg8', and that one string is applied to EVERY node — so each machine runs 3 × 2g of maximum heap, before GridGain's off-heap data region and the JVM's own non-heap use on top. Check that against the memory of the machines in this cluster's infrastructure; the toolkit cannot, because a machine's memory is observed at deploy time and this is a configuration check. If it does not fit, lower '-Xmx' in 'host_jvm_opts' rather than raising the machine count.
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+> Task :deployCluster
+👩‍🍳 Preparing to deploy cluster: t6x1w3 ..
+⚠️  Cluster 't6x1w3' sets '-Xmx2g' in 'host_jvm_opts' on cluster template 't6x1w3-gg8', and that one string is applied to EVERY node — so each machine runs 3 × 2g of maximum heap, before GridGain's off-heap data region and the JVM's own non-heap use on top. Check that against the memory of the machines in this cluster's infrastructure; the toolkit cannot, because a machine's memory is observed at deploy time and this is a configuration check. If it does not fit, lower '-Xmx' in 'host_jvm_opts' rather than raising the machine count.
+⚙️ Preparing artifacts for cluster 't6x1w3' on 2 machine(s)…
+    ✅ Cluster artifacts written to /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/gridgain/out-lpar/hosts/clusters/t6x1w3
+    ℹ️  Reusing 'gg8-gridgain-1bd78808-51f3c5f4.tar.gz', extracted earlier from 'docker.io/gridgain/ultimate:8.10.2-openjdk17'.
+    ℹ️  Reusing 'gg8-gridgain-1bd78808-51f3c5f4.tar.gz', extracted earlier from 'docker.io/gridgain/ultimate:8.10.2-openjdk17'.
+    ℹ️  Reusing 'gg8-gridgain-1bd78808-51f3c5f4.tar.gz', extracted earlier from 'docker.io/gridgain/ultimate:8.10.2-openjdk17'.
+🚀 Installing cluster 't6x1w3' on 2 machine(s)…
+    ▸ Verify script library on 'vm01'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm01'
+    ▸ Create directories for node 0 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm01'
+    ▸ Create directories for node 1 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm01'
+    ▸ Create directories for node 2 of cluster 't6x1w3' on 'vm01'
+    ▸ Verify script library on 'vm02'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm02'
+    ▸ Create directories for node 3 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm02'
+    ▸ Create directories for node 4 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer ensure-instance-dirs.sh to 'vm02'
+    ▸ Create directories for node 5 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer gg8-8.10.2-any.tar.gz to 'vm01'
+    ▸ Transfer gg8-8.10.2-any.tar.gz to 'vm02'
+    ▸ Install GridGain 8.10.2 for 't6x1w3' on 'vm01'
+    ▸ Transfer ignite-node-cfg.xml to 'vm01'
+    ▸ Place ignite-node-cfg.xml for node 0 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer node.env to 'vm01'
+    ▸ Place node.env for node 0 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer ignite-node-cfg.xml to 'vm01'
+    ▸ Place ignite-node-cfg.xml for node 1 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer node.env to 'vm01'
+    ▸ Place node.env for node 1 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer ignite-node-cfg.xml to 'vm01'
+    ▸ Place ignite-node-cfg.xml for node 2 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer node.env to 'vm01'
+    ▸ Place node.env for node 2 of cluster 't6x1w3' on 'vm01'
+    ▸ Transfer gridgain-license.xml to 'vm01'
+    ▸ Place GridGain licence for cluster 't6x1w3' on 'vm01'
+    ▸ Transfer gridgain-t6x1w3-0.service to 'vm01'
+    ▸ Transfer gridgain-t6x1w3-1.service to 'vm01'
+    ▸ Transfer gridgain-t6x1w3-2.service to 'vm01'
+    ▸ Install systemd unit 'gridgain-t6x1w3-0' on 'vm01'
+    ▸ Enable 'gridgain-t6x1w3-0' on 'vm01'
+    ▸ Start 'gridgain-t6x1w3-0' on 'vm01'
+    ▸ Install systemd unit 'gridgain-t6x1w3-1' on 'vm01'
+    ▸ Enable 'gridgain-t6x1w3-1' on 'vm01'
+    ▸ Start 'gridgain-t6x1w3-1' on 'vm01'
+    ▸ Install systemd unit 'gridgain-t6x1w3-2' on 'vm01'
+    ▸ Enable 'gridgain-t6x1w3-2' on 'vm01'
+    ▸ Start 'gridgain-t6x1w3-2' on 'vm01'
+    ▸ Install GridGain 8.10.2 for 't6x1w3' on 'vm02'
+    ▸ Transfer ignite-node-cfg.xml to 'vm02'
+    ▸ Place ignite-node-cfg.xml for node 3 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer node.env to 'vm02'
+    ▸ Place node.env for node 3 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer ignite-node-cfg.xml to 'vm02'
+    ▸ Place ignite-node-cfg.xml for node 4 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer node.env to 'vm02'
+    ▸ Place node.env for node 4 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer ignite-node-cfg.xml to 'vm02'
+    ▸ Place ignite-node-cfg.xml for node 5 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer node.env to 'vm02'
+    ▸ Place node.env for node 5 of cluster 't6x1w3' on 'vm02'
+    ▸ Transfer gridgain-license.xml to 'vm02'
+    ▸ Place GridGain licence for cluster 't6x1w3' on 'vm02'
+    ▸ Transfer gridgain-t6x1w3-3.service to 'vm02'
+    ▸ Transfer gridgain-t6x1w3-4.service to 'vm02'
+    ▸ Transfer gridgain-t6x1w3-5.service to 'vm02'
+    ▸ Install systemd unit 'gridgain-t6x1w3-3' on 'vm02'
+    ▸ Enable 'gridgain-t6x1w3-3' on 'vm02'
+    ▸ Start 'gridgain-t6x1w3-3' on 'vm02'
+    ▸ Install systemd unit 'gridgain-t6x1w3-4' on 'vm02'
+    ▸ Enable 'gridgain-t6x1w3-4' on 'vm02'
+    ▸ Start 'gridgain-t6x1w3-4' on 'vm02'
+    ▸ Install systemd unit 'gridgain-t6x1w3-5' on 'vm02'
+    ▸ Enable 'gridgain-t6x1w3-5' on 'vm02'
+    ▸ Start 'gridgain-t6x1w3-5' on 'vm02'
+    ▸ Wait for 'gridgain-t6x1w3-0' to be active on 'vm01'
+    ⏳ Starting node 0 on 'vm01'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for 'gridgain-t6x1w3-1' to be active on 'vm01'
+    ⏳ Starting node 1 on 'vm01'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for 'gridgain-t6x1w3-2' to be active on 'vm01'
+    ⏳ Starting node 2 on 'vm01'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for 'gridgain-t6x1w3-3' to be active on 'vm02'
+    ⏳ Starting node 3 on 'vm02'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for 'gridgain-t6x1w3-4' to be active on 'vm02'
+    ⏳ Starting node 4 on 'vm02'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for 'gridgain-t6x1w3-5' to be active on 'vm02'
+    ⏳ Starting node 5 on 'vm02'…
+    ⏳ Operation is pending. Polling every 5s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for node on 'vm01' to report a usable state
+    ⏳ Waiting for the node on 'vm01' to answer…
+    ⏳ Operation is pending. Polling every 10s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for node on 'vm02' to report a usable state
+    ⏳ Waiting for the node on 'vm02' to answer…
+    ⏳ Operation is pending. Polling every 10s (timeout: 5m)...
+    ✅ ready
+    ▸ Wait for all 6 nodes of 't6x1w3' to join the topology
+    ⏳ Waiting for the topology of 't6x1w3' to form…
+    ⏳ Operation is pending. Polling every 10s (timeout: 5m)...
+    ✅ ready
+    ✅ Cluster 't6x1w3' is running on all 2 machine(s).
+    Resolved hosts endpoints for cluster 't6x1w3':
+      REST API: http://129.40.56.124:10300
+      Client node 0: 129.40.56.124:10800
+      Client node 1: 129.40.56.124:10801
+      Client node 2: 129.40.56.124:10802
+      Client node 3: 129.40.56.120:10800
+      Client node 4: 129.40.56.120:10801
+      Client node 5: 129.40.56.120:10802
+📡 Access endpoints recorded for cluster 't6x1w3':
+    REST URL: http://129.40.56.124:10300
+    Client node 0: 129.40.56.124:10800
+    Client node 1: 129.40.56.124:10801
+    Client node 2: 129.40.56.124:10802
+    Client node 3: 129.40.56.120:10800
+    Client node 4: 129.40.56.120:10801
+    Client node 5: 129.40.56.120:10802
+🔧 Activating cluster 't6x1w3'…
+    ▸ Activate cluster 't6x1w3'
+    ✅ Cluster 't6x1w3' is active.
+    client-endpoints.yaml: upserted host cluster 't6x1w3' (2 cluster(s) total)
+    ℹ️  No endpoints ConfigMap is written for a host cluster — there is no Kubernetes API to apply one to. Applications read client-endpoints.yaml directly.
+
+BUILD SUCCESSFUL in 4m 52s
+7 actionable tasks: 2 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

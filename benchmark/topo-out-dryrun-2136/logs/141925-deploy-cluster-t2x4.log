@@ -1,0 +1,40 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :validateDemoConfiguration
+👩‍🍳 Validating the configuration ..
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+
+> Task :deployCluster FAILED
+👩‍🍳 Preparing to deploy cluster: t2x4 ..
+⚙️ Preparing artifacts for cluster 't2x4' on 2 machine(s)…
+    ✅ Cluster artifacts written to /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/gridgain/out-lpar/hosts/clusters/t2x4
+    ▸ Pulling 'docker.io/gridgain/ultimate:8.10.2-openjdk17' to extract '/opt/gridgain' for 'gg8'…
+🙈  Misconfiguration: Could not pull 'docker.io/gridgain/ultimate:8.10.2-openjdk17' for distribution 'gg8' (exit 1). Docker output:
+failed to connect to the docker API at unix:///Users/davidbrown/.docker/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /Users/davidbrown/.docker/run/docker.sock: connect: no such file or directory
+
+If this is a private registry, authenticate the runtime first — the toolkit uses whatever credentials 'docker' already has, rather than reimplementing registry authentication. If the image exists but not for this machine's architecture, note that only the *contents* need to suit the target: a pure-Java distribution extracted from an amd64 image runs anywhere, which is why such a distribution declares its artifact under 'any'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':deployCluster'.
+> org.gradle.api.GradleException (no error message)
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+7 actionable tasks: 2 executed, 5 up-to-date

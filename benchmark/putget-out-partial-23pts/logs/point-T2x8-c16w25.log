@@ -1,0 +1,11 @@
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x8-c16w25  (ops=c16w25.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] reached nan rows
+  run 1: 'pilot-load-big' FAILED TO START — Execution failed for task ':dataGenerate'. > Data generator run '20261210T021030Z' failed to start (6 process(es) across vm03).   Reason: Script 'verify-unit-installed' failed on host 'vm03' (exit 255): stderr: kex_exchange_identification: read: Connection reset by peer   Connection reset by 129.40.56.115 port 22      Inspect the first instance with:      ssh <vm03> 'systemctl status gridgain-dat
+Execution failed for task ':dataGenerate'. > Data generator run '20261210T021211Z' failed to start (6 process(es) across vm03).   Reason: Script 'verify-unit-installed' failed on host 'vm03' (exit 255): stderr: kex_exchange_identification: read: Connection reset by peer   Connection reset by 129.40.56.115 port 22      Inspect the first instance with:      ssh <vm03> 'systemctl status gridgain-dat
+  run 1: DISCARDED — only 0 of 1 elements started
+  => NO VALID RUNS

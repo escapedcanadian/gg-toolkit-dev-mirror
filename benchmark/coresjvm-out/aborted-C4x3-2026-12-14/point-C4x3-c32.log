@@ -1,0 +1,9 @@
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-C4x3-c32  (ops=c32.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  [preload] waiting for the destroy to become visible (< 495000 rows)
+  [preload] destroy visible (nan rows)
+  [preload] filling to 1980000 rows with c48w100.yaml
+  [preload] FAILED: only 1909539.0 of 1980000 rows after 900s.
+            A point on a partly-filled space measures misses, not reads,
+            so this aborts rather than producing a flattering number.

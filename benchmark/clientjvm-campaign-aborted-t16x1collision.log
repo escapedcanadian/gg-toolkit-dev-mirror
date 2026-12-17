@@ -1,0 +1,111 @@
+backup: /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/src/main/resources/demo-config-lpar-pilot.yaml.clientjvm-ab.bak
+
+######## CLIENT JVM A/B -- 2 arms, rungs: 4w0 8w50 48w50 ########
+2026-12-14T23:46:48Z
+
+######## ARM hotspot25 -- point the client JDK and set the matching GC-log flag ########
+2026-12-14T23:46:48Z
+
+######## STAGE hotspot-25 ON THE CLIENT 129.40.56.115 ########
+2026-12-14T23:46:48Z
+  already staged and executable at /opt/gridgain-demo/jdk/hotspot-25 -- nothing to copy
+
+######## VERIFY THE STAGED TREE ACTUALLY RUNS ########
+2026-12-14T23:46:50Z
+  openjdk version "25.0.5" 2026-10-20 LTS
+  OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+  OpenJDK 64-Bit Server VM (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS, mixed mode, sharing)
+  java.vm.name = OpenJDK 64-Bit Server VM
+     os.arch = ppc64le
+
+  STAGED AND VERIFIED. 'current' is UNCHANGED -- the generator still runs Semeru.
+  Point it at HotSpot with:  /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/stage-client-jdk.sh --use   (and change host_jvm_opts to the -Xlog:gc form)
+
+######## POINT THE CLIENT JDK AT HOTSPOT 25 ########
+2026-12-14T23:46:52Z
+  current -> /usr/lib/jvm/java-25-openjdk
+  openjdk version "25.0.5" 2026-10-20 LTS
+  OpenJDK Runtime Environment (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS)
+  OpenJDK 64-Bit Server VM (Red_Hat-25.0.5.0.8-1) (build 25.0.5+8-LTS, mixed mode, sharing)
+
+  ⚠️ The generator picks this up on its NEXT start, which every run point does for itself.
+  ⚠️ host_jvm_opts in demo-config-lpar-pilot.yaml must carry the matching GC-log flag:
+       OpenJ9 : -Xverbosegclog:/var/log/gridgain-demo/pilot-load-big/gc.%pid.log
+       HotSpot: -Xlog:gc*:file=/var/log/gridgain-demo/pilot-load-big/gc.%p.log
+    host_jvm_opts(pilot-load-big) = -Xms2g -Xmx2g -Xlog:gc*:file=/var/log/gridgain-demo/pilot-load-big/gc.%p.log
+
+######## ARM hotspot25 -- rungs: 4w0 8w50 48w50 ########
+2026-12-14T23:46:55Z
+  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)
+  on mains
+######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM (run) ########
+  arms    : 5 row(s) validated
+  ARM    ENTRY       INSTANCE   NODES CORES/N  TOTAL   CPUs  HEAP
+  T2x4   t2x4        t2x4           2      4      8     64  -Xms16g -Xmx16g
+  T4x2   power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+  T2x8   t2x8        t2x8           2      8     16    128  -Xms16g -Xmx16g
+  T4x4   t4x4        t4x4           4      4     16    128  -Xms8g -Xmx8g
+  T4x2B  power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+
+  rungs   : 4w0 8w50 48w50  (x6 generator processes = 24 48 288 operations in flight)
+  per arm : 3900s of measurement (~65 min) plus ~45 min of preload, fleet gate, settle and deploy
+  total   : 1 arm(s), roughly 1 h unattended
+  output  : /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/clientjvm-out/hotspot25
+  captures: /Users/davidbrown/.cache/gridgain-bench/hdr/clientjvm-out-hotspot25
+
+---- skipping arm T2x4 (not in 'T2x8')
+
+---- skipping arm T4x2 (not in 'T2x8')
+
+######## ARM T2x8 -- 2 nodes x 8 physical cores, 1 per machine (t2x8) ########
+2026-12-14T23:46:55Z
+  heap    : -Xms16g -Xmx16g   (total heap held constant across arms)
+  licence : demands 128 logical CPUs
+  docker daemon reachable
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+######## ARM T2x8 -- config ########
+2026-12-14T23:47:02Z
+  t2x4=disabled, t2x8=enabled, t4x4=disabled, power-demo=disabled
+  pilot-load-big target_cluster -> t2x8
+
+######## ARM T2x8 -- put the JDK back to the shipped hotspot-25, and clear this instance's leftovers ########
+2026-12-14T23:47:02Z
+  ok   129.40.56.124: jdk/current -> hotspot-25 -> /usr/lib/jvm/java-25-openjdk
+  ok   129.40.56.120: jdk/current -> hotspot-25 -> /usr/lib/jvm/java-25-openjdk
+  ok   129.40.56.124: SMT=8  (64 online cpus)
+  ok   129.40.56.120: SMT=8  (64 online cpus)
+  cleared 129.40.56.124: page store, NVMe WAL and /mnt/pmem for 't2x8'
+  cleared 129.40.56.120: page store, NVMe WAL and /mnt/pmem for 't2x8'
+
+######## ARM T2x8 -- deploy ########
+2026-12-14T23:47:17Z
+  --- last 20 lines of /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/clientjvm-out/hotspot25/logs/154717-validate-the-config.log:
+Unknown keyword x-key-source - you should define your own Meta Schema. If the keyword is irrelevant for validation, just use a NonValidationKeyword or if it should generate annotations AnnotationKeyword
+
+> Task :validateDemoConfiguration FAILED
+👩‍🍳 Validating the configuration ..
+
+[Incubating] Problems report is available at: file:///Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':validateDemoConfiguration'.
+> Cluster 't2x8' and cluster(s) t16x1 are all deployed to host infrastructure 'power-two'. On the 'hosts' platform a machine set hosts one cluster: two clusters would collide on the discovery, communication, client and REST ports, and on the install and data directories. Split the machines into separate infrastructures — one per cluster — or disable all but one of these clusters. Note that a two-site replication demo is expected to use two infrastructures for exactly this reason.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 24s
+6 actionable tasks: 6 executed
+
+ABORT: validate the config failed (gradle exit 1)
+
+  Resume this campaign, from this arm onward, with:
+      ./run-topology.sh run --from T2x8
+  ⚠️ First check what this arm left behind: it is NOT torn down, deliberately, so the
+     failure can be investigated -- and a resume will refuse on require_clean until it is.
+ABORT: arm hotspot25: the rung ladder did not complete

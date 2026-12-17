@@ -1,0 +1,280 @@
+  keeping the machine awake: caffeinate -i -s (an idle sleep suspends this campaign)
+######## PHASE 3 -- TOPOLOGY ON THE SETTLED JVM (run) ########
+  ARM    ENTRY       INSTANCE   NODES CORES/N  TOTAL   CPUs  HEAP
+  T2x4   t2x4        t2x4           2      4      8     64  -Xms16g -Xmx16g
+  T4x2   power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+  T2x8   t2x8        t2x8           2      8     16    128  -Xms16g -Xmx16g
+  T4x4   t4x4        t4x4           4      4     16    128  -Xms8g -Xmx8g
+  T4x2B  power-demo  power-demo     4      2      8     64  -Xms8g -Xmx8g
+
+  rungs   : 2 4 8 16  (x6 generator processes = 12 24 48 96 operations in flight)
+  per arm : 4800s of measurement (~80 min) plus deploy, stage and teardown
+  total   : 5 arms, roughly 8 h unattended
+  output  : /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/topo-out
+
+######## ARM T2x4 -- 2 nodes x 4 physical cores, 1 per machine (t2x4) ########
+2026-12-06T15:31:22Z
+  heap    : -Xms16g -Xmx16g   (total heap held constant across arms)
+  licence : demands 64 logical CPUs
+  docker daemon reachable
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+######## ARM T2x4 -- config ########
+2026-12-06T15:31:29Z
+  t2x4=enabled, t2x8=disabled, t4x4=disabled, power-demo=disabled
+  pilot-load-big target_cluster -> t2x4
+
+######## ARM T2x4 -- put the JDK back to the shipped Semeru, and clear this instance's leftovers ########
+2026-12-06T15:31:29Z
+  ok   129.40.56.124: jdk/current -> /opt/gridgain-demo/jdk/17.0.20.10
+  ok   129.40.56.120: jdk/current -> /opt/gridgain-demo/jdk/17.0.20.10
+  cleared 129.40.56.124: page store, NVMe WAL and /mnt/pmem for 't2x4'
+  cleared 129.40.56.120: page store, NVMe WAL and /mnt/pmem for 't2x4'
+
+######## ARM T2x4 -- deploy ########
+2026-12-06T15:31:40Z
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+    ✅ Infrastructure 'power-two' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+    ✅ Infrastructure 'power-gen' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ✅ ready
+    ✅ ready
+    ✅ Cluster 't2x4' is running on all 2 machine(s).
+    ✅ Cluster 't2x4' is active.
+    ✅ All infrastructure, cluster, monitor, message broker, proxy and assembly configurations are valid
+    ✅ Data generator 'pilot-load-big' is installed on 'vm03'. Start a run with the data generate task in hosts mode.
+  ok   129.40.56.115: unit template gridgain-datagen-pilot-load-big@.service installed
+  129.40.56.124: 1 node unit(s), expected 1
+  129.40.56.120: 1 node unit(s), expected 1
+  ok   129.40.56.124: unlimited licence (max-cpus 0), expires 12/31/2026; this arm demands 64 CPUs
+       licence expires in 25 day(s)
+  ok   129.40.56.120: unlimited licence (max-cpus 0), expires 12/31/2026; this arm demands 64 CPUs
+       licence expires in 25 day(s)
+
+######## ARM T2x4 -- return snapshot 'topo-T2x4' ########
+2026-12-06T15:38:27Z
+
+######## SAVE SNAPSHOT 'topo-T2x4' ########
+2026-12-06T15:38:29Z
+  129.40.56.124 node-0  3171 bytes
+  129.40.56.124 jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+  129.40.56.120 node-1  3171 bytes
+  129.40.56.120 jdk -> /opt/gridgain-demo/jdk/17.0.20.10
+  held on the hosts at /opt/gridgain-demo/jvm-snapshots/topo-T2x4 and in the repo at /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/jvm-snapshots/topo-T2x4
+
+######## ARM T2x4 -- stage the settled JVM ########
+2026-12-06T15:38:47Z
+
+######## PHASE 3 TOPOLOGY: T2x4 -- 2 nodes x 4 cores, 1 per machine ########
+2026-12-06T15:38:47Z
+
+######## GATE ########
+2026-12-06T15:38:47Z
+  ok   129.40.56.124: no datagen units
+  ok   129.40.56.120: no datagen units
+  ok   129.40.56.115: no datagen units
+  ok   129.40.56.124: /mnt/pmem mounted with dax=always
+  ok   129.40.56.120: /mnt/pmem mounted with dax=always
+  cluster: Cluster is active
+  ok   129.40.56.124: return snapshot 'topo-T2x4' present
+  ok   129.40.56.120: return snapshot 'topo-T2x4' present
+  ok   129.40.56.124: running GridGain 8.10.2 (jar and banner agree)
+  ok   129.40.56.120: running GridGain 8.10.2 (jar and banner agree)
+  gate passed
+  -- state: before
+    129.40.56.124 archive=0MiB store=1MiB up_since=Sun 2026-12-06 10:36:10 EST
+    129.40.56.120 archive=0MiB store=1MiB up_since=Sun 2026-12-06 10:36:17 EST
+
+######## MEASUREMENT BASE: WAL on vPMEM, memory-mapping on ########
+2026-12-06T15:39:28Z
+
+######## STOP ALL 2 NODES (clean shutdown) ########
+2026-12-06T15:39:28Z
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## MOVE THE WAL /data2/gridgain-demo/t2x4 -> /mnt/pmem (moved, never recreated) ########
+2026-12-06T15:39:54Z
+  node-0: moved 11 entries -> 11 at /mnt/pmem/node-0/wal
+  node-1: moved 11 entries -> 11 at /mnt/pmem/node-1/wal
+
+######## POINT THE WAL AT /mnt/pmem ########
+2026-12-06T15:39:59Z
+  node-0: value="/mnt/pmem/node-0/wal"
+  node-1: value="/mnt/pmem/node-1/wal"
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-06T15:40:05Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+
+######## ARM T2x4 (hs): -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 -- the settled JVM on this arm's topology ########
+2026-12-06T15:40:10Z
+
+######## STOP ALL 2 NODES (clean shutdown) ########
+2026-12-06T15:40:10Z
+Too few arguments.
+Too few arguments.
+  129.40.56.124: 0 node units still running
+  129.40.56.120: 0 node units still running
+
+######## SWITCH JDK -> hotspot-17 ########
+2026-12-06T15:40:35Z
+  129.40.56.124: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+  129.40.56.120: OpenJDK Runtime Environment (Red_Hat-17.0.21.0.9-2) (build 17.0.21+9-LTS)
+
+######## SET GC FLAGS: -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8  (node.env rebuilt from snapshot 'topo-T2x4') ########
+2026-12-06T15:40:40Z
+  node-0: -XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+  node-1: -XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 
+
+######## CLUSTER PROPERTIES: <none -- shipped defaults> ########
+2026-12-06T15:40:48Z
+  node-0: cleared, shipped defaults
+  node-1: cleared, shipped defaults
+
+######## SET -DIGNITE_WAL_MMAP=true ########
+2026-12-06T15:40:53Z
+  node-0: -DIGNITE_WAL_MMAP=true
+  node-1: -DIGNITE_WAL_MMAP=true
+
+######## ENABLE GC LOGGING (hs) ########
+2026-12-06T15:40:58Z
+  node-0: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/t2x4/node-0/gc.log:time,uptime,level,tags
+  node-1: -Xlog:gc=info,gc+phases=info,gc+cpu=info,gc+task=info,safepoint=info:file=/var/log/gridgain-demo/t2x4/node-1/gc.log:time,uptime,level,tags
+
+######## START ALL 2 NODES ########
+2026-12-06T15:41:09Z
+  running nodes: 2/2  (0s)
+  running nodes after settle: 2/2
+
+######## VERIFY STAGE 1 -- the flags on the JVM command line ########
+2026-12-06T15:41:47Z
+  ok   node-0: [-XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=15754B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+  ok   node-1: [-XX:MaxDirectMemorySize=1g -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8 ] -DIGNITE_WAL_MMAP=true  10 wal segments on pmem  gc.log=15594B
+       jvm: /usr/lib/jvm/java-17-openjdk-17.0.21.0.9-2.2.el9.ppc64le/bin/java
+
+  STAGED: the nodes are up on arm T2x4 and the lab is NOT restored.
+    flags : -Xms16g -Xmx16g -XX:+UseParallelGC -XX:ParallelGCThreads=8
+    base  : WAL on /mnt/pmem, mmap on, GC logging to /var/log/gridgain-demo/t2x4/node-N/gc.log
+
+  ⚠️ verify_effect has NOT run. It reads the collector and worker count out of the GC
+     log, which needs collections to have happened, and no load has run yet. Check it
+     once the generator has been going a few minutes:
+       grep -m1 'Using ' /var/log/gridgain-demo/t2x4/node-0/gc.log
+
+  Next: start ONE generator, give it a host-side stop so it cannot outlive its welcome,
+  and when you are done:  ./gcvm25.sh restore
+  -- state: arm T2x4, staged
+    129.40.56.124 archive=0MiB store=1MiB up_since=Sun 2026-12-06 10:41:10 EST
+    129.40.56.120 archive=0MiB store=1MiB up_since=Sun 2026-12-06 10:41:11 EST
+
+######## STAGED -- lab left configured ON PURPOSE. Put it back with: ./gcvm25.sh restore ########
+2026-12-06T15:42:12Z
+
+######## ARM T2x4 -- warm-up (DISCARDED, but it must still SUCCEED) ########
+2026-12-06T15:42:12Z
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### TOPO-T2x4-WARMUP-DISCARDED  (ops=c2.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51359 ops/s | flight    11 | mean   0.212 ms | put  0.278 | get  0.146 | rtt  0.021 | srv 4.63/4.64/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n=  9,208,237  mean= 0.211  p50= 0.221  p90= 0.338  p99= 0.455  p99.9=  0.717  p99.99=  2.711  max=  18.335
+  => MEDIAN 51,359 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x4 -- verify the collector actually in use ########
+2026-12-06T15:48:41Z
+  ok   129.40.56.124 node-0: Using Parallel, logged 0s after the unit started
+  ok   129.40.56.120 node-1: Using Parallel, logged 0s after the unit started
+
+######## ARM T2x4 -- rung c2 (12 operations in flight, 1.50 per physical core) ########
+2026-12-06T15:48:47Z
+  [reset] cache destroyed; region holds 21% of pages (reused, not leaked)
+### TOPO-T2x4-c2  (ops=c2.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51219 ops/s | flight    10 | mean   0.213 ms | put  0.279 | get  0.146 | rtt  0.026 | srv 4.56/4.57/ | little   8% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 36,813,616  mean= 0.212  p50= 0.222  p90= 0.340  p99= 0.456  p99.9=  0.692  p99.99=  2.817  max=  16.831
+  => MEDIAN 51,219 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x4 -- rung c4 (24 operations in flight, 3.00 per physical core) ########
+2026-12-06T16:05:22Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x4-c4  (ops=c4.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     84940 ops/s | flight    23 | mean   0.255 ms | put  0.324 | get  0.186 | rtt  0.012 | srv 6.74/6.81/ | little   6% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 61,615,620  mean= 0.255  p50= 0.254  p90= 0.393  p99= 0.552  p99.9=  1.274  p99.99=  3.847  max=  36.767
+  => MEDIAN 84,940 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x4 -- rung c8 (48 operations in flight, 6.00 per physical core) ########
+2026-12-06T16:21:59Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x4-c8  (ops=c8.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    130926 ops/s | flight    43 | mean   0.339 ms | put  0.435 | get  0.242 | rtt  0.012 | srv 8.84/8.87/ | little   3% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 94,308,878  mean= 0.338  p50= 0.318  p90= 0.511  p99= 1.100  p99.9=  2.415  p99.99=  5.791  max=  21.039
+  => MEDIAN 130,926 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x4 -- rung c16 (96 operations in flight, 12.00 per physical core) ########
+2026-12-06T16:38:36Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x4-c16  (ops=c16.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:    171812 ops/s | flight    90 | mean   0.524 ms | put  0.707 | get  0.341 | rtt  0.012 | srv 10.7/10.5/ | little   0% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n=123,737,385  mean= 0.524  p50= 0.431  p90= 0.949  p99= 2.145  p99.9=  4.431  p99.99= 10.447  max=  39.871
+  => MEDIAN 171,812 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x4 -- repeat of rung c2, to price the drift WITHIN this arm ########
+2026-12-06T16:55:16Z
+  [reset] cache destroyed; region holds 22% of pages (reused, not leaked)
+### TOPO-T2x4-c2-REPEAT  (ops=c2.yaml, 1 runs x 900s, 12m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:     51012 ops/s | flight    11 | mean   0.214 ms | put  0.280 | get  0.147 | rtt  0.022 | srv 4.67/4.51/ | little   1% | repl        0 | cp 2 |    2.0M rows ok     
+          -> COMBINED                   n= 36,673,543  mean= 0.213  p50= 0.223  p90= 0.342  p99= 0.458  p99.9=  0.701  p99.99=  3.063  max=  18.751
+  => MEDIAN 51,012 ops/s  from 1 valid run(s), spread 0%
+
+######## ARM T2x4 -- harvest and tear down ########
+2026-12-06T17:11:52Z
+  /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/topo-out/T2x4/gc-node-0.log  2820 lines
+  /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/topo-out/T2x4/gc-node-1.log  2820 lines
+    ✅ Data generator 'pilot-load-big' removed from 'vm03'.
+    ✅ Cluster 't2x4' removed from all 2 machine(s).
+  estate quiet: no java on the servers, no generator units on 129.40.56.115
+
+######## ALL ARMS DONE -- artefacts in /Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/topo-out ########
+2026-12-06T17:12:10Z
+T2x4
+logs
+
+/Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/topo-out/T2x4:
+gc-node-0.log
+gc-node-1.log
+
+/Users/davidbrown/Code/DemoGradleProject/gridgain-demo-toolkit-dev/benchmark/topo-out/logs:
+073140-validate-the-config.log
+073141-deploy-infrastructure-power-two.log
+073145-deploy-infrastructure-power-gen.log
+073151-deploy-cluster-t2x4.log
+073647-teardown-generator-pilot-load-big.log
+073648-deploy-generator-pilot-load-big.log
+091159-teardown-generator-pilot-load-big.log
+091200-teardown-cluster-t2x4.log
+arms.txt
+point-T2x4-WARMUP-DISCARDED.log
+point-T2x4-c16.log
+point-T2x4-c2-REPEAT.log
+point-T2x4-c2.log
+point-T2x4-c4.log
+point-T2x4-c8.log
+
+  ⚠️ The lab is left TORN DOWN, with no cluster and no generator -- but NOT in its shipped
+     state. /opt/gridgain-demo/jdk/current still points at HotSpot, because gcvm25.sh's
+     stage mode does not restore and teardown does not touch the symlink. The next cluster
+     deployed here by ANY route will come up on the shipped Semeru flags against a HotSpot
+     JVM and fail to start, reporting only 'Could not create the Java Virtual Machine'.
+     This script calls reset_jdk before each of its own deploys; nothing else will.
+     Put it back by hand with:  ./jvmswitch.sh use 17.0.20.10

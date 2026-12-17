@@ -1,0 +1,6 @@
+  [reset] cache destroyed; region holds 0% of pages (reused, not leaked)
+### TOPO-T2x4-WARMUP-DISCARDED  (ops=c2.yaml, 1 runs x 300s, 3m window, elements: pilot-load-big)
+  payload: <element default: data.yaml, 1 KB>
+  run 1:       nan ops/s | flight   nan | mean     nan ms | put  0.279 | get  0.147 | rtt  0.023 | srv 4.48/4.64/ | little 999% | repl        0 | cp 2 |    2.0M rows DISCARD
+          (no percentiles: captured 297 message(s) across 6 run(s) -> /Users/davidbrown)
+  => NO VALID RUNS

@@ -1,0 +1,31 @@
+Type-safe project accessors is an incubating feature.
+> Task :gridgain-demo-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gridgain-demo-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:compileJava NO-SOURCE
+> Task :gridgain-demo-gradle-plugin:copySkillDoc UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:processResources UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:classes UP-TO-DATE
+> Task :gridgain-demo-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+GridGain Demo Plugin v0.8.0-SNAPSHOT
+
+> Task :deployInfrastructure
+👩‍🍳 Preparing to deploy infrastructure: power-gen ..
+🚀 Starting deployment for infrastructure: power-gen . . . .
+🛠️ Checking for required tools . . . .
+    ▸ Verify ssh client is available
+    ✅ Required tools are available and version compliant
+    ✅ No credential verification required.
+🔍 Inspecting infrastructure state for 'power-gen'…
+    ▸ Prepare script directory on 'vm03'
+    ▸ Transfer preflight.sh to 'vm03'
+    ▸ Probe host 'vm03'
+    ✅ Infrastructure 'power-gen' found (status: READY)
+    ✅ Existing infrastructure resources match the spec.
+    ℹ️  No kubectl configuration required.
+
+BUILD SUCCESSFUL in 3s
+6 actionable tasks: 1 executed, 5 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html
