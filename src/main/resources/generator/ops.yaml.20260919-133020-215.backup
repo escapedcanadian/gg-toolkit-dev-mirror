@@ -1,0 +1,216 @@
+# Bumped by hand. The generator's ConfigMigrationRunner would do it on first run, but it rewrites
+# this file through SnakeYAML and drops every comment in it — and this file is mostly comments
+# recording which broker address belongs to which vantage point, so losing them is expensive.
+#
+# AT 7 as of 2026-08-25. v7 REMOVES the top-level `targets:` block and the per-scenario `target:`
+# key: the cluster a run writes to is now chosen at launch (`--targetCluster` on the CLI, or the UI
+# Load page's target selector) rather than declared here. Both are gone from this file, and the
+# cluster names they carried are recorded where the block used to be — that mapping exists nowhere
+# else now, so do not delete it without moving it somewhere.
+#
+# v6 was the other non-no-op step: it makes `histogram_highest_ms` and
+# `histogram_significant_digits` REQUIRED inside `metrics:`, and both are set below. Steps v1..v5
+# were documented no-ops apart from the version pointer (v4 added an optional `metrics:` block, v5 an
+# optional `control:` block), which is why those hand-bumps were exactly equivalent to running the
+# migration.
+#
+# PREREQUISITE, and it is a real one: the generator archive installed on the hosts must be built from
+# `feat/load-generator-control` at or after 2026-08-22, when v7 landed. An older archive rejects this
+# file outright ("only supports up to schema_version N") and the run fails at config parse, before it
+# starts.
+#
+# If an older archive is ever redeployed to these hosts, drop this back to the version that archive
+# supports and undo the matching features together — at 6, restore a `targets:` block and a `target:`
+# on every scenario; at 5, also delete the two histogram keys below. The version and its features
+# must move together, or the generator rejects the file on startup. 5 is the floor while the
+# `control:` block below is present, since that block is a v5 feature.
+#
+# Hand-bumped 7 -> 8 rather than letting MigrateOpsV7toV8 run, for the same reason the 20 -> 21
+# bump of demo-config-power.yaml was hand-applied: the migration rewrites the file through
+# SnakeYAML and discards every comment, and two thirds of this file is comment. v8 adds one
+# required key, `concurrency`, to every scenario; the migration would write 1 into each, so
+# stating them below is exactly equivalent.
+#
+# Hand-migrated 8 -> 9 on 2026-09-19, and ⚠️ THIS ONE IS NOT A BARE VERSION BUMP. Unlike every
+# step before it, MigrateOpsV8toV9 rewrites values: it turns each `kafka_bootstrap: X` into
+# `broker: { kind: address, bootstrap_servers: X }`. So hand-bumping the number alone leaves a
+# file the v9 JSONSchema rejects for a missing `broker`. Both blocks below were rewritten by hand
+# to match — and then changed again to the `kind: element` form, which the migration deliberately
+# will not produce (see the note above `metrics:`).
+#
+# v9 also invalidates every deployed generator archive, as v7 and v8 did: an archive built before
+# v9 refuses this file outright ("only supports up to schema_version 8"). Rebuild and redeploy the
+# data-generator-gg8 dist in the same pass, and refresh its sha256 in demo-config-power.yaml.
+schema_version: 9
+
+# Live throughput/latency export, and runtime rate control, for the UI's Load page (/load).
+# Both are optional. From v9 each names its broker rather than repeating an address, and there are
+# two forms:
+#
+#   broker: { kind: element, name: <a message_brokers entry in demo-config.yaml> }
+#       The toolkit deployed it. Both the generator and the UI resolve the name independently —
+#       the generator from the broker-endpoints.yaml the toolkit pushes beside the run, the UI
+#       from the bootstrap_servers recorded in deployment.yaml. Nothing is copied into this file,
+#       so redeploying the broker somewhere else is picked up on the next run instead of leaving
+#       a stale literal behind. This is what both blocks below use.
+#
+#   broker: { kind: address, bootstrap_servers: "<host:port>" }
+#       A broker this demo does not deploy. Resolved from the GENERATOR's vantage point, so an
+#       in-cluster run wants cluster-internal DNS while a local run wants a reachable address.
+#
+# The long-standing "two addresses, never derive one from the other" rule still holds, but only
+# for that second form. It is why `uiKafkaBootstrap` exists in gradle.properties — and with the
+# reference form below, that property is no longer needed at all: the UI resolves 'payments-bus'
+# for itself. (Previously this comment recorded that the two addresses happened to be identical
+# in this lab because the VMs have routable IPs. That coincidence no longer matters.)
+#
+# ⚠️ MigrateOpsV8toV9 will never write the `kind: element` form. It cannot: only a deployment
+# knows that 129.40.56.113:9092 is 'payments-bus', and a migration that guessed would name a
+# broker that might not exist. Switching to it is always a deliberate hand-edit, as this was.
+#
+# Still produces nothing the UI can use unless the installed generator archive carries `runGroup`
+# on MetricsSnapshot — the UI aggregates by that field and drops snapshots without it rather than
+# guessing which run they belong to. Any archive new enough for v9 has it.
+metrics:
+  broker: { kind: element, name: payments-bus }
+  topic: "datagen-metrics"
+  interval_ms: 1000
+  # Whole-run latency histogram, published on this same topic alongside the interval figures. The UI
+  # merges the per-instance histograms into the fleet percentiles a completed run card shows —
+  # merges, because percentiles do not compose: the max p90 across instances is the worst instance's
+  # p90, not the fleet's. Both keys are REQUIRED from ops v6.
+  #
+  # 60000ms is the recommended ceiling: an operation slower than a minute is pathological for a load
+  # test, and one that exceeds the ceiling is clamped to it rather than dropped, so a p99 pinned at
+  # 60000 reads as "slower than we can measure" rather than silently vanishing.
+  #
+  # 3 significant digits is HdrHistogram's standard 0.1% precision. The valid range is 1-4, capped at
+  # 4 because each extra digit costs roughly 100x more histogram memory per tick — 3 digits is about
+  # 280KB/sec per instance, 5 would have been ~21MB/sec. The ceiling above is nearly free by
+  # comparison, since memory is logarithmic in it.
+  histogram_highest_ms: 60000
+  histogram_significant_digits: 3
+
+# Runtime rate control for the Load page's slider. Requires ops schema_version 5 at minimum; the
+# `broker:` shape below requires 9 — see the version note at the top of this file.
+#
+# The same broker as `metrics:` above, and named rather than addressed for the same reasons. The
+# two blocks are independent — a demo may legitimately publish telemetry to one broker and take
+# commands from another — so naming the same one twice is a choice, not a redundancy the schema
+# could collapse.
+control:
+  broker: { kind: element, name: payments-bus }
+  topic: "datagen-control"
+
+# OpenTelemetry export of the generator's own instruments (in-flight, op duration histogram,
+# errors, target rate, observed rate). This is the Power lab's metrics path: it needs no Kafka,
+# unlike the `metrics:`/`control:` blocks above, which exist only to drive the UI's Load page.
+#
+# The endpoint is the otelcol receiver stood up by the `power-monitoring` monitor on vm04, the
+# same collector the GG8 cluster exports to via host_otel_endpoint in cluster_templates.power-gg8.
+# From there: otelcol -> Prometheus (:9090) -> Grafana (:3000).
+#
+# NOTE THE PORT: 4318, not 4317. The generator's OTLP exporter is HTTP-based (okhttp), so it must
+# talk to the collector's OTLP/HTTP receiver on 4318. Pointing it at 4317 — the gRPC receiver the
+# GG8 cluster uses via host_otel_protocol: GRPC — makes the collector reset the connection and
+# every export fails with "Failed to export metrics ... Connection reset". Same collector, two
+# receivers, one port each.
+otel:
+  exporter: otlp
+  endpoint: http://129.40.56.113:4318
+
+# The `targets:` block that stood here was deleted by the v6 -> v7 hand-migration. v7 chooses the
+# cluster at launch instead — `--targetCluster` on the generator CLI, or the UI Load page's target
+# selector — so a scenario no longer names one. The cluster names those targets carried, which are
+# now what you pass at launch, were:
+#
+#   gg8-trip        gg8-kv  example-gcp-8a
+#   gg9-trip        gg9-kv  template-aws-9a
+#   power-demo-gg8  gg8-kv  power-demo     <- the Power lab's GG8 cluster
+#
+# A cluster name is still the lookup key into client-endpoints.yaml, so whatever you pass must match
+# the clusters entry in the demo config exactly — a mismatch is reported by DemoAddressFinder on the
+# machine, not here.
+#
+# Which scenario below used which, before the target: lines were removed:
+#   customer-load           template-aws-9a
+#   gg8-verify              example-gcp-8a
+#   gg8-distributed-verify  example-gcp-8a
+#   power-load              power-demo
+scenarios:
+  - name: customer-load
+    root_schemas: [customer]
+    # A bounded correctness check, not a load test: one thread is the point.
+    concurrency: 1
+    rate: { kind: constant, ops_per_second: 50 }
+    duration: { kind: count, value: 200 }
+    provisioning: apply
+    read_ratio: 0.10
+  - name: gg8-verify
+    root_schemas: [customer]
+    # A bounded correctness check, not a load test: one thread is the point.
+    concurrency: 1
+    rate: { kind: constant, ops_per_second: 20 }
+    duration: { kind: count, value: 200 }
+    provisioning: apply
+    read_ratio: 0.10
+  - name: gg8-distributed-verify
+    root_schemas: [customer]
+    # A bounded correctness check, not a load test: one thread is the point.
+    concurrency: 1
+    rate: { kind: constant, ops_per_second: 20 }
+    duration: { kind: count, value: 200 }
+    provisioning: apply
+    read_ratio: 0.10
+    distribution: { replicas: 2, partition_count: 2 }
+  # Plan Task 10's validation run. Deliberately small and bounded: this is proving that the archive
+  # installed, the JDK runs it, and DemoAddressFinder resolved the cluster — not measuring anything.
+  # No 'distribution' block: a host generator is a single JVM under systemd, so there is no second
+  # replica to partition work across.
+  #
+  # Any throughput read off this lab is contended — the generator shares vm04's 64 CPUs with the
+  # Prometheus and Grafana measuring the demo. Do not quote a number from here as a clean benchmark.
+  - name: power-load
+    root_schemas: [customer]
+    # One thread deliberately. This scenario shares vm04 with the Prometheus and Grafana measuring
+    # the demo, so it exists to prove the install works and to compare an x86_64 client's latency
+    # against the ppc64le ones — not to generate load. Raising it here would put the monitor's
+    # scrape latency inside the benchmark.
+    concurrency: 1
+    rate: { kind: constant, ops_per_second: 50 }
+    duration: { kind: count, value: 2000 }
+    provisioning: apply
+    read_ratio: 0.10
+  # What one host JVM can sustain writing to this cluster. The rate is set far above anything
+  # reachable so the limiter never throttles — the observed rate is then the ceiling itself rather
+  # than the ceiling-or-the-target, whichever is lower. `read_ratio: 0.0` because the documented
+  # goal this answers is *Maximum Sustained Write*; mixing reads in measures something else.
+  #
+  # Unbounded on purpose: `external_signal` both declares that intent and lifts the internal
+  # one-minute cap on `until_stop_condition`, so the run lasts until a `stop` command arrives on the
+  # control channel (or a SIGTERM from dataGeneratorTeardown, which is also graceful now). That is
+  # what makes a plateau observable — a fixed duration would just report whatever the warmup average
+  # happened to be.
+  #
+  # `concurrency` is what makes this scenario mean anything. Until ops v8 a generator process was
+  # ONE JVM with one emitting thread, so it was bounded by GG round-trip latency rather than by the
+  # rate above — against a 200us round trip a single thread tops out near 5,000 ops/s and the
+  # 1,000,000 limiter never throttles at all. That is why three emitters could not load this
+  # cluster, and why no CPU reallocation would have fixed it.
+  #
+  # 32 is a starting point, not an answer: sweep it (1 -> 8 -> 32 -> 128) and read server CPU on
+  # vm01/vm02. The right value is the one where the *cluster* saturates before the client does.
+  # Client threads are mostly blocked on the network, so a client can usefully run many more
+  # threads than it has cores.
+  #
+  # The rate stays a per-process total shared by the workers, not a per-thread figure — which is
+  # why it is set far above anything reachable rather than being scaled alongside concurrency.
+  - name: power-max-write
+    root_schemas: [customer]
+    concurrency: 32
+    rate: { kind: constant, ops_per_second: 1000000 }
+    duration: { kind: until_stop_condition }
+    stop_conditions:
+      - { kind: external_signal }
+    provisioning: apply
+    read_ratio: 0.5
